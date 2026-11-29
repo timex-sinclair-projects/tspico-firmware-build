@@ -39,7 +39,7 @@ without sending anything. Nothing reaches the Pico.
 | 3 | 2068 | BUILD_PREHEADER_B (1BA0h) → SYNC_WRITE (2300h) ([../rom/exrom-sync.md](../rom/exrom-sync.md#sync_write-2300h)) | `OUT (0Fh),03h` | | |
 | 4 | Pico | the capture sees a port-0Fh write: `MQ_TO_IDLE` — FIFOs emptied, one 01h staged, READY + IDLE ([../firmware/tspico_io.md](../firmware/tspico_io.md#mq_to_idlemq-recoveredfalse-statustrue-first0x01)) | | [01] / [] / FF | |
 | 5 | 2068 | SYNC_WAIT: up to ~1 s for READY + IDLE | reads 0Fh | | no IDLE in time: carry → Report J |
-| 6 | 2068 | the pre-header, D the XOR | `OUT` 42h ('B'), 00h (TADDR), 24h (the ROM's version, which `PROCESS_CMD` keeps as `rom_id`; FFh, the bank, before ROM 2.3), 00h 00h (PMR1), 00h 00h (PMR2), 07h 00h (length of `tpi:dir`), XOR | [01] / 10 words / 00 | |
+| 6 | 2068 | the pre-header, D the XOR | `OUT` 42h ('B'), 00h (TADDR), 25h (the ROM's version, which `PROCESS_CMD` keeps as `rom_id`; 24h on ROM 2.4, FFh, the bank, before ROM 2.3), 00h 00h (PMR1), 00h 00h (PMR2), 07h 00h (length of `tpi:dir`), XOR | [01] / 10 words / 00 | |
 | 7 | Pico | the DMA channel (or `RX_CAPTURE`) takes ten words; the dispatcher sees `pre[0] = 'B'`, `pre[1] = 0` → `PROCESS_CMD` ([../firmware/tspico-dispatch.md](../firmware/tspico-dispatch.md#process_cmdpre-sa_funct-ext_sa_funct)) | | [01] / [] / 00 | a pre-header that stops short: `MQ_TO_IDLE(recovered=True)`, Y `FB`, the 2068 gets Report T |
 | 8 | 2068 | SEND_DATA_BLOCK_D (223Eh): reads 0Eh at once — **the pre-load** ([../rom/exrom-chunk1.md](../rom/exrom-chunk1.md#send_data_block_d-223eh)) | `IN` = 01h | [] / [] / 00 | 00h (an empty TX): ERR_9 → Report J |
 | 9 | 2068 | WAIT_PICO_READY: polls 0Fh, ~88 ms a poll, up to ~19.9 s ([../rom/exrom-driver.md](../rom/exrom-driver.md#wait_pico_ready-1a54h)) | reads 0Fh | | |
@@ -47,7 +47,7 @@ without sending anything. Nothing reaches the Pico.
 | 11 | 2068 | the body, D the XOR, with no waits between bytes | `OUT` 'D', 07h, 00h, `tpi:dir`, XOR | | |
 | 12 | Pico | eleven words captured; the XOR checked; the text decoded; `cmd_word = "TPI:DIR"` | | [] / [] / 00 | a bad XOR: `FAIL_CMD(2)`, Report R; undecodable: `FAIL_CMD(5)`, C; a second of silence: Y `FB`, T |
 | 13 | 2068 | PICO_TRANSACT (2274h): WAIT_PICO_READY | reads 0Fh | | |
-| 14 | Pico | the card gate: `TPI:DIR` needs the card; `sd_present` true, so no probe ([../firmware/tspico-bus.md](../firmware/tspico-bus.md#sd_neededload_cmd-cmd_word-cmd_exec-sa_funct-streamnone)) | | | no card: see the variant below |
+| 14 | Pico | the card gate: `TPI:DIR` needs the card (not for `>`, the tape); `sd_present` true, so no probe ([../firmware/tspico-bus.md](../firmware/tspico-bus.md#sd_neededload_cmd-cmd_word-cmd_exec-sa_funct-streamnone)) | | | no card: see the variant below |
 | 15 | Pico | `SA_funct["TPI:DIR"]` → `DIR(pre, cmd)`: `LISTING_CHECK()` — the card mounted (MQ parked), the folder re-read if it changed, `DEACTIVATE_SD` + `ACTIVATE_MQ` ([../firmware/tspico-commands.md](../firmware/tspico-commands.md#dirpre-cmd)) | | [] / [] / 00 | the 2068 is in step 13's wait meanwhile; a slow card is fine within ~19.9 s ([sd-handover.md](sd-handover.md)) |
 | 16 | Pico | `SEND_MSG2(CAT_COLOUR(lista), 1, …)`: page 1 built in RAM — `86h`, `01h`, `0Dh 0Dh`, 21 lines, `(nn%) Scroll? (Y/n)`, `00h` — and sent by `CMD_SEND`: the first bytes in TX, **then** READY, the rest by DMA ([../firmware/tspico-messages.md](../firmware/tspico-messages.md#send_msg2msg-st-expandkeywordstrue-colourfalse)) | | [86 01 0D 0D] / [] / FF | READY before the bytes: the Z80 reads 00h, Report J |
 | 17 | 2068 | C_END_TAIL (227Fh): reads the status: 86h → `DEC A` → the function chain → `FN_86_YN_PROMPT`: reads its own status (01h), opens the screen, prints the page byte by byte, blind, to the `00h` ([../rom/exrom-chunk1.md](../rom/exrom-chunk1.md#fn_86_yn_prompt-21e3h)) | `IN` × the page | [rest…] / [] / FF | an empty FIFO mid-page prints nothing more of it (00h ends the text) |
@@ -56,7 +56,7 @@ without sending anything. Nothing reaches the Pico.
 | 20 | 2068 | YN_LOOP_GUARD (22A1h): WAIT_PICO_READY, then the next page | | | a timeout here: Report J (the base image's guard) |
 | … | | steps 17–20 for each page | | | |
 | 21 | Pico | the last page ends `03h` instead of `00h`; `CMD_DRAIN()` waits until the Z80 has read it all | | [] / [] / FF | |
-| 22 | 2068 | PRINT_STRING_FROM_PICO meets `03h` → the loop's end: the function returns its status, 1 → A = 0 | | | |
+| 22 | 2068 | PRINT_STRING_FROM_PICO meets `03h` → the loop's end: the function returns its status, 1 → A = 0. In ROM 2.5 it first puts SCR_CT back, which every character's print set to FFh, so the program's next `scroll?` comes where it would have ([../rom/exrom-fdd.md](../rom/exrom-fdd.md#ps_read), #455) | | | |
 | 23 | Pico | `PROCESS_CMD`'s tail: TX empty, RX drained, **`MQ.put(0x01)`**, the pre-header channel armed, `MQ_STATUS("idle")` | | **[01] / [] / FF** | |
 | 24 | 2068 | STATUS_OK: "0 OK"; back through 01EAh → HOME 24C7h, the end-of-statement check | | | |
 

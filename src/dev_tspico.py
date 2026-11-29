@@ -483,6 +483,8 @@ FN_PRINT_LOOP_LOWER = const(0x88)   # FN_PRINT_LOOP on the lower screen (ROM 2.1
 STR_END = const(0x00)               # FN_PRINT_STRING: the end of the text. FN_PRINT_LOOP:
                                     # the end of a page -- the Z80 waits for a key
 LOOP_END = const(0x03)              # FN_PRINT_LOOP: the end of the loop (no key wait)
+LOWER_LINE_CLEAR = b"\x16\x01\x01\x08" + b" " * 32 + b"\x16\x01\x01\x08"   # #447: AT 1,1 + left (the lower
+                                    # screen's last line, column 0), 32 spaces, the same again: no 00h in it
 # The first byte of a pre-header (pre[0]):
 PRE_HEADER = const(0x00)            # a tape header block: LOAD / SAVE
 PRE_DATA = const(0xFF)              # a tape data block: LOAD / SAVE
@@ -552,12 +554,12 @@ except ImportError:
 
 # The TS-Pico version: the firmware and its TS-2068 ROM share one major.minor
 # number from 2.0 on, and a third part marks a firmware-only release on the
-# same ROM. 2.4 is the release ROM: the disk-command build from
-# tools/build-rom.py (PEEK 101 = 24h), which this firmware needs. tpi:info
+# same ROM. 2.5 is the release ROM: tools/build-rom.py --megabank (PEEK 101 =
+# 25h), the disk commands with the TS-2068 Megabank's, which this firmware needs. tpi:info
 # reports FW_VERSION, and the ROM's own version when it sends one (rom_id);
 # ROM_VERSION is what config.ini and the updaters say the release ROM is.
-FW_VERSION = "2.4"
-ROM_VERSION = "2.4"
+FW_VERSION = "2.5"
+ROM_VERSION = "2.5"
 # Self-labeling: when loaded as the frozen module __name__ == "TS.tspico";
 # when loaded via the dev override __name__ == "dev_tspico". This file is
 # kept byte-identical between the two locations so the stamp prints the
@@ -687,6 +689,14 @@ class PICO_STATUS():                                                            
         # memory and CODE 0,2 swapped to a flash slot nobody had chosen.
         # (2026-09-30 audit, §2 #19.)
         self.dck_prev_mem  = (self.ROM_SM >> 2) & 3
+        # DOCK_CART: the dock is a cartridge in the 2068's own dock slot, and
+        # the TS-Pico leaves dock reads alone (board.dock_cart). The DOCK
+        # slot above is kept, for when it's turned off. dck_prev_cart is the
+        # third half of tpi:dock's "previous setting". It starts off even
+        # when the mode is on: the previous setting is then the kept slot,
+        # and CODE 0,2 after a restart leaves the mode, as it does before.
+        self.dock_cart = init_values.get("DOCK_CART", False) is True
+        self.dck_prev_cart = False
 
 
 # ─── DUAL-PORT MIGRATION: new helper DEACTIVATE_SD ─────────────────────
@@ -926,8 +936,8 @@ def CMD_SEND(buf, ready):
                 raise CmdAbort(r[0])
             return
     n = len(buf)
-    k = min(TX_DEPTH, n)
-    for i in range(k):
+    k = min(TX_DEPTH - MQ.tx_fifo(), n)     # what fits before READY: TX may hold a byte
+    for i in range(k):                      # already (the Megabank mover's op 0, RD_MOVER.end)
         CMD_PUT(buf[i])
     if ready:
         MQ_READY()
@@ -1773,7 +1783,7 @@ def CAT_COLOUR(text):                                                         # 
         return text
 
 
-def TAPDIR_COLOUR(text, headers):                                             # CAT "" as CAT shows a folder
+def TAPDIR_COLOUR(text, headers):                                             # CAT ">" as CAT shows a folder
 
     """tpi:tapdir's listing in CAT's colours (agreed 2026-10-02): the file and
     pointer lines on the blue bar, the column titles on cyan, the dashed
@@ -2808,6 +2818,7 @@ def DIR(pre, cmd):                                                              
     # SAVE "tpi:dir"CODE 2,n    - Show a dir of files starting at file n
     # SAVE "tpi:dir <arg>"      - CAT "<arg>": another directory, a pattern
     #                             ("*.tap", "games/b*") or a TAP's contents
+    # SAVE "tpi:dir >"          - CAT ">": the mounted TAP, as tpi:tapdir
 
     global lista
     global led
@@ -2819,6 +2830,12 @@ def DIR(pre, cmd):                                                              
         par1, par2, len(files), len(lista)))
 
     arg = getArgs(cmd).strip()
+    if par1 == 0 and arg == ">":                                              # CAT ">": the tape (#444). No FAT name has a >
+        TAPDIR(10 * [0], cmd)                                                 # every block, whatever the CODE's n
+        return
+    if par1 == 0 and RD_ARG(arg):                                             # CAT "r:": the Megabank's RAM disk
+        RD_CAT(arg)
+        return
     if par1 == 0 and arg:
         CATALOG(arg)
         return
@@ -3028,6 +3045,10 @@ def SD_NEEDED(load_cmd, cmd_word, cmd_exec, SA_funct, stream=None):         # do
         return True                                                           # LOAD "tpi:name": mount a file
     if cmd_word == "TPI:HELP":
         return cmd_exec.strip() != cmd_word                                   # a topic is a file on the card
+    if RD_ONLY(cmd_word, cmd_exec):
+        return False                                                          # the Megabank's RAM disk alone
+    if cmd_word == "TPI:DIR" and cmd_exec[len(cmd_word):].strip() == ">":
+        return False                                                          # CAT ">": the tape, as TPI:TAPDIR
     if cmd_word == "TPI:CHOPEN" and CH_NOCARD_PATH(cmd_exec):
         return False                                                          # OPEN #n,"v:" or "x:": no file
     if cmd_word in ("TPI:CHWR", "TPI:CHRD") and stream is not None \
@@ -3102,6 +3123,9 @@ def DISK_COPY(pre, cmd):                                                      # 
     a, b = catalog.split_pair(getArgs(cmd))
     if not a or not b:
         SEND_MSG("Copy needs a source and a destination", "", _4_Q_Parameter)
+        return
+    if RD_ARG(a) or RD_ARG(b):                                                # to, from or on the RAM disk
+        RD_COPY(a, b)
         return
     led.value(1)
     msg, st = SD_CALL(DISK_COPY_WORK, a, b)
@@ -3194,6 +3218,9 @@ def DISK_ERASE(pre, cmd):                                                     # 
     if not arg:
         SEND_MSG("Name required", "", _4_Q_Parameter)
         return
+    if RD_ARG(arg):
+        RD_ERASE(arg)
+        return
     where, pat = catalog.split_arg(arg)
     if pat is None:
         msg, st = SD_CALL(DISK_ERASE_ONE, arg)
@@ -3285,6 +3312,9 @@ def DISK_FORMAT(pre, cmd):                                                    # 
     arg = getArgs(cmd).strip()
     if not arg:
         SEND_MSG("Name required", "", _4_Q_Parameter)
+        return
+    if RD_ARG(arg):
+        RD_FORMAT(arg)
         return
     if arg.startswith(':'):                                                   # FORMAT ":name": the card's label
         LABEL_SET(arg[1:].strip() or "-")
@@ -3436,6 +3466,12 @@ def DISK_REN(pre, cmd):                                                       # 
     if not a or not b:
         SEND_MSG("Rename needs two names", "", _4_Q_Parameter)
         return
+    if RD_ARG(a) and RD_ARG(b):
+        RD_REN(a, b)
+        return
+    if RD_ARG(a) or RD_ARG(b):
+        SEND_MSG("MOVE renames on one disk: COPY copies", "", _4_Q_Parameter)
+        return
     msg, st = SD_CALL(DISK_REN_WORK, a, b)
     SEND_MSG(msg, "", st)
 
@@ -3465,6 +3501,690 @@ def DISK_REN_WORK(a, b):
     os.rename(src, dst)
     REFRESH_IF(catalog.parent(src), catalog.parent(dst))
     return "Renamed to %s" % catalog.public(dst), _1_OK
+
+
+# ─── The TS-2068 Megabank's RAM disk: "r:" names (Megabank spec, phase 5) ───
+# The board's RAM answers only the Z80's bus cycles, so the file system is
+# here (TS/ramdisk.py) and the bytes move through the Megabank ROM's mover:
+# response function 89h, one operation at a time (PROTOCOL.md 6.3). Every r:
+# command answers 89h, its operations, op 0, then its ordinary answer (a
+# status, a message, a listing). Only the Megabank ROM (2.5, rom_id 25h) has
+# the mover: any other answers 89h with Report D, so r: is refused first.
+#
+#   SAVE/LOAD/VERIFY/MERGE "r:name"   tpi:ropen, then tpi:rblk per block
+#   CAT "r:"                          tpi:dir r:
+#   ERASE "r:name" ("r:*", patterns)  tpi:erase r:...
+#   FORMAT "r:[size]"                 tpi:format r:...
+#   MOVE "r:a" TO "r:b"               tpi:ren r:a|r:b (a rename)
+#   COPY a TO b, either or both r:    tpi:copy a|b
+#   SAVE "tpi:ram [backup|restore n]" the board, and the RAM disk as an image
+#   OPEN #s,"r:name" / growth / CLOSE  tpi:rchopen, tpi:rchgrow, tpi:rchclose (phase 9)
+#   any other r: command              tpi:rmask first: the 2068's open r: streams
+# ─────────────────────────────────────────────────────────────────────────────
+
+FN_MOVER = const(0x89)
+RD = None                       # the ramdisk.Disk, made on first use
+RD_OPEN = None                  # [name, mode, header, header served] from tpi:ropen
+RD_MASK = None                  # the streams the 2068 has open on r: (bit n: stream n), as
+                                #   the last r: command said; None: not heard yet
+RD_CONFIRM_MS = const(60_000)   # a FORMAT or ERASE "r:*" to repeat within this
+RD_IMAGE_EXT = ".rdi"
+RD_REPLY_MS = const(10_000)
+
+
+class RD_MOVER:
+    """The firmware's side of function 89h: the operations TS/ramdisk.py's
+    Disk calls. The first goes out with the code, each later one when the Z80
+    has replied and waits for READY. A refusal (reply 3, 4 or 5) raises
+    RdError; a BREAK or a Z80 that stops reading raises CmdAbort."""
+
+    def __init__(self, err):
+        self.err = err                  # ramdisk.RdError
+        self.first = True
+
+    def _go(self, buf):
+        if self.first:
+            buf = bytes((FN_MOVER,)) + buf
+            self.first = False
+        CMD_SEND(buf, True)
+
+    def _rx(self, n):
+        buf = bytearray(n)
+        code, _ = RX_BLOCK(MQ, buf, n, 2000, 1000)
+        if code:
+            raise CmdAbort(code)
+        return buf
+
+    def _st(self, st):
+        if st == 1:
+            return
+        raise self.err(_10_J_Invalid_IO, {3: "No Megabank board", 4: "RAM disk: out of range",
+                                                 5: "RAM disk: transfer error"}.get(st, "RAM disk: reply %d" % st))
+
+    @staticmethod
+    def _w(*vals):
+        b = bytearray()
+        for v in vals:
+            b.append(v & 0xFF)
+            b.append(v >> 8 & 0xFF)
+        return b
+
+    def info(self):                                              # op 7
+        self._go(b"\x07")
+        return tuple(self._rx(5))
+
+    def read(self, n, page, off):                                # op 4: board -> Pico
+        self._go(b"\x04" + self._w(n, page, off))
+        b = self._rx(n + 2)
+        x = 0
+        for i in range(n):
+            x ^= b[i]
+        self._st(b[n + 1])
+        if x != b[n]:
+            self._st(5)
+        return memoryview(b)[:n]
+
+    def write(self, data, page, off):                            # op 5: Pico -> board
+        x = 0
+        for c in data:
+            x ^= c
+        self._go(b"\x05" + self._w(len(data), page, off) + bytes(data) + bytes((x,)))
+        self._st(RD_KEY())
+
+    def move(self, n, page, off, page2, off2):                   # op 6
+        self._go(b"\x06" + self._w(n, page, off, page2, off2))
+        self._st(RD_KEY())
+
+    def copy_in(self, addr, n, page, off):                       # op 1: 2068 -> board
+        self._go(b"\x01" + self._w(addr, n, page, off))
+        self._st(RD_KEY())
+
+    def copy_out(self, addr, n, page, off):                      # op 2: board -> 2068
+        self._go(b"\x02" + self._w(addr, n, page, off))
+        self._st(RD_KEY())
+
+    def compare(self, addr, n, page, off):                       # op 3
+        self._go(b"\x03" + self._w(addr, n, page, off))
+        st = RD_KEY()
+        if st == 2:
+            return False
+        self._st(st)
+        return True
+
+    def end(self):
+        """Op 0: the answer that follows is the command's. Not READY: the
+        answer's sender (SEND_MSG...) puts its bytes behind it, then says READY."""
+        if not self.first:
+            CMD_PUT(0)
+
+
+def RD_KEY():
+    """The Z80's reply to an operation: within RD_REPLY_MS (a 64K copy takes
+    under a second), or the Z80 has gone."""
+    w = RX_WORD(MQ, RD_REPLY_MS)
+    if w < 0:
+        raise CmdAbort(3)
+    if w & PORT_0F:
+        raise CmdAbort(1)
+    return w & 0xFF
+
+
+def RD_ARG(s):                                                                # is it an "r:" name?
+    return s[:2].lower() == "r:"
+
+
+def RD_ONLY(cmd_word, cmd_exec):                                              # an r: command with no SD side
+
+    if cmd_word in ("TPI:ROPEN", "TPI:RBLK", "TPI:RMASK", "TPI:RCHOPEN", "TPI:RCHGROW",
+                    "TPI:RCHCLOSE"):
+        return True
+    if cmd_word == "TPI:RAM":
+        a = cmd_exec[len(cmd_word):].split()
+        return not a or a[0] not in ("BACKUP", "RESTORE")
+    if cmd_word in ("TPI:DIR", "TPI:ERASE", "TPI:FORMAT", "TPI:REN", "TPI:COPY"):
+        arg = cmd_exec[len(cmd_word):].strip()
+        if not arg:
+            return False
+        if cmd_word in ("TPI:REN", "TPI:COPY"):
+            a, b = catalog.split_pair(arg)
+            return RD_ARG(a) and RD_ARG(b)
+        return RD_ARG(arg)
+    return False
+
+
+def RD_START():                                                               # (disk, mover), or None: refused
+    global RD
+    if rom_id == 0xFF or rom_id < 0x25:
+        return None
+    from TS import ramdisk                  # frozen into the v3 card's build only
+    if RD is None:
+        RD = ramdisk.Disk()
+    mv = RD_MOVER(ramdisk.RdError)
+    RD.mv = mv
+    RD.mask = RD_MASK
+    return RD, mv
+
+
+def RD_NEEDS_ROM(quiet=False):
+    msg = 'r: needs the Megabank ROM'
+    LOG(msg, 1)
+    if quiet:
+        CH_REPLY(_10_J_Invalid_IO)
+    else:
+        SEND_MSG(msg, "", _10_J_Invalid_IO, True)
+
+
+def RD_RUN(work, quiet=False, listing=False):
+    """Run work(disk) between the mover's first operation and op 0, then the
+    answer: work returns (text, status), or (text, status, True) for a text
+    that is shown whatever VERBOSE says. A refusal is its message and status.
+    quiet: the bare status (a block, in the middle of a statement). listing:
+    an OK answer is a scrolling listing (function 86h)."""
+    s = RD_START()
+    if s is None:
+        RD_NEEDS_ROM(quiet)
+        return
+    disk, mv = s
+    from TS import ramdisk
+    force = False
+    try:
+        r = work(disk)
+        msg, st = r[0], r[1]
+        force = len(r) > 2
+    except ramdisk.RdError as e:
+        msg, st = e.msg, e.status
+    mv.end()
+    if st != _1_OK:
+        LOG(msg, 1)
+    if quiet:
+        CH_REPLY(st)
+    elif listing and st == _1_OK:
+        SEND_MSG2(msg, _1_OK, False)
+    else:
+        SEND_MSG(msg, "", st, force or st != _1_OK)
+
+
+def RD_ROPEN(pre, cmd):                                                       # tpi:ropen name (SAVE/LOAD/... "r:name")
+
+    # PMR1 = 0 SAVE, 1 LOAD, 2 VERIFY, 3 MERGE. A bare status, CH_REPLY's (no
+    # IDLE: the first tpi:rblk follows at once, docs/reference tspico-disk.md
+    # RD_ROPEN); no mover: the first tpi:rblk says F for a missing file.
+    global RD_OPEN
+    name = getArgs(cmd)
+    mode = PARAMS(pre)[0] & 0xFF
+    RD_OPEN = None
+    if rom_id == 0xFF or rom_id < 0x25:
+        RD_NEEDS_ROM(True)
+        return
+    if not 1 <= len(name) <= 10 or mode > 3:
+        CH_REPLY(_3_F_Invalid_file)
+        return
+    RD_OPEN = [name, mode, None, False]
+    CH_REPLY(_1_OK)
+
+
+def RD_HEX(cmd):                                                              # tpi:rblk's payload: address, length
+    b = bytes.fromhex(getArgs(cmd).strip())
+    return b[0] | b[1] << 8, b[2] | b[3] << 8
+
+
+def RD_RBLK(pre, cmd):                                                        # tpi:rblk <hex> (one block of an r: statement)
+
+    # PMR1 = 0 SAVE, 1 LOAD, 2 VERIFY; PMR2 = the block's flag (00h: the
+    # header). The ROM leaves the statement on any status but 1, so RD_OPEN
+    # goes with the data block or the first failure.
+    global RD_OPEN
+    kind, flag = (p & 0xFF for p in PARAMS(pre))
+    try:
+        addr, n = RD_HEX(cmd)
+    except Exception:
+        CH_REPLY(_5_C_Nonsense)
+        return
+    op = RD_OPEN
+
+    def work(disk):
+        global RD_OPEN
+        from TS import ramdisk as rdm
+        if op is None:
+            raise rdm.RdError(_3_F_Invalid_file, "tpi:rblk with no tpi:ropen")
+        name, mode, hdr, served = op
+        disk.mount()
+        if kind == 0:                                                         # SAVE
+            if flag == 0:
+                if n != 17:
+                    raise rdm.RdError(_2_R_Tape_load, "A header is 17 bytes")
+                op[2] = disk.save_header(addr)
+                return "", _1_OK
+            if hdr is None:
+                raise rdm.RdError(_2_R_Tape_load, "Data with no header")
+            disk.save_data(name, hdr, addr, n, flag)
+            RD_OPEN = None
+            return "Saved r:%s" % name, _1_OK
+        e = disk.get(name)                                                    # LOAD, VERIFY (MERGE loads)
+        if flag == 0:
+            if served or n != 17:                                             # the ROM wants another: a type it skipped
+                raise rdm.RdError(_2_R_Tape_load, "r:%s is %s" % (name, rdm.TYPES[e.kind] if e.kind < 4 else "?"))
+            op[3] = True
+            p, o = disk.header_loc(e)
+            disk.mv.copy_out(addr, 17, p, o)
+            return "", _1_OK
+        RD_OPEN = None
+        if flag != e.flag:
+            raise rdm.RdError(_2_R_Tape_load, "Flag %d, not %d" % (e.flag, flag))
+        m = min(n, e.length)
+        if m:
+            p, o = disk.loc(e.first)
+            if kind == 1:
+                disk.mv.copy_out(addr, m, p, o)
+            elif not disk.mv.compare(addr, m, p, o):
+                raise rdm.RdError(_2_R_Tape_load, "Verify: they differ")
+        if m != n or n != e.length:
+            raise rdm.RdError(_2_R_Tape_load, "Length %d, not %d" % (e.length, n))
+        return "", _1_OK
+
+    RD_RUN(work, quiet=True)
+
+
+def RD_PAYLOAD(cmd):                                                          # an r: channel command's bytes
+    """The hex after the command word, as bytes; the first two are the mask
+    (bit n: stream n is open on r:), which is kept in RD_MASK."""
+    global RD_MASK
+    b = bytes.fromhex(getArgs(cmd).strip())
+    RD_MASK = b[0] | b[1] << 8
+    return b
+
+
+def RD_RMASK(pre, cmd):                                                       # tpi:rmask <hex>
+
+    # Sent by the ROM before an r: command that carries no mask of its own
+    # (ERASE, MOVE, COPY, FORMAT, CAT, SAVE/LOAD "r:..."). A bare status.
+    try:
+        RD_PAYLOAD(cmd)
+    except Exception:
+        CH_REPLY(_5_C_Nonsense)
+        return
+    if rom_id == 0xFF or rom_id < 0x25:
+        RD_NEEDS_ROM(True)
+        return
+    CH_REPLY(_1_OK)
+
+
+def RD_RCHOPEN(pre, cmd):                                                     # tpi:rchopen <hex>
+
+    # OPEN #s,"r:name","mode"[,reclen] (phase 9). PMR1 = the stream, PMR2 = the
+    # record length (FFh: over 254). The payload: mask (2), the 2068 address
+    # the slot's block goes to (2), then "mode name" as text. The block is
+    # copied there with op 2; the ROM builds its record from it.
+    stream, reclen = (p & 0xFF for p in PARAMS(pre))
+    try:
+        b = RD_PAYLOAD(cmd)
+        addr = b[2] | b[3] << 8
+        mode, _, name = bytes(b[4:]).decode().partition(" ")
+        mode, binary = channels.parse_mode(mode)
+    except channels.ChannelError:
+        CH_REPLY(_4_Q_Parameter)
+        return
+    except Exception:
+        CH_REPLY(_5_C_Nonsense)
+        return
+
+    def work(disk):
+        from TS import ramdisk as rdm
+        if stream > 15:
+            raise rdm.RdError(_4_Q_Parameter, "r: streams are 0-15")
+        disk.mount()
+        if not name or catalog.has_wild(name):                                # a listing
+            if mode != "r" or reclen:
+                raise rdm.RdError(_4_Q_Parameter, "An r: listing is read-only, no records")
+            pat = name or "*"
+            disk.open_list(stream, [e.name for e in disk.files() if catalog.match(e.name, pat)])
+        else:
+            disk.open_stream(stream, name, mode, binary, reclen)
+        p, o = disk.block_loc(stream)
+        disk.mv.copy_out(addr, rdm.BLOCK_LEN, p, o)
+        return "", _1_OK
+
+    RD_RUN(work, quiet=True)
+
+
+def RD_RCHGROW(pre, cmd):                                                     # tpi:rchgrow <hex>
+
+    # PRINT # past the extent: payload mask (2), the block's address (2), the
+    # length the stream needs (2). The block again, with the new extent.
+    stream = PARAMS(pre)[0] & 0xFF
+    try:
+        b = RD_PAYLOAD(cmd)
+        addr, need = b[2] | b[3] << 8, b[4] | b[5] << 8
+    except Exception:
+        CH_REPLY(_5_C_Nonsense)
+        return
+
+    def work(disk):
+        from TS import ramdisk as rdm
+        disk.mount()
+        disk.grow(stream, need or 0x10000)
+        p, o = disk.block_loc(stream)
+        disk.mv.copy_out(addr, rdm.BLOCK_LEN, p, o)
+        return "", _1_OK
+
+    RD_RUN(work, quiet=True)
+
+
+def RD_RCHCLOSE(pre, cmd):                                                    # tpi:rchclose <hex>
+
+    # CLOSE #s: the ROM has written the length and position back to the slot.
+    stream = PARAMS(pre)[0] & 0xFF
+    try:
+        RD_PAYLOAD(cmd)
+    except Exception:
+        CH_REPLY(_5_C_Nonsense)
+        return
+
+    def work(disk):
+        disk.mount()
+        disk.close(stream)
+        return "", _1_OK
+
+    RD_RUN(work, quiet=True)
+
+
+def RD_CAT(arg):                                                              # CAT "r:"
+
+    if arg[2:].strip():
+        SEND_MSG('CAT "r:" lists the RAM disk', "", _4_Q_Parameter)
+        return
+
+    def work(disk):
+        disk.mount()
+        return disk.listing(), _1_OK
+    RD_RUN(work, listing=True)
+
+
+def RD_CONFIRMED(disk, what):
+    """A FORMAT or ERASE that loses files runs when it is typed twice: the
+    first time says what it would do; the same again within a minute, with
+    the disk unchanged, does it. (The mover's answer comes after the work, so
+    a Y/N prompt can't come between them.)"""
+    now = time.ticks_ms()
+    c = disk.confirm
+    disk.confirm = None
+    if c and c[0] == what and c[1] == disk.gen and time.ticks_diff(now, c[2]) < RD_CONFIRM_MS:
+        return True
+    disk.confirm = (what, disk.gen, now)
+    return False
+
+
+def RD_ERASE(arg):                                                            # ERASE "r:name" / "r:pattern"
+
+    from TS import ramdisk as rdm
+    pat = arg[2:].strip()
+
+    def work(disk):
+        disk.mount()
+        if not pat:
+            raise rdm.RdError(_4_Q_Parameter, "Name required")
+        if not catalog.has_wild(pat):
+            disk.erase(disk.get(pat))
+            return "Erased r:%s" % pat, _1_OK
+        hits = [e for e in disk.files() if catalog.match(e.name, pat)]
+        if not hits:
+            raise rdm.RdError(_3_F_Invalid_file, "No match for r:%s" % pat)
+        disk.writable()
+        if not RD_CONFIRMED(disk, "erase " + pat):
+            return ("%d file%s: %s. ERASE again to erase them" % (
+                len(hits), "" if len(hits) == 1 else "s", " ".join(e.name for e in hits[:8])
+                + (" ..." if len(hits) > 8 else ""))), _1_OK, True
+        for e in hits:
+            disk.clear_entry(e)
+        disk.commit()
+        return "Erased %d file%s" % (len(hits), "" if len(hits) == 1 else "s"), _1_OK
+    RD_RUN(work)
+
+
+def RD_FORMAT(arg):                                                           # FORMAT "r:[size]"
+
+    from TS import ramdisk as rdm
+
+    def work(disk):
+        disk.mount(need=False)
+        npages = rdm.parse_size(arg[2:], disk.pages)
+        disk.writable()
+        if disk.formatted and disk.entries and not RD_CONFIRMED(disk, "format %d" % npages):
+            n = len(disk.entries)
+            return ("The RAM disk holds %d file%s. FORMAT again to lose them" % (
+                n, "" if n == 1 else "s")), _1_OK, True
+        disk.format(npages)
+        return "RAM disk: %dK" % (npages * 8), _1_OK
+    RD_RUN(work)
+
+
+def RD_REN(a, b):                                                             # MOVE "r:a" TO "r:b"
+
+    def work(disk):
+        disk.mount()
+        disk.rename(disk.get(a[2:]), b[2:])
+        return "Renamed to r:%s" % b[2:], _1_OK
+    RD_RUN(work)
+
+
+def RD_TAP_READ(path):                                                        # SD active: (header, flag, data) of a TAP's first file
+
+    with open(path, "rb") as f:
+        raw = f.read(70000)
+    if len(raw) < 23 or raw[0] != 19 or raw[1] != 0 or raw[2] != 0:
+        return None
+    hdr = raw[3:20]
+    n = raw[21] | raw[22] << 8
+    if n < 2 or 21 + 2 + n > len(raw):
+        return None
+    return hdr, raw[23], raw[24:21 + 2 + n - 1]
+
+
+def RD_TAP_BYTES(hdr, flag, data):                                            # a header and a data block as a TAP
+
+    def blk(fl, body):
+        x = fl
+        for c in body:
+            x ^= c
+        n = len(body) + 2
+        return bytes((n & 0xFF, n >> 8)) + bytes((fl,)) + bytes(body) + bytes((x,))
+    return blk(0, hdr) + blk(flag, data)
+
+
+def RD_TAP_WRITE(path, buf):                                                  # SD active
+
+    if file_exists(path) or dir_exists(path):
+        return "Exists: %s" % catalog.public(path), _3_F_Invalid_file
+    if not dir_exists(catalog.parent(path)):
+        return "Not found: %s" % catalog.public(catalog.parent(path)), _3_F_Invalid_file
+    with open(path, "wb") as f:
+        f.write(buf)
+    REFRESH_IF(catalog.parent(path))
+    return "", _1_OK
+
+
+def RD_SD_PATH(arg, default):                                                 # SD active: the .tap a COPY names
+
+    p = catalog.resolve(TSP.cur_path, arg)
+    if p is None:
+        return None
+    if dir_exists(p):
+        p = p + '/' + default
+    if '.' not in catalog.basename(p):
+        p += '.tap'
+    return p
+
+
+def RD_COPY(a, b):                                                            # COPY with an r: side
+
+    from TS import ramdisk as rdm
+    ra, rb = RD_ARG(a), RD_ARG(b)
+    if ra and rb:
+        def work(disk):
+            disk.mount()
+            e = disk.get(a[2:])
+            name = b[2:] or e.name
+            if name == e.name:
+                raise rdm.RdError(_3_F_Invalid_file, "Same file")
+            if disk.find(name) is not None:
+                raise rdm.RdError(_3_F_Invalid_file, "r:%s exists" % name)
+            disk.duplicate(e, name)
+            return "Copied to r:%s" % name, _1_OK
+        RD_RUN(work)
+        return
+    if rb:                                                                    # SD -> RAM disk: the card first
+        if rom_id == 0xFF or rom_id < 0x25:
+            RD_NEEDS_ROM()
+            return
+
+        def sd():
+            p = RD_SD_PATH(a, "")
+            if p is None or not file_exists(p):
+                return "Not found: %s" % a, _3_F_Invalid_file
+            t = RD_TAP_READ(p)
+            if t is None:
+                return "Not a tape file: %s" % a, _3_F_Invalid_file
+            return t, _1_OK
+        led.value(1)
+        t, st = SD_CALL(sd)
+        led.value(0)
+        if st != _1_OK:
+            SEND_MSG(t, "", st)
+            return
+
+        def work(disk):
+            hdr, flag, data = t
+            name = b[2:] or bytes(hdr[1:11]).decode().rstrip(" ")
+            rdm.check_name(name)
+            disk.mount()
+            disk.put(name, hdr, data, flag)
+            return "Copied to r:%s" % name, _1_OK
+        RD_RUN(work)
+        return
+
+    def work(disk):                                                           # RAM disk -> SD: the card between ops
+        disk.mount()
+        e = disk.get(a[2:])
+        buf = RD_TAP_BYTES(e.hdr, e.flag, bytes(disk.fetch(e)))
+
+        def sd():
+            p = RD_SD_PATH(b, e.name + ".tap")
+            if p is None:
+                return "Not found: %s" % b, _3_F_Invalid_file
+            msg, st = RD_TAP_WRITE(p, buf)
+            return msg or "Copied to %s" % catalog.public(p), st
+        led.value(1)
+        try:
+            return SD_CALL(sd)
+        finally:
+            led.value(0)
+    RD_RUN(work)
+
+
+def RD_RAM(pre, cmd):                                                         # SAVE "tpi:ram [backup|restore name]"
+
+    from TS import ramdisk as rdm
+    a = getArgs(cmd).split()
+    sub = a[0].lower() if a else ""
+    if sub == "" or sub == "info":
+        def work(disk):
+            try:
+                disk.mount(need=False)
+            except rdm.RdError:
+                pass                                                          # no board: the report says so
+            return disk.report(), _1_OK
+        RD_RUN(work, listing=True)
+        return
+    if sub not in ("backup", "restore") or len(a) != 2:
+        SEND_MSG('tpi:ram, tpi:ram backup name, tpi:ram restore name', "", _4_Q_Parameter)
+        return
+    name = a[1]
+    if '.' not in catalog.basename(name):
+        name += RD_IMAGE_EXT
+    PAGE = rdm.PAGE
+
+    if sub == "backup":
+        def work(disk):
+            disk.mount()
+            path = catalog.resolve(TSP.cur_path, name)
+
+            def sd_new():
+                if path is None or not dir_exists(catalog.parent(path)):
+                    return "Not found: %s" % name, _3_F_Invalid_file
+                if file_exists(path) or dir_exists(path):
+                    return "Exists: %s" % catalog.public(path), _3_F_Invalid_file
+                open(path, "wb").close()
+                return "", _1_OK
+            msg, st = SD_CALL(sd_new)
+            if st != _1_OK:
+                return msg, st
+            for p in range(disk.first, disk.last + 1):
+                data = bytes(disk.mv.read(PAGE, p, 0))
+
+                def sd_add():
+                    with open(path, "ab") as f:
+                        f.write(data)
+                    return "", _1_OK
+                msg, st = SD_CALL(sd_add)
+                if st != _1_OK:
+                    return msg, st
+            # The listing of the folder, if it's the current one, with the card
+            # mounted: outside SD_CALL REFRESH_IF's chdir found no /sd, and a
+            # backup into the current folder ended with J (hardware, mbdisk 22).
+            SD_CALL(lambda: (REFRESH_IF(catalog.parent(path)), ("", _1_OK))[1])
+            return "RAM disk saved: %dK in %s" % ((disk.last - disk.first + 1) * 8,
+                                                  catalog.public(path)), _1_OK
+        led.value(1)
+        RD_RUN(work)
+        led.value(0)
+        return
+
+    def work(disk):                                                           # restore
+        disk.mount(need=False)
+        disk.writable()
+        path = catalog.resolve(TSP.cur_path, name)
+
+        def sd_size():
+            if path is None or not file_exists(path):
+                return "Not found: %s" % name, _3_F_Invalid_file
+            n = os.stat(path)[6]
+            with open(path, "rb") as f:
+                f.seek(n - PAGE)
+                sb = f.read(rdm.SB_LEN)
+            return (n, sb), _1_OK
+        r, st = SD_CALL(sd_size)
+        if st != _1_OK:
+            return r, st
+        n, sb = r
+        npages = n // PAGE
+        if n % PAGE or npages < 2 or sb[0:4] != rdm.MAGIC or rdm.r16(sb, 30) != rdm.sum16(sb, 30):
+            return "Not a RAM disk image: %s" % name, _3_F_Invalid_file
+        if npages > disk.pages:
+            return "Image %dK, board %dK" % (npages * 8, disk.pages * 8), _4_Q_Parameter
+        if disk.formatted and disk.entries and not RD_CONFIRMED(disk, "restore " + name):
+            k = len(disk.entries)
+            return ("The RAM disk holds %d file%s. Restore again to replace them" % (
+                k, "" if k == 1 else "s")), _1_OK, True
+        first = disk.pages - npages
+        for i in range(npages):
+            def sd_get():
+                with open(path, "rb") as f:
+                    f.seek(i * PAGE)
+                    return f.read(PAGE), _1_OK
+            data, st = SD_CALL(sd_get)
+            if st != _1_OK:
+                return data, st
+            disk.mv.write(data, first + i, 0)
+        disk.first, disk.last = first, disk.pages - 1                         # the image's superblock, at this
+        disk.gen, disk.high = rdm.r32(sb, 10), rdm.r16(sb, 14)                # board's top: same generation,
+        disk.formatted = True                                                 # one more for the move
+        disk.commit()
+        disk.entries = None
+        disk.mount()
+        return "RAM disk restored: %dK, %d files" % (npages * 8, len(disk.entries)), _1_OK
+    led.value(1)
+    RD_RUN(work)
+    led.value(0)
 
 
 # ─── Native SD files: SAVE / LOAD / VERIFY / MERGE "f:<path>" (spec §4a) ────
@@ -3785,8 +4505,9 @@ def CH_CAT(pre, cmd):                                                         # 
 
     """CAT #s, CAT #s;"x" (#404): the listing CAT or CAT "x" would show,
     written as plain lines into the file open on stream s (PMR1) instead.
-    PMR2 is 1 when a string came with it: "" is the mounted TAP, as CAT ""
-    is. The answer is a bare status: the stream isn't a file open to be
+    PMR2 is 1 when a string came with it: ">" is the mounted TAP, as CAT
+    ">" is, and "" is Q: CAT "" is a menu, which can't go into a file
+    (#444). The answer is a bare status: the stream isn't a file open to be
     written (x:, d:, v:, mode r), Q; what CAT "x" would refuse, F; no card,
     J (the card gate)."""
 
@@ -3805,6 +4526,8 @@ def CH_CAT(pre, cmd):                                                         # 
             LISTING_FRESHEN()
             text = lista
         elif arg == "":
+            raise channels.ChannelError("CAT \"\" is a menu", "Q")
+        elif arg == ">":
             text = TAPDIR_TEXT(0, 0)
         else:
             text, st = CATALOG_TEXT(arg)
@@ -3993,11 +4716,17 @@ def CH_CLOSE(pre, cmd):                                                       # 
 def IDIR(pre, cmd):
 
     # SAVE "tpi:idir"   - Show an interactive dir list to pick a file to mount
+    # CAT ""            - The same (ROM 2.5, #444)
 
     global files
     global TSP
 
     TLM("IDIR enter")
+    # As CAT does: the card may have been changed since the folder was read,
+    # and the menu's numbers pick from files (#444).
+    if not LISTING_CHECK():
+        NO_CARD_REPLY("TPI:IDIR")
+        return
     if len(files) == 0:
         SEND_MSG("Directory is empty:", public_path(), _1_OK, True)
         return
@@ -4503,6 +5232,15 @@ def BLKRCV(pre, cmd):                                                           
 
     if not board.SLOTS:                     # the v3 card: the Pico writes the slot itself
         return SLOT_WRITE(pre)
+
+    # v2: the Z80 writes the flash through the TS-Pico's dock, which a
+    # cartridge in the 2068's dock would answer too. MEMDOCK refuses to
+    # leave cartridge dock mode with an image mounted, so this is the
+    # belt to its braces.
+    if TSP.dock_cart:
+        LOG("BLKRCV: the dock is the cartridge slot. Command refused", 1)
+        SEND_MSG(*DOCK_CART_MSG, _4_Q_Parameter, True)
+        return
 
     # The Z80 erases and writes the DOCK slot as soon as this returns OK.
     # If that slot is the one it boots from, stop here (MEMDOCK normally
@@ -5139,7 +5877,7 @@ def GETINFO(pre, cmd):                                                 # Shows T
     mem, page = getBoot()
     M.append(lab("Boot") + "%-6s" % ("%d,%d" % (mem, page)))
     mem, page = getDock()
-    M.append(BLUE_ + "Dock " + PLAIN_ + "%d,%d" % (mem, page) + nl)
+    M.append(BLUE_ + "Dock " + PLAIN_ + ("cart" if TSP.dock_cart else "%d,%d" % (mem, page)) + nl)
     M.append(lab("Append") + "%-6s" % ("on" if TSP.append else "off")
              + BLUE_ + "Verbose " + PLAIN_ + ("on" if TSP.VERBOSE else "off") + nl)
 
@@ -5404,6 +6142,7 @@ def LOAD_CONFIG():
     default_values["DCK_SLOT"] = 0                             # Slot in Flash for DCK image at startup
     default_values["ROM_SLOT"] = 1                             # Slot in Flash for ROM image at startup
     default_values["ROM_SM"] = 10                              # Flash/SRAM activation pattern bitmap for DCK access (MSB=10) and ROM access (LSB=10)
+    default_values["DOCK_CART"] = False                        # the dock is a cartridge in the 2068's dock slot (tpi:dock CODE 0,3)
     default_values["LOG_LEVEL"] = 2                            # Only log errors and up
     default_values["VERBOSE"] = False                          # Disable verbosity on commands
     default_values["ZX_TAPE_COMPAT"] = False                   # Use regular tape load routine in zx48 mode
@@ -5455,13 +6194,14 @@ def LOAD_CONFIG():
 
     # The modem's keys (the v3 card, docs/v3-modem-proposal.md): a mode it
     # knows, a pace from 0 (none) to the line's 115200, an idle time from a
-    # minute to a day; the joystick's on/off; speech's volume, rate and ports,
+    # minute to a day; the joystick's on/off; the cartridge dock's on/off; speech's volume, rate and ports,
     # the greeting and the auto-mount; the printer's line ends and paging. Anything else is logged and replaced, as
     # above.
     for key, ok in (("MODEM_MODE", lambda v: v in ("2050", "hayes", "off")),
                     ("MODEM_BAUD", lambda v: type(v) is int and 0 <= v <= 115200),
                     ("MODEM_IDLE_MIN", lambda v: type(v) is int and 1 <= v <= 1440),
                     ("KEMPSTON", lambda v: type(v) is bool),
+                    ("DOCK_CART", lambda v: type(v) is bool),
                     ("SPEECH_VOLUME", lambda v: type(v) is int and 0 <= v <= 100),
                     ("SPEECH_RATE", lambda v: type(v) is int and 50 <= v <= 150),
                     ("SPEECH_PORTS", lambda v: type(v) is bool),
@@ -5805,11 +6545,36 @@ def BOOT_SLOT_CLASH(mem, page, f_name):
             "the 2068 is running from it." + chr(13) + "Boot another slot first.")
 
 
+# What tpi:zx48 and (v2) tpi:blkrcv say in cartridge dock mode: both need
+# the TS-Pico's own dock.
+DOCK_CART_MSG = ("The dock is the cartridge slot.", "Use tpi:dock CODE 2,0 first.")
+
+
+def SET_DOCK_CART(on):
+    """Cartridge dock mode on or off: TSP, config.ini (DOCK_CART, so it
+    lasts through a restart, when the 2068 ROM looks for an LROS cartridge)
+    and the board. The caller then calls board.map_slots, which applies it."""
+
+    global TSP
+
+    TSP.dock_cart = on
+    board.dock_cart(on)
+    try:
+        with open("config.ini", "r") as f:
+            init_values = json.load(f)
+    except (OSError, ValueError):
+        init_values = {}
+    init_values["DOCK_CART"] = on
+    with open("config.ini", "w") as f:
+        json.dump(init_values, f)
+
+
 def MEMDOCK(pre, cmd):                                                  # Changes DCK slot; either SRAM or Flash
 
     # SAVE "tpi:dock" CODE 0,0   - Display setting
     # SAVE "tpi:dock" CODE 0,1   - Display previous setting
     # SAVE "tpi:dock" CODE 0,2   - Swap to previous setting
+    # SAVE "tpi:dock" CODE 0,3   - The dock is a cartridge in the 2068's dock slot
     # SAVE "tpi:dock" CODE 1,m   - Assign SRAM page m to dock
     # SAVE "tpi:dock" CODE 2,m   - Assign flash page m to dock
 
@@ -5818,7 +6583,8 @@ def MEMDOCK(pre, cmd):                                                  # Change
     TLM("MEMDOCK enter")
     par1, par2 = PARAMS(pre)
     mem,  page = getDock()
-    old = "MEM=%d, PAGE=%d" % (mem, page)
+    cart = TSP.dock_cart
+    old = "the cartridge slot" if cart else "MEM=%d, PAGE=%d" % (mem, page)
     new = "MEM=%d, PAGE=%d" % (par1, par2)
 
     if (par1 > MEM_MAX() or par2 > 15):
@@ -5832,17 +6598,30 @@ def MEMDOCK(pre, cmd):                                                  # Change
 
     elif par1 == 0 and par2 == 1:
         # Report previous setting
-        mem  = TSP.dck_prev_mem
-        page = TSP.dck_prev_slot
-        SEND_MSG("DOCK was previously:", "  MEM=%d, PAGE=%d" % (mem, page), _1_OK, True)
+        if TSP.dck_prev_cart:
+            SEND_MSG("DOCK was previously:", "  the cartridge slot", _1_OK, True)
+        else:
+            mem  = TSP.dck_prev_mem
+            page = TSP.dck_prev_slot
+            SEND_MSG("DOCK was previously:", "  MEM=%d, PAGE=%d" % (mem, page), _1_OK, True)
 
     else:
+        to_cart = False
         if par1 == 0:
             if par2 == 2:
                 # Swap to previous setting
                 par1 = TSP.dck_prev_mem
                 par2 = TSP.dck_prev_slot
+                to_cart = TSP.dck_prev_cart
                 msg2 = "Swapped with previous setting"
+            elif par2 == 3:
+                # The dock is a cartridge in the 2068's dock slot
+                if cart:
+                    SEND_MSG("DOCK is the cartridge slot", "", _1_OK, True)
+                    return
+                par1, par2 = mem, page          # the TS-Pico slot is kept for later
+                to_cart = True
+                msg2 = ""
             else:
                 msg = BAD_CODE("DOCK", par1, par2)
                 LOG(msg, 2)
@@ -5851,6 +6630,18 @@ def MEMDOCK(pre, cmd):                                                  # Change
         else:
             msg2 = ""
 
+        # Leaving cartridge dock mode with a .ROM/.DCK mounted is
+        # romupdate/dckupdate picking the slot it will write through the
+        # dock, with the cartridge (as far as we know) still in the 2068's
+        # dock: both would answer. Refuse; the user takes it out and
+        # turns the mode off first.
+        if cart and not to_cart and isinstance(TSP.f_name, str) \
+                and TSP.f_name[-4:].upper() in (".ROM", ".BIN", ".DCK"):
+            LOG("DOCK: leaving the cartridge slot with %s mounted. Command refused" % TSP.f_name, 1)
+            SEND_MSG("The dock is the cartridge slot.",
+                     "Take it out, close the file," + chr(13) + "then tpi:dock CODE 2,0.", _4_Q_Parameter, True)
+            return
+
         # With a .ROM/.DCK mounted this is romupdate/dckupdate picking the
         # slot it is about to erase: refuse the booted one here, before the
         # DOCK moves. (BLKRCV checks again; plain DOCK use is unaffected.)
@@ -5858,7 +6649,7 @@ def MEMDOCK(pre, cmd):                                                  # Change
         # .DCK there can't reach the boot slot 1 -- and 2,0 is the default
         # dckupdate puts back, with the .DCK still mounted if its tpi:close
         # failed (#372). Refusing that left the DOCK on the new cartridge.
-        clash = None if SYSTEM_SLOT_LOCK(par1, par2) else BOOT_SLOT_CLASH(par1, par2, TSP.f_name)
+        clash = None if to_cart or SYSTEM_SLOT_LOCK(par1, par2) else BOOT_SLOT_CLASH(par1, par2, TSP.f_name)
         if clash:
             LOG("DOCK: %s Command refused" % clash[0], 1)
             SEND_MSG(clash[0], clash[1], _4_Q_Parameter, True)
@@ -5866,21 +6657,34 @@ def MEMDOCK(pre, cmd):                                                  # Change
 
         TSP.dck_prev_mem  = mem
         TSP.dck_prev_slot = page
+        TSP.dck_prev_cart = cart
         val1 = TSP.ROM_SM & 3
         TSP.ROM_SM = val1 + (par1 * 4)
         val1 = TSP.bank_sm & 15
         TSP.bank_sm = val1 + (par2 * 16)
+        if to_cart != cart:
+            SET_DOCK_CART(to_cart)
 
         # Switch first, then answer: on the v3 card map_slots copies 64K
         # (and saves a RAM dock back), ~0.7 s with the DOCK unserved, and a
         # program's next statement would PEEK an empty dock. On v2 it's two
         # FIFO puts, so the order changes nothing there.
-        note = SD_SLOTS_CALL(par1 == 3, board.map_slots, TSP.ROM_SM, TSP.bank_sm)
+        note = SD_SLOTS_CALL(par1 == 3 and not to_cart, board.map_slots, TSP.ROM_SM, TSP.bank_sm)
         if note and not msg2:                                          # v3: an SD slot came from flash
             msg2 = "No SD slot: used flash"
 
-        msg = "Change DOCK to MEM=%d, PAGE=%d" % (par1, par2)   # after a swap, the setting swapped to (#161)
-        SEND_MSG(msg, msg2, _1_OK)
+        if to_cart:
+            # Shown whatever VERBOSE says: the user has to restart, and the
+            # TS-Pico's dock slots are gone until they turn it off again.
+            msg = "DOCK is the cartridge slot"
+            SEND_MSG(msg, msg2 or "Restart to run the cartridge", _1_OK, True)
+        elif cart:
+            # The firmware can't tell whether a cartridge is fitted.
+            msg = "Change DOCK to MEM=%d, PAGE=%d" % (par1, par2)
+            SEND_MSG(msg, "Take the cartridge out first", _1_OK, True)
+        else:
+            msg = "Change DOCK to MEM=%d, PAGE=%d" % (par1, par2)   # after a swap, the setting swapped to (#161)
+            SEND_MSG(msg, msg2, _1_OK)
         LOG("%s. %s" % (msg, note or msg2), 0)
         
     return 
@@ -6560,7 +7364,13 @@ def SEND_MSG_PROMPT_YN(prompt, echo = True, lower = False):
         else:
             wrt(ch)
     if lower:
-        wrt(0x0D)   # what the ROM prints next ("Start tape...") starts on its own line
+        # Clear the prompt's line, as INPUT "" would, and leave the cursor at
+        # its start: what the ROM prints next ("Start tape...") goes there.
+        # A CR would move to a third lower-screen line and scroll the picture
+        # up one line (#447). AT 1,1 + backspace, not AT 1,0: a 00h would be
+        # this loop's "wait for a key".
+        for b in LOWER_LINE_CLEAR:
+            wrt(b)
     wrt(LOOP_END)   # 0x03: end the string loop
     wrt.send()      # echo and 0x03 in TX, then READY
     # Could add an option to not wrt(0x03) and let the caller do that after
@@ -6785,6 +7595,11 @@ def ZX48(pre, cmd):                                                           # 
         msg = BAD_CODE("ZX48", par1, par2)
         LOG(msg, 2)
         SEND_MSG(msg, "", _8_A_Invalid_arg)
+        return
+
+    if TSP.dock_cart:                       # the Spectrum ROM comes from the TS-Pico's dock
+        LOG("ZX48: the dock is the cartridge slot. Command refused", 1)
+        SEND_MSG(*DOCK_CART_MSG, _4_Q_Parameter, True)
         return
 
     TSP.zx48 = True
@@ -7425,7 +8240,8 @@ def TS2068_IO():                                                         # Main 
     PRT.autolf = init_values.get("PRINTER_AUTOLF", False)              # the printer's settings at power-on (#335)
     PRT.autopg = init_values.get("PRINTER_AUTOPG", False)
 
-    need_sd = 3 in (TSP.ROM_SM & 3, TSP.ROM_SM >> 2)                    # v3: a boot or dock slot on the SD card
+    board.dock_cart(TSP.dock_cart)                                     # a cartridge in the 2068's dock: dock reads left to it
+    need_sd = TSP.ROM_SM & 3 == 3 or (TSP.ROM_SM >> 2 == 3 and not TSP.dock_cart)  # v3: a boot or dock slot on the SD card
     if need_sd:
         try:
             ACTIVATE_SD(tries=5)                                       # a cold card can take a few tries
@@ -7527,6 +8343,13 @@ def TS2068_IO():                                                         # Main 
         "TPI:NOAUTOPG" : PRN_FLAG,
         "TPI:OPPRINT" : PRN_OPEN,
         "TPI:PRNSZ" : PRN_SIZE,
+        "TPI:RAM" : RD_RAM,                                                                     # the Megabank (ROM 2.5)
+        "TPI:RBLK" : RD_RBLK,
+        "TPI:ROPEN" : RD_ROPEN,
+        "TPI:RMASK" : RD_RMASK,                                                                 # r: channels (phase 9)
+        "TPI:RCHOPEN" : RD_RCHOPEN,
+        "TPI:RCHGROW" : RD_RCHGROW,
+        "TPI:RCHCLOSE" : RD_RCHCLOSE,
         "TPI:STOP" : SA_NOT_IMP,
         }
     

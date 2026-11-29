@@ -101,6 +101,13 @@ The editor clicks once per character taken; the ROM's G_BEEP skips the
 click when the current channel is an `F` record, so a file is read
 silently ([../rom/exrom-fdd.md](../rom/exrom-fdd.md#g_beep-3029h)).
 
+The editor's read (HOME RDCH) also sets TV_FLAG bit 3, "echo the keyboard",
+before every character, and only a key read clears it. In ROM 2.5 each read
+from a record clears it again (`MB_IN`), so the next keyboard read after the
+INPUT, such as a `scroll?` prompt, doesn't print the edit line after itself.
+ROM 2.4 left it set (#446,
+[../rom/exrom-fdd.md](../rom/exrom-fdd.md#g_main-g_out-g_in-g_open-g_osyn-g_close)).
+
 ## RESTORE
 
 `RESTORE #4`: back to the start of the file. HOME's syntax table sends
@@ -131,7 +138,7 @@ name.
 
 ## CAT #
 
-`CAT #4`, `CAT #4;"*.tap"`, `CAT #4;""` (#404): the listing `CAT` would
+`CAT #4`, `CAT #4;"*.tap"`, `CAT #4;">"` (#404, #444): the listing `CAT` would
 show, written into the file open on stream 4. The Pico writes it, because
 the ROM can't print a reply into a Pico-backed stream mid-transaction: the
 stream's flush would SYNC away the reply being printed.
@@ -149,7 +156,8 @@ stream's flush would SYNC away the reply being printed.
 4. Pico: `CH_CAT` ([../firmware/tspico-disk.md](../firmware/tspico-disk.md#ch_catpre-cmd))
    inside `CH_CALL` (the card is needed): Q unless the stream is a file
    open to be written; the text is `lista` after `LISTING_FRESHEN`,
-   `TAPDIR_TEXT(0, 0)` for `""`, or `CATALOG_TEXT` (F when it refuses);
+   `TAPDIR_TEXT(0, 0)` for `">"`, Q for `""` (the menu's name, #444), or
+   `CATALOG_TEXT` (F when it refuses);
    `SCREEN_LINES` makes it plain lines as the screen would wrap them, with
    no color codes; `Channels.write_text` writes them through `_data`, as if
    printed with a CR each, in pieces of about 512 bytes.
@@ -252,6 +260,46 @@ bit 2), so the rows `CH_IN` had read ahead are gone; on the Pico,
 fetches the path, not the rest of the listing. The answer lives in the
 channel until the next command, `CLOSE #4`, or the stream's next OPEN.
 
+## The Megabank's RAM disk (`r:`)
+
+Only in ROM 2.5. `OPEN #4,"r:log","w"`: `CH_OPEN_HOOK`
+calls `RCH_KIND` in place of `SPEC_KIND`, which takes `r:` itself
+(`RCH_OPEN`): it parses the mode and record length as for `f:`, sends
+`tpi:rchopen` with the open-stream mask, the address of 16 bytes on the
+stack and `"w log"`, and the firmware (`RD_RCHOPEN`, `Disk.open_stream`)
+makes the file, gives it an extent, writes the stream's slot on the board
+and copies the slot's 15-byte block onto the stack (the mover's op 2). The
+record, letter `R`, is built from the block, with its output stub (`STUB_IMG`): no `R_INBUF`.
+
+`PRINT #4;"hello"`: `RST 10h` calls the record's own output routine, a
+28-byte stub in the record (`RR_STUB`). The first byte it passes on: HOME
+14A0h → `FASTH` (1265h), the fast channel entry: the EXROM paged in with
+two `OUT`s (the one to F4h repeated at 128Bh until a read comes from the
+EXROM), no bank call and no error trap per character → `FX_ENTRY` sees the
+`R` → `RCH_OUT`, which writes the byte straight to the board through chunk 0
+(`BOARD_IO`) and says how many more the stub may keep (`RCH_FILL`). The
+stub puts those in the record's buffer (`RR_FBUF`, 57 bytes) without leaving
+RAM; the CR, or a full buffer, goes to `RCH_OUT` again, whose `RCH_SYNC`
+copies the buffer to the board. About 400 T-states a character from
+`RST 10h`. No command, no exchange with the TS-Pico. At each CR and each
+256-byte boundary the length and position go back to the slot.
+Past the extent, `RCH_GROW` sends `tpi:rchgrow` and takes a new block.
+`INPUT #4` reads the same way (`RCH_IN`), with the same text and record rules
+as `f:`.
+
+`CLOSE #4`: `CH_CLOSE_HOOK`'s letter test is `RCH_CLTEST`; `RCH_CLOSE` pads
+an open record, writes the length and position back and sends
+`tpi:rchclose`, and the firmware writes the length into the directory. A
+stream lost to NEW or a reset is closed at the next `r:` command, which
+carries the mask (`tpi:rmask` for the commands that have no payload).
+With the board's write-protect switch on, the next write-back (a CR, a
+256-byte boundary, `CLOSE #`) is J, and `RCH_WB` first puts the length and
+position back to the slot's: the bytes the board refused since aren't
+counted, and the stream carries on from there once the switch is off.
+`RESTORE #` and `CAT #` on an `r:` stream are Report O. The detail:
+[exrom-fdd.md](../rom/exrom-fdd.md#the-r-channels-rchanasm-phase-9),
+[ramdisk.md](../firmware/ramdisk.md#channels-the-open-stream-slots).
+
 ## Errors inside the module
 
 Every one of these runs inside GUARDED: a report raised inside the module
@@ -259,7 +307,9 @@ or in the HOME code it calls (Report 4 from MAKE-ROOM, a refusal) restores
 the bank stack through HOME's H_TRAP before going on to the normal error
 handling ([../rom/exrom-fdd.md](../rom/exrom-fdd.md#guarded)). Every entry
 from HOME runs the bank switch under `DI`, because a channel switches banks
-for every character.
+for every character. In the Megabank ROM a channel character pushes no
+bank-stack frame (the fast entry), so a report from the EXROM needs no
+trap; the exchanges that can reach HOME code run under `GUARD0`.
 
 ## What goes wrong, and where
 
@@ -269,7 +319,7 @@ for every character.
 | a missing file for `r`, a missing folder | `CH_OPEN` | F, no channel |
 | a bad mode, a record too long, `TAB 0` with data | `CH_OPEN`, `CH_WRITE` | Q |
 | the end of the file | `CH_READ` → 7 | 8 End of file |
-| `CAT #n` into a stream that is not a file open to be written (`x:`, `d:`, `v:`, mode `r`); a name `CAT "x"` would refuse | `CH_CAT` | Q; F, with nothing written |
+| `CAT #n` into a stream that is not a file open to be written (`x:`, `d:`, `v:`, mode `r`), or `CAT #n;""`; a name `CAT "x"` would refuse | `CH_CAT` | Q; F, with nothing written |
 | a starved FIFO in the data phase | `CH_FETCH`'s XOR | R |
 | the Pico's tail not finished before the next SYNC | `CH_SEND`'s IDLE wait (~1 s) | — (prevented); without it, T |
 | NEW or a reset with channels open | the 2068's records are gone; the Pico's table keeps the streams | nothing: the next OPEN of the stream number replaces the stale entry |

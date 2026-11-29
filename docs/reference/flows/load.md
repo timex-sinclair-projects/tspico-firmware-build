@@ -70,7 +70,7 @@ The Z80 drives the search: it asks for headers until one matches, and a ROM
 without SYNC (ROM 1.1) cannot tell the Pico it gave up. So `LOAD_TS` keeps a search
 start (`ld_start`) and lets the tape wrap round once: a header request that
 comes back to where the search began after a wrap is answered with status
-7 ("End of file"; ROMs 2.1 to 2.4 show it as R), and the search ends. `LOAD
+7 ("End of file"; ROMs 2.1 to 2.5 show it as R), and the search ends. `LOAD
 "name"` with no such program therefore ends with a report after one lap,
 not a hang ([../firmware/tspico_io.md](../firmware/tspico_io.md#load_tspre-mq-tsp)).
 
@@ -120,6 +120,22 @@ tape in for the mount, `LOAD_TS` serves it, and the mount comes back
 afterwards unchanged; a different session means the arm is stale and the
 mount is served ([../firmware/tspico_io.md](../firmware/tspico_io.md#load_servepre-mq-tsp),
 [../firmware/tspico-disk.md](../firmware/tspico-disk.md#native_openpre-cmd)).
+
+### `LOAD "r:name"` (ROM 2.5 only)
+
+F_HOOK sends `tpi:ropen name` (PMR1 = 1 LOAD, 2 VERIFY, 3 MERGE) and sets
+TPMODE bit 5 (through `SET_MODE_R`, which first sends `tpi:rmask`, the
+open `r:` streams). Each block then skips this whole flow: `R_LD` (EXROM 00FCh)
+sends `tpi:rblk` with the destination and length, and the firmware copies
+the block from the Megabank RAM disk into memory with function 89h, the
+mover, and answers with a status; a VERIFY compares instead (R if it
+differs). Bit 5 is cleared after the data block
+([PROTOCOL.md §6.3](../../PROTOCOL.md), [../rom/exrom-fdd.md](../rom/exrom-fdd.md#r_sa-39f5h-r_ld-3a06h)).
+On the Pico, `RD_RBLK` ([../firmware/tspico-disk.md](../firmware/tspico-disk.md#rd_rblkpre-cmd))
+reads op 7 and the superblock (and the directory if it changed), finds the
+file (F if it isn't there), and copies its header from its directory entry
+(op 2), then its data (op 2, or op 3 for VERIFY). A second header request in
+one statement (the ROM skipped a header of the wrong type) is R.
 
 ### `tpi:tape`
 

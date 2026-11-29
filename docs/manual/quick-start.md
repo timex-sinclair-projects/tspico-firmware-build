@@ -46,8 +46,10 @@ connector at the back right of the 2068, and the TS-Pico into any of its slots.
 ![An expansion bus board: the long connector at the front goes into the 2068, and cards go into its four slots](images/bus-expansion.svg)
 <!-- /v3 -->
 
+<!-- v2 -->
 > **Warning.** Set the BUSISO bypass for the TS-Pico's slot, or the TS-Pico won't work. With jumpers, remove the jumper for the TS-Pico's slot; with switches, slide its
 > BUSISO switch towards the 2068.
+<!-- /v2 -->
 
 Both connectors are keyed, so they only go in one way. Expect a fair amount of resistance when
 you press the board home. If you find yourself forcing it, stop and check that the key lines up
@@ -90,7 +92,7 @@ The card goes into the socket on the card's left edge, contacts first, and click
 1. Switch the 2068 on.
 
    You should see the usual copyright lines and the TS-Pico's own line, for example
-   `2026 TS-Pico ROM v2.4`.
+   `2026 TS-Pico ROM v2.5`.
 2. Press **ENTER**, type `CAT` and press **ENTER**.
 
    You should see a listing of your `TAP` folder, even if it's empty:
@@ -124,12 +126,12 @@ switch the 2068 off, unplug the card's USB cable if it's connected, and switch o
 ## Giving commands
 
 **Use the 2068's own keywords** where there is one: LOAD and SAVE, and `CAT`, `MOVE TO`,
-COPY, MOVE, ERASE and FORMAT for files and folders. Everything else is a name that starts
-with `tpi:`:
+COPY, MOVE, ERASE and FORMAT for files and folders. Everything else is a `tpi:`
+name:
 
 - **Commands use SAVE.** `SAVE "tpi:info"` shows the TS-Pico's status; nothing is saved.
 - **LOAD "tpi:..." mounts a file**: `LOAD "tpi:frogger.tap"` makes it the "tape" that
-  `LOAD ""` reads from. There's no keyword for this one.
+  `LOAD ""` reads from. There's no keyword for mounting by name.
 - **Anything after a space is the argument.** Upper or lower case doesn't matter.
 - **The whole name, `tpi:` included, must fit in 31 characters.**
 - **Some commands take two numbers**, written like a block of code: `SAVE "tpi:log" CODE 0,500`.
@@ -206,7 +208,7 @@ cassette in the player. Mounting looks in the current folder, so go there first.
 
 Now every `LOAD` reads the mounted file, as it would a tape: `LOAD "name"`, `LOAD "" CODE`,
 `LOAD "" SCREEN$`, `VERIFY ""` and `MERGE ""`. When a LOAD finds nothing matching, you get
-**R Tape loading error** instead of an endless wait. `CAT ""` shows the programs in the
+**R Tape loading error** instead of an endless wait. `CAT ">"` shows the programs in the
 mounted file, and `SAVE "tpi:close"` ejects it.
 
 **With nothing mounted**, `LOAD ""` loads the TS-Pico's menu: **P** picks a file from any folder

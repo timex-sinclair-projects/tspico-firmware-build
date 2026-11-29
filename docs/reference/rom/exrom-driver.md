@@ -109,7 +109,11 @@ pushes IX because the RAM bank code uses it; the main registers travel
 through the `EXX` pair as in HOME's 3CE3h. Every "call HOME routine X"
 in the TS-Pico EXROM — the expression evaluator, PO-MSG, MAKE-ROOM,
 CHAN-OPEN — goes through it. 08DDh is the no-return twin (genuine bytes,
-reused). `build-rom.py` checks these 16 bytes as an anchor.
+reused). `build-rom.py` checks these 16 bytes as an anchor. In the Megabank
+ROM the bank word is FFFCh (HOME in chunks 0–1, as HOME's own crossings
+ask) at 08DFh and 001Eh, and here through `MB_CALL_HOME` (03DEh is a `JP`
+to it: the `LD H,0` reuses FF00h's L for the zero words): FF00h took every
+chunk from any board bank mapped there ([exrom-fdd.md](exrom-fdd.md#mb_call_home)).
 
 ### `BANK_SWITCH` (0F99h)
 
@@ -139,6 +143,10 @@ parameter count and a second word, then calls it, as `CALL_HOME` does with
    the port writes), the registers are popped, and `CALL 658Ch`, which
    reaches the target *(the code from 6639h on was not decoded for this
    entry)*.
+
+In the Megabank ROM SP is lowered by 19, SAVE_STATUS's frame for the board,
+whatever 6315h holds, and 651Eh, 6499h and 654Ah are bankapi.asm's
+([exrom-fdd.md](exrom-fdd.md#the-timex-bank-api-bankapiasm-phase-8)).
 
 **1410h (RAM 6610h): the TS-Pico's one change.** The genuine bytes are `DD
 46 08`, `LD B,(IX+08h)`: the count's low byte was read into both C and B.
@@ -243,8 +251,8 @@ had it right).
 
 ### `BIOS_G_VERS` (1852h)
 
-`LD BC,0022h / RET`: the version, matching HOME 0065h (`PEEK 101`): 0024h
-in ROM 2.4, 0023h in 2.3 (the listing's 0022h is ROM 2.2's), 0015h in 1.1. Each layer that changes the version patches it
+`LD BC,0022h / RET`: the version, matching HOME 0065h (`PEEK 101`): 0025h
+in ROM 2.5, 0024h in 2.4, 0023h in 2.3 (the listing's 0022h is ROM 2.2's), 0015h in 1.1. Each layer that changes the version patches it
 together with 0065h: the base image's value, the SYNC layer's and the disk
 module's are in [the build history](../../ROM_CHANGES.md#version-bytes)
 ([overview.md](overview.md#which-rom-is-this)). The `RET` at 1855h is also
@@ -486,7 +494,7 @@ A `tpi:` command's pre-header, then its body, then the answer.
         LD A,'B' / LD D,A      ; D = the XOR, seeded with the first byte
 1BAAh   CALL SYNC_WRITE        ; SYNC layer: SYNC, wait READY+IDLE, then OUT 'B'
         T_ADDR    (0 SAVE, 1 LOAD: the mount)
-1BB5h   BANK      (5DCDh's neighbor 5DCFh: FFh); ROM 2.3: 23h, 2.4: 24h
+1BB5h   BANK      (5DCDh's neighbor 5DCFh: FFh); ROM 2.3: 23h, 2.4: 24h, 2.5: 25h
         PMR1 lo, hi
         PMR2 lo, hi
         length lo (B), length hi (5DCEh)
@@ -497,7 +505,7 @@ A `tpi:` command's pre-header, then its body, then the answer.
 
 **Byte 2 from ROM 2.3** (#227). Up to ROM 2.2, 1BB5h is `LD A,(5DCFh)`:
 BANK_SV, which is always FFh, and the firmware ignored the byte. ROM 2.3
-patches it to `LD A,23h / NOP` and ROM 2.4 to `LD A,24h / NOP`, the version marker (the value `PEEK 101`
+patches it to `LD A,23h / NOP` ROM 2.4 to `LD A,24h / NOP` and ROM 2.5 to `LD A,25h / NOP`, the version marker (the value `PEEK 101`
 gives), and the disk module sends the same from `SEND_FOPEN` and `CH_SEND`
 ([exrom-fdd.md](exrom-fdd.md)). So every command the Pico answers says
 which ROM sent it (`rom_id`, [../firmware/tspico-state.md](../firmware/tspico-state.md#rom_id),
@@ -658,7 +666,8 @@ the name is ours.
 
 5CBEh and 6315h are cleared on both paths; 221Fh had already cleared them
 ([exrom-chunk1.md](exrom-chunk1.md#smaller-pieces-of-chunk-1)), and
-09F4h clears them again on the D-not-held path. On the TS-Pico the
+09F4h clears them again on the D-not-held path; in the Megabank ROM
+`MB_DETECT` then sets them from the board ([exrom-fdd.md](exrom-fdd.md#mb_detect)). On the TS-Pico the
 "cartridge" is whatever dock slot images the Pico serves into the DOCK
 ([../flows/boot.md](../flows/boot.md)).
 

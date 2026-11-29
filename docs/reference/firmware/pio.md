@@ -212,7 +212,10 @@ No side-set.
 `ROM_SM = dock MEM * 4 + boot MEM`, where MEM is 1
 for SRAM and 2 for flash (`LOAD_CONFIG`, [tspico-dispatch.md](tspico-dispatch.md));
 the only valid values are 5, 6, 9 and 10, and the default is 10, both from
-flash.
+flash. In cartridge dock mode `board_v2.map_slots` puts `ROM_SM | 12`
+instead, 13 or 14: dock bits 11, so on a dock read instruction 10 drives
+both enables high and neither chip answers, leaving the read to the
+cartridge in the 2068's dock slot ([board.md](board.md)).
 
 | Bits | Meaning | Driven when |
 |---|---|---|
@@ -538,7 +541,7 @@ v1.29 (`~null` does not; `MQ_READY`'s comment). The bit meanings are
 Two other `MQX` strings touch the FIFOs rather than Y: `MQ_TO_IDLE`,
 `ZX_FLUSH_TX`, `CMD_FLUSH`, `FAIL_CMD` and `ZX48_IO` drain TX with
 `pull (noblock)` followed by `mov (osr, null)`, one word per pair, bounded
-at 64 except in `ZX48_IO`, whose two inline drains (tspico.py 8276, 8317)
+at 64 except in `ZX48_IO`, whose two inline drains (tspico.py 9397, 9438)
 loop until TX is empty ([tspico_io.md](tspico_io.md), [tspico-bus.md](tspico-bus.md),
 [tspico-dispatch.md](tspico-dispatch.md)). The `pull` moves a word out of
 the FIFO into the OSR; the `mov` only tidies the OSR.

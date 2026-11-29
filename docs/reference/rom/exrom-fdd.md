@@ -1,10 +1,12 @@
 # EXROM 3000h: the disk module
 
 Source: [`src/rom/fdd/fddcmd.asm`](../../../src/rom/fdd/fddcmd.asm) (all
-1858 lines), assembled by [`tools/build-rom.py`](../../../tools/build-rom.py)
+2826 lines), assembled by [`tools/build-rom.py`](../../../tools/build-rom.py)
 at EXROM 3000h–3997h and spliced into the SYNC layer's image
 (`src/rom/TSPICO-SYNC.ROM`) with the patches that call it, giving
-`src/rom/TSPICO-24.ROM` ([overview.md](overview.md#toolsbuild-rompy-the-disk-command-layer)); the result read in
+`src/rom/TSPICO-24.ROM`, ROM 2.4 ([overview.md](overview.md#toolsbuild-rompy-the-disk-command-layer)), and with
+`-DMEGABANK` `src/rom/TSPICO-25.ROM`, ROM 2.5, the release ROM
+([below](#the-megabank-build--dmegabank-rom-25)); the result read in
 [`tspico-22-exrom.labelled.asm`](../../rom-analysis/disasm/tspico-22-exrom.labelled.asm).
 
 The module and its patches are ROM 2.4's last layer (2.2's, plus #227 and
@@ -42,28 +44,30 @@ the Pico Interface BIOS.
 
 | Source lines | EXROM | What |
 |---|---|---|
-| 43–161 | — | the `EQU`s: base, ROM addresses, system variables, the channel record, tokens |
-| 168–189 | 3000h–3020h | the vector table |
-| 191–202 | 3021h | `TAPE_MODE` |
-| 217–240 | 3029h | `G_BEEP` |
-| 242–300 | | the `G_*` entries, `GUARDED`, `JP_HL` |
-| 302–322 | | `FDD_MAIN`, the signature, `FDD_VERSION` (30AFh) |
-| 324–421 | | `FDD_CAT`, `FDD_ONE_ARG`, `FDD_MOVE`, `TWO_NAMES`, `MOVE_TO`, `NONSENSE`, `TOO_LONG` |
-| 423–497 | | the parsing helpers |
-| 499–598 | | building and sending a command: `BUILD_START` … `TPI_SEND`, `COPY_CSTR` |
-| 600–836 | | `f:` files: `F_HOOK`, `PEEK_NAME`, `SEND_FOPEN`, `TXX`, `TX_STR`, `WF_FAIL`, `C_FAIL`, `C_END2`, `FOPEN_TXT` |
-| 838–858 | | `LOWER_LOOP` (function 88h) |
-| 860–1406 | | the channel driver |
-| 1408–1426 | | `HEXDIG`, `STRLEN` |
-| 1428–1440 | to 3769h | the command strings, `MODE_R` |
-| 1442–1455 | 376Ah–3770h | `PRELOAD` |
-| 1457–1459 | 3771h–377Eh | 14 free bytes (`FFh`): `PS_READ` stays at 377Fh |
-| 1461–1510 | 377Fh–37B4h | `PS_READ` (ROM 2.3's string reader) |
-| 1512–1719 | 37B5h–38ECh | `FDD_ENTRY`, `FDD_COPY` (COPY), `FDD_LIST` (LIST), `FDD_RESTORE` (RESTORE), `STRM_REC`, `STR_NEXT`, `HC_USE_ZERO`, `CMD_LIST`, `CMD_CD_MENU` |
-| 1721–1786 | 38EDh–3928h | the speech and command channels' helpers: `SPEC_KIND`, `DV_TEST`, `PUSH_LETTER`, `REC_FLAGS` (#375, #404) |
-| 1788–1793 | 3929h–3931h | `IN_DROP` (#404) |
-| 1795–1855 | 3932h–3997h | `CAT_HASH`, `CMD_CHCAT`: `CAT #n` (#404) |
-| 1857–1858 | 3998h | `FDD_END` |
+| 44–170 | — | the `EQU`s: base, ROM addresses, system variables, the channel record, tokens |
+| 177–198 | 3000h–3020h | the vector table |
+| 200–211 | 3021h | `TAPE_MODE` |
+| 226–253 | 3029h | `G_BEEP` |
+| 255–331 | | the `G_*` entries, `GUARDED`, `JP_HL` |
+| 333–353 | | `FDD_MAIN`, the signature, `FDD_VERSION` (30AFh) |
+| 355–452 | | `FDD_CAT`, `FDD_ONE_ARG`, `FDD_MOVE`, `TWO_NAMES`, `MOVE_TO`, `NONSENSE`, `TOO_LONG` |
+| 454–528 | | the parsing helpers |
+| 530–635 | | building and sending a command: `BUILD_START` … `TPI_SEND`, `COPY_CSTR` |
+| 637–887 | | `f:` files: `F_HOOK`, `PEEK_NAME`, `SEND_FOPEN`, `TXX`, `TX_STR`, `WF_FAIL`, `C_FAIL`, `C_END2`, `FOPEN_TXT` |
+| 889–909 | | `LOWER_LOOP` (function 88h) |
+| 911–1480 | | the channel driver |
+| 1482–1500 | | `HEXDIG`, `STRLEN` |
+| 1502–1519 | to 3769h | the command strings, `MODE_R` |
+| 1521–1534 | 376Ah–3770h | `PRELOAD` |
+| 1536–1554 | 3771h–377Eh | 14 free bytes (`FFh`): `PS_READ` stays at 377Fh. With `-DMEGABANK`, `PS_READ`'s exits `PS_LOOPEND`, `PS_END`, `PS_PUT` (3771h–377Ch, #455), then 2 free |
+| 1556–1627 | 377Fh–37B4h | `PS_READ` (ROM 2.3's string reader) |
+| 1629–1836 | 37B5h–38ECh | `FDD_ENTRY`, `FDD_COPY` (COPY), `FDD_LIST` (LIST), `FDD_RESTORE` (RESTORE), `STRM_REC`, `STR_NEXT`, `HC_USE_ZERO`, `CMD_LIST`, `CMD_CD_MENU` |
+| 1838–1903 | 38EDh–3928h | the speech and command channels' helpers: `SPEC_KIND`, `DV_TEST`, `PUSH_LETTER`, `REC_FLAGS` (#375, #404) |
+| 1905–1910 | 3929h–3931h | `IN_DROP` (#404) |
+| 1912–1972 | 3932h–3997h | `CAT_HASH`, `CMD_CHCAT`: `CAT #n` (#404) |
+| 1974–2880 | 3998h–3E52h | only with `-DMEGABANK`: the Megabank build (`MB_BOOT`, `R_SA`, `R_LD`, `FN_EXT`, `MOVER`, …, `MB_DETECT`, `MB_CALL_HOME`) |
+| 2883–2884 | 3998h (3E53h) | `FDD_END` |
+| 2886–2898 | 2400h–2C77h | only with `-DMEGABANK`: `RCH_BASE`, `rchan.asm` included, `RCH_END` ([the `r:` channels](#the-r-channels-rchanasm-phase-9)) |
 
 Labels inside a routine (`.bare`, `.loop`) are explained with it. Names
 that also exist elsewhere — CALL_HOME, SESSION_SETUP, READ_STATUS_BYTE,
@@ -107,7 +111,7 @@ ROM that moves one fails instead of jumping into the wrong code
 | `OPEN_STREAM` | EXROM 0426h | open stream A (through HOME CHAN-OPEN) |
 | `LOOP_BODY` | EXROM 21E6h | function 86h's loop after its opening |
 | `TSPICO_READ_DATA` | EXROM 2298h | `IN A,(0Eh) / AND A / RET`: one byte from the Pico, no ready-wait, Z for 00h. `PS_READ`'s read |
-| `PRINT_A` | EXROM 05FAh | `LD (IY+52h),FFh` (SCR_CT, so the 2068 never stops with its own "scroll?") then RST 10h through CALL_HOME: what the v1.1 reader printed with. `PS_READ`'s print |
+| `PRINT_A` | EXROM 05FAh | `LD (IY+52h),FFh` (SCR_CT, so the 2068 never stops with its own "scroll?") then RST 10h through CALL_HOME: what the v1.1 reader printed with. `PS_READ`'s print. It never puts SCR_CT back; ROM 2.5's `PS_READ` does (#455) |
 | `THUNK_HX` | HOME 03FCh | the returning HOME→EXROM thunk (named; the module never calls it — HOME's stubs do) |
 | `H_COPY` | HOME 0A02h | HOME's COPY (`EXX / LD HL,1630h / JP 3CE3h`), the screen to the printer: `FDD_COPY` hands it back to the 25D6h hook for a bare COPY (`build-rom.py` checks its bytes) |
 | `H_LIST` | HOME 1545h | HOME's LIST (`LD A,2 / LD (IY+2),0 …`), class 05h: it parses its own `#n` and line number. `FDD_LIST` hands it back to the hook for `LIST`, `LIST n` and `LIST #n`, on both passes |
@@ -131,13 +135,15 @@ ROM that moves one fails instead of jumping into the wrong code
 |---|---|---|
 | `CH_ADD` | 5C5Dh | the next character of the BASIC line: the module's parser |
 | `FLAGS` | 5C3Bh | bit 7: 1 = run time, 0 = syntax check |
+| `TV_FLAG` | 5C3Ch | bit 3: echo the edit line at the next key read. HOME's RDCH (11CFh) sets it before each character, the keyboard's IN_K clears it (0C83h). ROM 2.5's `MB_IN` clears it for every read from a record (#446) |
+| `SCR_CT` | 5C8Ch | the scrolls left before HOME's `scroll?`. `PRINT_A` sets it to FFh; ROM 2.5's `PS_READ` keeps the value it found and puts it back (#455) |
 | `TADDR` | 5C74h | T-ADDR: its low byte is the pre-header's TADDR |
 | `STKEND` | 5C65h | the calculator stack's end: strings are popped from below it, commands built above it |
 | `FRAMES` | 5C78h | the session id's seed |
 | `SESSION_ID` | 5DD1h | where the session id is kept |
 | `IY_SYSVARS` | 5C3Ah | what HOME expects in IY (the bank switch clobbers IY) |
 | `BANK_SV` | 5DCFh | pre-header byte 2 up to ROM 2.2 (always FFh); no longer read by the module |
-| `ROM_ID` | 24h | not a variable: what ROM 2.4 sends (2.3 sent 23h) as byte 2 of a command pre-header instead of `BANK_SV`, the same value as its version marker (HOME 0065h). `SEND_FOPEN` and `CH_SEND` send it, and `build-rom.py` patches `BUILD_PREHEADER_B` (1BB5h) to send it too, so the firmware knows which ROM sent each command (`rom_id`, shown by `tpi:info`, [../firmware/tspico-state.md](../firmware/tspico-state.md#rom_id), #227) |
+| `ROM_ID` | 24h | 25h with `-DMEGABANK` (ROM 2.5). Not a variable: what ROM 2.4 sends (2.3 sent 23h) as byte 2 of a command pre-header instead of `BANK_SV`, the same value as its version marker (HOME 0065h). `SEND_FOPEN` and `CH_SEND` send it, and `build-rom.py` patches `BUILD_PREHEADER_B` (1BB5h) to send it too, so the firmware knows which ROM sent each command (`rom_id`, shown by `tpi:info`, [../firmware/tspico-state.md](../firmware/tspico-state.md#rom_id), #227) |
 | `MODE_SV` | 5DDBh | TPMODE; F_HOOK clears bits 7–4 as SESSION_SETUP's non-command exit does; TAPE_MODE clears bit 1 |
 | `MODE_SET_OK` | 2105h | where `tpi:sdcard` and `tpi:picopt` end: `CALL S_MODE` (1862h) with A, `CALL 042Fh`, `JP 1B72h` ("0 OK"); TAPE_MODE jumps here |
 | `CURCHL` | 5C51h | the current channel's record |
@@ -279,6 +285,22 @@ Each is `LD HL,routine / JR GUARDED` (the last falls in):
 | `G_OSYN` | `OPEN_SYNTAX` |
 | `G_CLOSE` | `CH_CLOSE_HOOK` |
 
+**`INPUT #` and TV_FLAG bit 3** (#446). The comment above `G_MAIN` says why
+ROM 2.5's `MB_IN` (not `G_IN`) clears it. HOME's RDCH (11CFh), the editor's read, sets
+TV_FLAG bit 3 before every character, to echo the keyboard. Only the
+keyboard clears it: IN_K's echo at 0C83h, which copies the edit line to the
+lower screen. INPUT's own end calls that echo only when the channel is K
+(230Bh). So `INPUT #` from a record left the bit set, and the next key read
+from the keyboard, the `scroll?` prompt, echoed the edit line after the
+prompt (`scroll?RUN`, the last command typed) and left the print position
+and colors wrong for what came next: control codes on the next line, even
+Report K. The stock 2068 does the same after an `INPUT #` from any channel
+other than K. In ROM 2.5 `MB_IN` clears the bit for every read from an `F`
+or `R` record, the fast entry's reads too, so it is clear after the last
+character and after Report 8. `G_IN` is still `LD HL,CH_IN` in the build
+without `-DMEGABANK`: that is ROM 2.4, the shipped image, which keeps the
+bug.
+
 ### `GUARDED`
 
 Runs HL's routine under an error frame, so that a report raised inside the
@@ -360,7 +382,8 @@ firmware does with each command is [../firmware/tspico-disk.md](../firmware/tspi
 | BASIC | Sent | Firmware |
 |---|---|---|
 | `CAT` | `tpi:dir` | [`DIR`](../firmware/tspico-commands.md#dirpre-cmd) |
-| `CAT ""` | `tpi:tapdir` | [`TAPDIR`](../firmware/tspico-commands.md#tapdirpre-cmd) |
+| `CAT ""` | `tpi:idir` (ROM 2.4: `tpi:tapdir`) | [`IDIR`](../firmware/tspico-commands.md#idirpre-cmd) |
+| `CAT ">"` | `tpi:dir >`, as any `CAT x` | [`DIR`](../firmware/tspico-commands.md#dirpre-cmd), which chains to `TAPDIR` |
 | `CAT x` | `tpi:dir x` | [`CATALOG`](../firmware/tspico-disk.md#catalogarg) |
 | `MOVE TO x` | `tpi:cd x` (`"-"`: `tpi:cd -`, back to the previous folder) | [`CDIR`](../firmware/tspico-commands.md#cdirpre-cmd) |
 | `MOVE TO ""` | `tpi:cd` (the menu of folders) | the same |
@@ -385,8 +408,9 @@ the whole statement and returns from `FDD_CAT` itself (#404); for anything
 else it is `AT_END`. Then: a bare `CAT` → `.bare`: `RUNTIME`, return on the syntax pass, else
 `SEND_PREFIX` with `CMD_DIR`. Otherwise `EXPT_STR_END` (one string
 expression that ends the statement; return on the syntax pass), `POP_STR`;
-an empty string → `SEND_PREFIX` with `CMD_TAPDIR` (the mounted tape's
-blocks, as `CAT ""` lists a tape on a stock 2068); anything else →
+an empty string → `SEND_PREFIX` with `CMD_CAT_EMPTY`: `tpi:idir`, the menu
+of files to mount, as `MOVE TO ""` is the menu of folders (#444; ROM 2.4
+sends `tpi:tapdir` here, the mounted tape); anything else →
 `SEND_ONE` with `CMD_DIR_ARG`.
 
 ### `FDD_ONE_ARG`
@@ -501,7 +525,7 @@ STKEND.
 ### `SEND_PREFIX`
 
 `BUILD_START`, push the start, `SEND_TAIL`: a command that is only its
-prefix (`tpi:dir`, `tpi:tapdir`, `tpi:cd`).
+prefix (`tpi:dir`, `tpi:idir` or `tpi:tapdir`, `tpi:cd`).
 
 ### `SEND_ONE`
 
@@ -700,7 +724,12 @@ Z,3006h / RET` ([exrom-chunk1.md](exrom-chunk1.md#fn_dead_beep-2216h)). On
 1.1 a 88h falls off the chain (Report D), so the firmware sends it only in reply
 to `tpi:fopen`, which only this module sends. The lower screen starts
 clear, so the firmware's 88h text has no leading CR; keep it to one line
-([../firmware/tspico-messages.md](../firmware/tspico-messages.md#send_msg_prompt_ynprompt-echotrue-lowerfalse)).
+([../firmware/tspico-messages.md](../firmware/tspico-messages.md#send_msg_prompt_ynprompt-echotrue-lowerfalse)). After the
+key, nothing may make the lower screen a third line: a CR there scrolls the
+picture up one line before SAVE's "Start tape…" (#447). The firmware sends
+`AT 1,1`, a backspace, 32 spaces and the same again, which blanks the line
+and leaves the cursor at its start; the loop's text cannot hold a `00h`, so
+`AT 1,0` is out.
 
 ## The channel driver
 
@@ -941,7 +970,7 @@ NUL-ended prefixes, sent as the start of each command:
 |---|---|---|
 | `CMD_DIR` | `tpi:dir` | `CAT` |
 | `CMD_DIR_ARG` | `tpi:dir ` | `CAT x` |
-| `CMD_TAPDIR` | `tpi:tapdir` | `CAT ""` |
+| `CMD_CAT_EMPTY` | `tpi:idir` and two more NULs with `-DMEGABANK` (ROM 2.5); `tpi:tapdir` without (ROM 2.4) | `CAT ""`. The same 11 bytes in both, so nothing after it moves (#444); ROM 2.4 keeps its old text because CI compares that image byte for byte |
 | `CMD_CD` | `tpi:cd ` | `MOVE TO x` |
 | `CMD_REN` | `tpi:ren ` | `MOVE a TO b` (through IX) |
 | `CMD_COPY` | `tpi:copy ` | `COPY a TO b` (through IX) |
@@ -979,6 +1008,22 @@ The `BLOCK $377F-$,$FF` after it fills the gap up to `PS_READ`, whose
 address HOME's 045Fh patch jumps to (`build-rom.py`'s `FIXED_SYMS` checks
 it). Code before it that gets shorter leaves room here; code that grows
 must be balanced, or `PS_READ` and the patch move together.
+
+### `PS_LOOPEND`, `PS_END`, `PS_PUT` (3771h, ROM 2.5)
+
+Only with `-DMEGABANK`: `PS_READ`'s two exits in ROM 2.5, in the free bytes
+before it (#455). `PS_READ` pushes the caller's AF, then SCR_CT (in L), so
+each exit pops them in the other order and puts SCR_CT back:
+
+```text
+PS_LOOPEND: POP HL / POP AF / SCF / JR PS_PUT   ; 03h: the end of an 86h/88h loop
+PS_END:     POP HL / POP AF / AND A             ; 00h: carry clear
+PS_PUT:     LD (IY+52h),L / RET                 ; SCR_CT back; LD keeps the flags
+```
+
+They're here, not in `PS_READ`, because the code after `PS_READ` can't
+grow: `MB_BOOT` (3998h) is where the patches jump. This leaves 2 of the 14
+free bytes. Why SCR_CT goes back is under `PS_READ`, below.
 
 ### `PS_READ`
 
@@ -1021,6 +1066,24 @@ and why:
   UDGs and keyword tokens could not be sent. They go to RST 10h now, which
   prints them as the 2068 always does.
 
+**SCR_CT** (#455). `PRINT_A` sets SCR_CT to FFh before every character,
+so the Pico's text never stops at the 2068's own `scroll?`: the firmware
+pages its text itself. Up to ROM 2.4 nothing put it back, so after `CAT`,
+`tpi:info`, `tpi:path`, a Replace? question or any other printed answer,
+the program's next 255 scrolls didn't stop either, and a listing printed
+after one ran off the top of the screen. v1.1's reader did the same. In
+ROM 2.5 (`-DMEGABANK`) `PS_READ` starts `LD HL,(SCR_CT) / PUSH HL` after its
+`PUSH AF`, and its two `JR Z`s go to `PS_END` and `PS_LOOPEND` (above),
+which put it back. So the Pico's lines don't count, and the program's `scroll?` comes where
+it would have without them. Putting the count back, rather than setting
+1, keeps a loop that runs a command and then prints from stopping at
+`scroll?` on every pass. In 2.5 `PS_READ` ends with two free bytes where
+`.loopend` and `.end` were, so everything after it stays where it was. HL
+is free: `PRINT_A` may change any register, so no caller keeps one across
+`PS_READ`. A BREAK in the middle of the text leaves SCR_CT at FFh, as
+before. ROM 2.4 keeps v1.1's leak. Found by `tools/emu/probe.py` (#454);
+the 2068 test program is `basic/SD/TAP/test/scrtest.bas`.
+
 The exits are v1.1's, so every caller sees what it did before: `00h` gives
 the caller's AF back with carry clear, `03h` with carry set (86h's `JP
 C,LOOP_EXIT_ERR` ends its loop on it). The reads still have no
@@ -1033,7 +1096,7 @@ The firmware assumes this reader (INK 0, PAPER 3 and the other attribute
 values in `SEND_MSG2`, [../firmware/tspico-messages.md](../firmware/tspico-messages.md));
 to an older ROM those bytes would end the text early. Tested in the Z80
 interpreter against the committed image, with v1.1's reader (from
-`TSPICO-SYNC.ROM`) for contrast:
+`TSPICO-SYNC.ROM`) and, for SCR_CT, ROM 2.4's for contrast:
 [`rom_fn86_hosttest.py`](../../../src/test/rom_fn86_hosttest.py).
 
 ### `FDD_ENTRY` (37B5h)
@@ -1096,7 +1159,7 @@ statement and returns, and at run time **`tpi:list x`** goes to the Pico
 Why not scan the expression and look at its type: a scan in syntax mode
 done at run time inserts a second hidden number after each number in the
 line (the line has them already), and a scan in run mode evaluates the
-expression a second time (the comment at 1568–1572). So the test is lexical, and `LIST (a$)` counts as a number:
+expression a second time (the comment at 1685–1689). So the test is lexical, and `LIST (a$)` counts as a number:
 HOME's LIST then says Report C at the syntax pass.
 
 ### `FDD_RESTORE` (3819h)
@@ -1237,7 +1300,8 @@ string (`POP_STR`: DE, BC; over 64 characters is Report F) with A = 1; `.bare` h
 `IN_DROP`, then `BUILD_START` with `CMD_CHCAT` and the string copied after
 it (`.none` skips the `LDIR` for an empty one: BC = 0 would copy 64K), a
 NUL, and `CH_SEND` with A = `R_STRM` (PMR1), C = A from before (PMR2: 1 when
-a string came, so `CAT #n;""` is the mounted tape, as `CAT ""` is), B = 0
+a string came, so the Pico can refuse `CAT #n;""` with Q, as `CAT ""` is a
+menu; `CAT #n;">"` is the mounted tape), B = 0
 (no payload). `CH_STATUS` raises the Pico's report: Q (not a file open to
 be written), F (what `CAT "x"` would refuse), J (no card). `AND A`, `RET`.
 
@@ -1264,6 +1328,646 @@ before LIST and RESTORE joined; 38ECh before the speech channel; 391Bh
 before the command channel; 3931h before `CAT #n`); `SAVEBIN` writes `FDD_BASE` to here as
 `fddcmd.bin`, which `build-rom.py` splices in after checking that the
 region is all `FFh`.
+
+## The Megabank build (`-DMEGABANK`, ROM 2.5)
+
+`tools/build-rom.py --megabank` assembles the module with `-DMEGABANK` and
+gives `src/rom/TSPICO-25.ROM`, ROM 2.5, the release ROM and flash slot 1's
+image. It runs with or without the TS-2068 Megabank
+([PROTOCOL.md §6.3](../../PROTOCOL.md) has the wire format). Without the
+define the module is byte-for-byte ROM 2.4's. With it, four same-size edits
+change 2.4's code and everything else is appended after `CMD_CHCAT`, at
+3998h–3E52h (1211 bytes; 429 free to 3FFFh), so no 2.4 address moves:
+
+- `ROM_ID` is 25h (with the patches that carry the version: banner "v2.5",
+  HOME 0065h, `G_VERS`, 1BB5h);
+- `F_HOOK` tests the prefix with `FR_TEST` (`f:` or `r:`) and stores TPMODE
+  through `SET_MODE`;
+- `SEND_FOPEN` takes its command text from `OPEN_TXT`;
+- for the `r:` channels (phase 9, [below](#the-r-channels-rchanasm-phase-9)):
+  `G_OUT` and `G_IN` go to `MB_OUT` and `MB_IN`; `G_BEEP`'s `POP HL / CP 'F'`
+  is `CALL BEEP_LT`; `CH_OPEN_HOOK`'s `CALL SPEC_KIND` is `CALL RCH_KIND`;
+  `CH_CLOSE_HOOK`'s `LD A,(IX+R_LETTER) / CP 'F'` is `CALL RCH_CLTEST`
+  and two NOPs, and its `CALL HC_RECLAIM` is `CALL RCH_RECL` (the `R`
+  records above the one closed have moved, and each holds its own output
+  routine's address); `TPI_SEND`'s opening (`PUSH HL / PUSH DE / LD HL,(FRAMES)`)
+  is `CALL MB_TPRE` and two NOPs; and `SET_MODE`'s store is `JP SET_MODE_R`
+  and a filler byte, so `R_SA` stays at 39F5h.
+
+The `r:` channel code doesn't fit in the module's 4K: `rchan.asm` is
+assembled with it, in the same pass, at EXROM 2400h (`RCH_BASE`, free in the
+base ROM and in the same chunk), and `build-rom.py --megabank` splices
+`rchan.bin` there.
+
+The patches that reach it (`MB_PATCHES` in build-rom.py, each with the bytes it
+replaces): EXROM 0A3Eh `2A BC 5C` → `JP MB_BOOT`, 0068h `JP 1879h` → `JP R_SA`,
+00FCh `JP 196Dh` → `JP R_LD`, and 2213h (2.4's `CP 87h / JP Z,3006h / RET`) →
+`JP FN_EXT`. `MB_FIXED_SYMS` holds MB_BOOT, R_SA, R_LD, FN_EXT,
+MB_CALL_HOME and FX_ENTRY at the addresses the patches use. The fast
+channel entry's patches are with [the `r:` channels](#the-r-channels-rchanasm-phase-9). The rest of `MB_PATCHES`, and the splice of
+`bankapi.asm` over the RAM bank code, are the Timex bank API
+([below](#the-timex-bank-api-bankapiasm-phase-8)).
+
+The board model all of this assumes (the Megabank spec): port FDh selects a
+register, FCh is its data; a chunk is the board's when its OWNn names a bank
+the board has, but writes to it reach HOME RAM too unless HSR (port F4h) bit n
+is set, so the mover maps OWN first, then the HSR bit, and unmaps the other
+way round.
+
+### The board's registers and the 2068 addresses
+
+| Name | Value | What |
+|---|---|---|
+| `MB_SEL` | FDh | port: select a board register |
+| `MB_DATA` | FCh | port: the selected register |
+| `MB_OWN` | 00h | OWN0–OWN7: the bank in chunk n; writing it sets SUBn = n |
+| `MB_SUB` | 08h | SUB0–SUB7: which 8K of the bank chunk n shows |
+| `MB_WPROT` | 10h | write protect, a bit a chunk |
+| `MB_STATUS` | 11h | status |
+| `MB_ID` | 12h | A5h |
+| `MB_IDCOMP` | 13h | 5Ah |
+| `MB_BASE` | 14h | the first bank number the board answers |
+| `MB_SIZE` | 15h | how many 64K banks it has |
+| `MB_VERSION` | 16h | the board's version |
+| `HSR` | F4h | the 2068's horizontal select register |
+| `SYSCON` | 5CBCh | the pointer to the bank table |
+| `SYSCON_END` | 2082h | the bank search's exit (marks the table's end, CLEAR-PRB) |
+| `SA_RET` | 00E5h | the tape routines' exit: border, BREAK test, EI, POP AF, RET |
+| `PICO_SA` | 1879h | the Pico SAVE block (§6.2), what 0068h jumped to |
+| `PICO_LD` | 196Dh | the Pico LOAD block (§6.1), what 00FCh jumped to |
+| `R_BIT` | 5 | TPMODE's `r:` bit |
+
+### `MB_BOOT` (3998h)
+
+Reached by the `JP` at EXROM 0A3Eh, where the 2068 started its bank search
+(both entries, from 09F4h's fall-through and from 1CA8h's `CALL`, arrive
+there). Writes OWN7 … OWN0 = 0 and WPROT = 0 through `MB_WR`, then
+HL = (SYSCON) + 0Dh and `JP MB_DETECT`, which sets the bank count from the
+board and ends at `SYSCON_END`, the old search's own exit. The firmware
+asks the board's state with mover op 7, not from here. The old renumbering
+call (0CFBh) is dropped. The old body, 0A41h–0DAFh, is unreachable.
+
+### `MB_DETECT`
+
+The end of `MB_BOOT` (its `JP`, the same size as the old `JP SYSCON_END`):
+the bank count for the Timex bank API ([below](#the-timex-bank-api-bankapiasm-phase-8)).
+If ID and IDCOMP read A5h and 5Ah and BASE is 1–253, BASE goes to 6404h
+(`MB_MBBASE`, the API's `MBBASE`) and the count to MAXBNK (5CBEh) and 6315h
+(`MB_NBANKS`): SIZE, cut so the last bank is 253 at most (FEh and FFh are the
+EXROM and HOME; BASE 193 with 64 banks gives 61). Otherwise the count stays
+the 0 that 221Fh, 09F4h and 1C8Dh stored. The boot has copied the bank code to
+6200h by now (HOME 0E15h); the 64-column copy is made later from that copy,
+so it carries both. DE is kept, and HL (SYSCON + 0Dh) for `JP SYSCON_END`.
+
+| Name | Value | What |
+|---|---|---|
+| `MB_NBANKS` | 6315h | the bank code's count (`NBANKS` in bankapi.asm) |
+| `MB_MBBASE` | 6404h | the board's BASE (`MBBASE` in bankapi.asm) |
+| `MAXBNK` | 5CBEh | the 2068's bank count |
+
+### `MB_CALL_HOME`
+
+`CALL_HOME` (EXROM 03DDh) with HOME in chunks 0–1 only. 03DEh's `LD HL,FF00h`
+is patched to `JP MB_CALL_HOME`, which pushes the bank word FFFCh and the two
+zero words, then goes on as the thunk did (`EXX`, `CALL BANK_SWITCH`,
+`POP IX`, `RET`). It can't be patched in place: the thunk's `LD H,0` makes
+its zeros from FF00h's L, so FFFCh would push a parameter count of FCh, and
+CALL_BANK's copy of 266 bytes from SP, which on the 2068 sits just below
+6200h, moves the bank code (the interrupt handler at 62AEh included) for the
+whole call: a hang and reset, found by the ZEsarUX smoke test
+(`SAVE "tpi:ram"`) and now caught by `rom_bankapi_hosttest.py`. Reached from EXROM code, where
+chunk 1 is the EXROM.
+
+### `FR_TEST`
+
+A = the prefix's first letter: Z if it is F or R (either case).
+
+### `SET_MODE`
+
+A = TPMODE with bits 4–5 cleared, from `F_HOOK`: stores it with bit 5 set
+when the name is `r:` (looks again through `PEEK_NAME`), else as it is.
+
+### `OPEN_TXT`
+
+HL = `FOPEN_TXT` or `ROPEN_TXT` for the name `PEEK_NAME` finds; BC and DE kept.
+
+### `ROPEN_TXT`
+
+`"tpi:ropen "`, the same length as `FOPEN_TXT` (an `ASSERT`).
+
+### `R_SA` (39F5h), `R_LD` (3A06h)
+
+The SAVE and LOAD block entries (from 0068h and 00FCh). TPMODE bit 5 clear:
+on to `PICO_SA` / `PICO_LD`. Set: C = the direction (0 SAVE; 1 LOAD when
+carry is set, 2 VERIFY when not) and on to `R_BLOCK`.
+
+### `R_BLOCK`
+
+Pushes `SA_RET` as the return, DI, and sends `tpi:rblk` with IX and DE as
+four hex bytes (through `CH_SEND`, its payload on the stack), PMR1 = the
+direction, PMR2 = the flag; then `BIOS_C_END` takes the answer, function 89h
+and the status after it. Done: carry set, bit 5 cleared after a data block
+(kept after a header, for the data block to follow). Failed: bit 5 cleared,
+`C_FAIL` raises the report.
+
+### `R_OFF`
+
+Clears TPMODE bit 5; AF kept.
+
+### `CMD_RBLK`
+
+`"tpi:rblk ",0`.
+
+### `FN_EXT` (3A61h)
+
+The response functions past 87h, from 2213h: A = code − 1; 87h →
+`LOWER_LOOP` (function 88h), 88h → `MOVER` (function 89h), else `RET` (the
+chain's Report D).
+
+### `MOVER` (3A6Bh)
+
+Function 89h. Saves IX and the IFF (`LD A,I`), DI, makes the frame
+(`MV_FRAME` bytes, IX = SP) and probes the board (`MB_PROBE`). Then reads
+operations: the first at once, each later one after `BIOS_WF_NPH`. Op 0 ends:
+the frame and the IFF are put back and `C_END_TAIL` reads the answer. Op 7 is
+`MV_INFO`; 1–6 take `MV_PARAMS` and `MV_RUN`; their reply goes out through
+`MV_TX`. An op of 8 or more ends with carry and A = 9 (Report J).
+
+The frame, at IX:
+
+| Name | Offset | What |
+|---|---|---|
+| `MV_BASE` | 0 | BASE |
+| `MV_LIM` | 1 | SIZE × 8, the first page past the board (word) |
+| `MV_OK` | 3 | 1 if `MB_PROBE` found the board |
+| `MV_ADDR` | 4 | the 2068 address (ops 1–3) |
+| `MV_LEN` | 6 | the length left |
+| `MV_PAGE` | 8 | the board page |
+| `MV_OFF` | 10 | the offset in it |
+| `MV_PAGE2` | 12 | op 6's destination page |
+| `MV_OFF2` | 14 | and offset |
+| `MV_OP` | 16 | the operation |
+| `MV_RES` | 17 | the reply so far |
+| `MV_XOR` | 18 | ops 4–5's running XOR |
+| `MV_N` | 19 | this piece's length |
+| `MV_W1` | 21 | the first window's saved state: chunk, OWN, SUB, HSR |
+| `MV_W2` | 25 | op 6's second window's |
+| `MV_FRAME` | 29 | the frame's size |
+
+### `MB_PROBE`
+
+`MV_OK` = 1 if ID and IDCOMP read A5h and 5Ah; then `MV_BASE` and `MV_LIM`.
+
+### `MB_RD`, `MB_WR`
+
+A = a register: `MB_RD` reads it into A; `MB_WR` writes E to it.
+
+### `MV_PARAMS`
+
+Reads an op's parameters into the frame: ops 1–3 eight bytes from
+`MV_ADDR`, ops 4–5 six from `MV_LEN`, op 6 ten from `MV_LEN`.
+
+### `FRAME`
+
+HL = IX + E.
+
+### `MV_INFO`
+
+Op 7: sends found, BASE, SIZE, STATUS; A = VERSION, the reply.
+
+### `MV_RX`, `MV_TX`
+
+A byte from / to the Pico, after `MV_PACE`.
+
+### `MV_PACE`
+
+A delay of (`READ_DELAY` + 4) DJNZ loops, about 75 µs with the call, so the
+Pico can keep its FIFO fed (as `CH_FETCH` paces).
+
+### `MV_RUN`
+
+Ops 1–6. Refuses with reply 3 (no board) or 4 (`MV_RANGE`) through
+`MV_REFUSE`. Otherwise one piece at a time: the piece is as long as fits in
+the page (`MV_ROOM`), in the 2068 address's chunk (ops 1–3) and in op 6's
+destination page; maps a window (`MV_WIN`, `MV_MAP`; two for op 6), runs
+`MV_DO`, unmaps (`MV_UNMAP`, the second window first) and advances
+(`MV_ADV`). After the last piece op 4 sends the XOR, op 5 reads the Pico's
+and replies 5 if they differ.
+
+### `MV_REFUSE`
+
+A = the reply. Keeps the stream in step: op 4 sends len + 1 zeros, op 5 reads
+len + 1 bytes and drops them.
+
+### `MV_DO`
+
+One piece, HL = the board side in the window, DE the other: op 1 LDIR
+2068 → board, 2 board → 2068, 3 compare (reply 2 on a difference), 4 send,
+5 receive (both keeping `MV_XOR`), 6 board → board.
+
+### `MV_ROOM`
+
+HL = min(HL, 2000h − DE), DE an offset in a chunk (callers mask an address first).
+
+### `MV_RANGE`
+
+Carry if the offset is 2000h or more, or the run's last page, page + ((off +
+len − 1) >> 13) worked out to 17 bits, is `MV_LIM` or beyond.
+
+### `MV_ADV`
+
+Adds the piece to an offset and carries into its page.
+
+### `MV_WIN`
+
+A = the first chunk of 4–7 not in B's mask, after adding the chunks of
+SP − 32 and SP + 48 to it (the stack and the frame).
+
+### `CHUNK_BIT`, `CHUNK_MASK`
+
+A = an address's high byte (`CHUNK_BIT`) or a chunk (`CHUNK_MASK`): A = the
+chunk's bit. BC kept.
+
+### `MV_MAP`
+
+A = the window chunk, HL = page: saves the chunk, its OWN, SUB and the HSR
+at (DE), sets OWNw = BASE + page / 8, SUBw = page AND 7, then the HSR bit;
+HL = w × 2000h.
+
+### `MV_UNMAP`
+
+Puts back what `MV_MAP` saved, at (HL): the HSR first when the chunk was the
+2068's own (OWN 0), then OWN and SUB, then the HSR.
+
+### The Timex bank API (`bankapi.asm`, phase 8)
+
+`src/rom/fdd/bankapi.asm`, assembled only by `build-rom.py --megabank`,
+replaces the 2068's bank code at RAM 6316h–6571h (EXROM 1116h–1371h: HOME's
+boot copies EXROM 1000h–162Fh to 6200h, [home.md](home.md#0e0ch-a-16k-exrom))
+so that BANK_ENABLE and the rest drive the board. Every entry point the 2068
+documented stays where it was:
+
+| Routine | RAM | What |
+|---|---|---|
+| `GET_WORD` | 6316h | genuine: HL = the word at HL in bank B |
+| `PUT_WORD` | 633Bh | the word in DE to HL in bank B; the Technical Manual's fix (6.5.3): `PUSH DE`, so DE survives `LD D,B` |
+| (WRITE_BS_REG, READ_BS_REG) | 635Ch–6403h | was WRITE_BS_REG/READ_BS_REG, Timex's nibble-wide expansion-bus registers: nothing uses them (the boot's search is gone, there is no such hardware), so the space holds the helpers below |
+| `MBBASE` | 6404h | data: the board's BASE (`MB_DETECT`) |
+| `GET_STATUS` | 6405h | B = a bank; C = its chunks, low active (bit n clear: it has chunk n); A, B, DE, HL kept. HOME: the HSR's clear bits. DOCK (FFh bit 7 clear) and EXROM (set): the HSR's set bits less the board's, FFh if the other is selected. A board bank: `OWNMAP`; other banks FFh. B is kept for every bank (6.5.2) |
+| `GET_CHUNK` | 644Dh | genuine: A = the bit of HL's chunk |
+| `GET_NUMBER` | 645Eh | A = the bank in control of HL's chunk: its OWNn if a board bank, else FFh (HSR bit clear), FEh (set, FFh bit 7 set) or 0. BC, DE, HL kept. The genuine loop lost its count to GET_STATUS's B and never found the EXROM (6.5.7). It must end by 648Bh (an `ASSERT`): RAM 648Bh–6496h is EXROM 128Bh–1296h, the fast entry's switch loops and landing |
+| `BANK_ENABLE` | 6499h | B = the bank, C = its chunks low active; all registers kept |
+| `SAVE_STATUS` | 651Eh | IX = a 19-byte frame: FFh, F4h, OWN0–7, SUB0–7, the select (FDh); IX ends on the last byte. AF, BC, DE kept |
+| `RESTORE_STATUS` | 654Ah | the frame back, IX on its last byte, interrupts off and then as they were (6.5.4); FFh: only bit 7 (6.5.5) |
+
+**`BANK_ENABLE`.** Interrupts off throughout (`LD A,I` twice for the NMOS
+Z80's IFF2 slip, then `DI`) and back as they were, never an unconditional
+`EI`. `TIMEX_HSR` first gives the HSR (in H) and FFh bit 7 as Timex's code
+would, without the board. Then, if there is a board, `ISBOARD` decides
+whether B is one of its banks, and two passes over OWN0–OWN7 apply
+`NEWOWN`: a chunk asked for goes to B (or to no board bank, if B isn't
+one); a chunk B owns and isn't asked for goes back to HOME, its HSR bit
+cleared; other banks' chunks are untouched. Pass A works out the chunks the
+board will own (they keep their HSR bits) and clears the given-up ones' bits
+in H; then the HSR is written with the bits that go cleared, pass B writes
+each OWNn that changes (and each one asked for, which resets its SUB), and
+last the HSR whole. That is the HSR rule: OWN before its bit on the way in,
+the bit before OWN on the way out. With no board (count 0) only the HSR and
+FFh change.
+
+**DOCK and EXROM get exactly the chunks asked for.** Timex's code tied the
+EXROM to chunks 0–1 (chunk 0 asked for meant both, and HOME taking chunk 0
+back also selected the DOCK). `TIMEX_HSR` doesn't: the EXROM can be put in
+any chunk, as Charlie Day's LEAP ROMs put it in chunk 6, and HOME taking a
+chunk back changes nothing else, but for one thing: when HOME (or an
+expansion bank) leaves no chunk to the DOCK or the EXROM, `TO_HOME` clears
+FFh bit 7. Timex's rule kept it clear at rest, and a Spectrum ROM in the DOCK
+needs that: without it every EXROM call left the bit set, and `OUT 244,3`
+(the TS-Pico's ZX48 mode) put the EXROM in chunks 0–1 instead of the DOCK,
+and the 2068 crashed back to its own start. The DOCK and the EXROM still
+share FFh bit 7, so one of them at a time. The crossings ask for both chunks (FEFCh, and
+FFFCh after the patches below), so they are unaffected.
+
+**The frame.** SAVE_STATUS's frame was the bank count + 2 bytes; it is 19
+now whatever the count, and `build-rom.py` patches the three places that
+made room for it to constants (the interrupt handler at 62B7h, CALL_BANK
+at 65F8h, XFER_BYTES at 672Fh). With no board the 17 board bytes are saved
+all the same (whatever the bus gives), but `RESTORE_BOARD` skips the 16
+registers (`NOBOARD`) and writes only the select (FDh, which `MB_DETECT`
+writes on any 2068) and the HSR. Earlier 2.5 builds sent the 16 to the
+select port as well: harmless, but about 1300 T-states with interrupts
+off on every crossing, enough to lose frame interrupts in the folder menu's
+key loop.
+
+**64 columns.** The video-mode service copies 6000h–683Fh to F7C0h and
+adds 97C0h to each word the table at EXROM 1D00h lists. `build-rom.py`
+assembles bankapi.asm twice, with `RB` = 0 and 97C0h, and every word that
+differs by 97C0h goes in the table: 33 from bankapi.asm, plus the old
+entries outside 6316h–6571h, less the three frame operands, with the
+genuine table's wrong entry 674Fh (a `CALL`'s opcode) corrected to 6744h
+(SAVE_STATUS's call in XFER_BYTES): 66 entries, ending 1D85h, in zeros that
+run to 1EDBh. `rom_bankapi_hosttest.py` runs the API from both copies.
+
+**Other bytes it patches** (`MB_PATCHES`):
+
+- 6315h's image byte FFh → 0: the boot clears it, but the code trusts it.
+- XFER_BYTES, Wes Brzozowski's fixes: no `PUSH AF`/`POP AF` (6722h,
+  67FFh) so A returns 0 or 1, with the parameter offset 0Ah → 08h (672Bh);
+  the same-bank mask to E (676Ah, the Technical Manual's 6.5.8); the
+  no-room exit keeps A = 1 (67C2h); the copier stores the destination from
+  DE (66DFh, 66E2h); the end address is start + length − 1 and the
+  direction is FFh (66F3h).
+- The EXROM's crossings into HOME ask for chunks 0–1 (FFFCh), not every
+  chunk (FF00h), which took the chunks of any board bank mapped elsewhere:
+  08DFh and 001Eh in place (`LD L,0` → `LD L,FCh`), and `CALL_HOME`
+  through `MB_CALL_HOME` (below).
+
+What it doesn't change: the bank stack (65CEh's pointer, starting at 65CEh
+and growing down through the FFh bytes 658Eh–65CDh, which only look free),
+GOTO_BANK, CALL_BANK and XFER_BYTES apart from the bytes above, and HOME's
+own `LD BC,FF00h / CALL 6499h` sites (HOME taking all chunks, as Timex
+meant). The ROM writes the HSR directly only at boot (HOME 0E0Bh, 0E25h,
+EXROM 0049h, before `MB_BOOT` clears the owners) and in the mover. LEAP's
+own direct writes (F4h = 40h, then 0) would break the HSR rule for a board
+bank mapped elsewhere: a matter for a LEAP build for the board.
+
+#### Its constants and helpers
+
+| Name | What |
+|---|---|
+| `RB` | 0, or 97C0h for the 64-column assembly (`-DRB=`) |
+| `PORT_SEL`, `PORT_DAT` | FDh and FCh, the board's ports (`MB_SEL`, `MB_DATA`) |
+| `HSR`, `DEC` | F4h and FFh |
+| `NBANKS` | RB + 6315h, the count |
+| `ISBOARD` | B = a bank: kept if BASE ≤ B < BASE + count, else 0 |
+| `OWNMAP` | A = a bank (0: any): the chunks it owns, bit n for chunk n; 0 with no board. OWNn of FEh or FFh counts as none |
+| `NEWOWN` | BANK_ENABLE's rule for one chunk: A = its OWNn, B the board bank (or 0), D its bit, E the chunks asked for; A = what OWNn must be |
+| `TIMEX_HSR` | BANK_ENABLE's first half (above): H = the HSR, FFh bit 7 set or cleared. Sits in SAVE_STATUS's slot |
+| `TO_HOME` | TIMEX_HSR's HOME and expansion-bank tail, in GET_STATUS's spare bytes (RAM 6440h): with H = 0, no DOCK or EXROM chunk left, FFh bit 7 cleared (the DOCK selected, as Timex's code left it); otherwise nothing |
+| `SAVE_BOARD` | SAVE_STATUS's second half: the 16 registers and the select. Reads only, but for the select |
+| `RESTORE_BOARD` | RESTORE_STATUS's second half: FFh bit 7, the 16 registers (OWN0–7 first, each setting its SUB, then SUB0–7), the select, then the HSR whole. With no board (count 0) it jumps to `NOBOARD` before the registers |
+| `RESTORE_TAIL` | RAM 63F0h, inside RESTORE_BOARD: from here on the select and the HSR, IX stepped to the frame's last byte. Both paths, the board's and `NOBOARD`'s, end through it |
+| `NOBOARD` | RAM 6566h, in RESTORE_STATUS's spare bytes after its `JP RESTORE_BOARD`: IX += 16, past the registers no board needs, then `JP RESTORE_TAIL`. Without it the 16 went to the select port (FDh) with interrupts off, about 1300 T-states every bank crossing; the folder menu's key loop (POLL_KEYPRESS to KEY-SCAN through CALL_HOME) crosses without a pause, and in ZEsarUX with no board half the frame interrupts were lost (`FRAMES` up 24 a second; 52 with `NOBOARD`), enough to miss a key (`tools/emu/smoke.py`) |
+
+### The `r:` channels (`rchan.asm`, phase 9)
+
+`src/rom/fdd/rchan.asm`, assembled only with `-DMEGABANK`, at EXROM
+2400h–2C77h (2168 bytes; the run 23D4h–2FFFh is free in 2.4, and an `ASSERT`
+keeps it below 2C8Ch, where the fast entry lands): `OPEN #n,"r:name"[,"mode"[,reclen]]`, `PRINT #`,
+`INPUT #`, `INKEY$ #` and `CLOSE #` on the Megabank's RAM disk, as `f:`
+does them on the card (the Megabank spec, "Channels"). Modes `r`, `w`, `a`,
+`u`, with `b` for binary; a record length makes a record file; `"r:"` alone or
+a name with `*` or `?` opens a listing, one 10-byte name a record.
+
+The split: the firmware keeps the file system ([ramdisk.md](../firmware/ramdisk.md#channels-the-open-stream-slots));
+the ROM keeps an open file's bytes. OPEN sends `tpi:rchopen`; the firmware
+finds or makes the file, gives it an extent on the board, writes the
+stream's slot in the RAM disk's top page, and copies the slot's 15-byte block
+into 2068 memory with the mover's op 2. The record in CHANS is built from
+it. From then on every character is read or written by the ROM itself,
+straight to the board through chunk 0 (`BOARD_IO`, `RCH_SYNC`: all the code
+here is in chunk 1, so chunk 0 is free while it runs): no exchange with the
+TS-Pico. Past the extent
+`PRINT #` sends `tpi:rchgrow`; `CLOSE #` writes the length and position back
+to the slot and sends `tpi:rchclose`, which puts the length in the directory.
+
+The record is an ordinary channel record, letter `R`. Its input routine is
+an `F` record's HOME stub (14A9h) and its output routine, a stub in the
+record itself, passes what it doesn't keep to the other (14A0h), so `G_OUT`
+and `G_IN` send it here by its letter and `r:` needs no HOME bytes of its
+own. It takes `R_ALLOC` bytes in CHANS,
+padded as an `F` record is.
+
+**The fast entry** (the Megabank spec, open question 21). In the Megabank
+ROM both stubs, and the BEEPER thunk at 03F3h, go to HOME's `FASTH` (1265h,
+a build-rom.py patch) instead of Timex's bank call (03FCh). Under DI, with
+chunks 0–1 HOME (otherwise it takes 03FCh, as before), `FASTH` sets FFh bit 7,
+keeps FFh as it was on the stack and jumps to the switch loop at 128Bh with
+F4h's bits 0–1 set in A; `FX_ENTRY` comes back through the loop at 128Fh
+(`FX_BACK`) and `FASTH` puts FFh back (all of it, where `RESTORE_STATUS`
+puts back bit 7 only) and does EI.
+
+**The switch loops.** The F4h writes run from ROM, and the TS-Pico, which
+serves both ROMs, follows a write to F4h some time after it: a v3 card
+applies it from a polled loop on core 1 ([tsbus.md](../firmware/tsbus.md)),
+about a microsecond after the write and with nothing to bound it. Timex's
+bank code switches from RAM and never notices. The first fast entry (PR
+#433) put its `OUT` at HOME 002Eh and expected the next fetch, 0030h, to
+come from the EXROM; on a 2068 the card sometimes served one more read from
+HOME (BC-SPACES is there), and the editor dropped keys. So the rule: **no
+bank switch from ROM unless the code after the `OUT` is the same in both
+ROMs until one read tells them apart.** 128Bh–1292h is free in both ROMs
+(`FASTH`'s spare bytes in HOME; bankapi.asm's padding before `BANK_ENABLE`
+in the EXROM) and holds two loops, the same bytes in both but for each
+`JR`'s displacement:
+
+| Address | HOME | EXROM | |
+|---|---|---|---|
+| 128Bh (in) | `D3 F4 18 FC` | `D3 F4 18 04` | `OUT (F4h),A / JR`: HOME's goes back to 128Bh, the EXROM's on to 1293h |
+| 128Fh (out, `FX_BACK`) | `D3 F4 18 E9` | `D3 F4 18 FC` | `OUT (F4h),A / JR`: the EXROM's goes back to 128Fh, HOME's to `FASTH`'s tail at 127Ch |
+
+Whichever ROM a read comes from, the Z80 repeats the `OUT` (23 T-states a
+turn) until the displacement, one read, comes from the ROM it wants. Coming
+in, chunk 1 is checked too, since `FX_ENTRY` is there and the card writes
+its chunk table an entry at a time: the EXROM's 1293h is `LD HL,2C8Ch /
+JP (HL)`. HOME's byte at 2C8Ch is `E9h`, a `JP (HL)` that jumps to itself
+while chunk 1 is still HOME; the EXROM's bytes there are `JP FX_ENTRY`.
+Going out only chunk 0 is checked: `FASTH`'s tail is all in chunk 0. If the
+card never followed the write the Z80 would loop with interrupts off. The
+round trip costs 4 T-states more than #433's. No
+`SAVE_STATUS`/`BANK_ENABLE`/`RESTORE_STATUS` (16 board registers each), no
+frame on the bank stack and no error trap per character: an error raised
+in the EXROM goes through its RST 8, which pages HOME with `GOTO_BANK` and
+needs no frame. The exchanges that can reach HOME code (`f:`'s buffer,
+`r:`'s growth) run under `GUARD0`, once an exchange.
+
+The bytes (`MB_PATCHES` and two `mb_after`s in build-rom.py, each with the
+bytes it replaces):
+
+| Where | Was | Now |
+|---|---|---|
+| HOME 14A0h, 14A9h | `DI / LD HL,vec / CALL 03FCh / EI / RET` | `LD HL,vec / JP 1265h` and three `FFh` |
+| HOME 041Ch (03F3h's tail) | `CALL 03FCh / EI / RET` | `JP 1265h / EI / RET` |
+| HOME 1241h | `JR NC,1265h` (CHAN-OPEN's banked-channel branch) | `JR NC,123Dh`: Report O, as an unknown letter; nothing makes such a channel |
+| HOME 1265h–1292h | that branch (46 bytes) | `FASTH`: `DI / LD C,A / LD B,L / IN A,(F4h) / AND 3 / JR NZ,slow / IN A,(FFh) / PUSH AF / OR 80h / OUT (FFh),A / IN A,(F4h) / OR 3 / JP 128Bh`; 127Ch, the tail: `POP DE / POP AF / OUT (FFh),A / PUSH DE / POP AF / EI / RET`; 1284h, slow: `LD A,C / CALL 03FCh / EI / RET`; one `FFh`; 128Bh `OUT (F4h),A / JR 128Bh`; 128Fh `OUT (F4h),A / JR 127Ch` |
+| EXROM 128Bh–1296h | twelve `00h`, bankapi.asm's padding (RAM 648Bh–6496h in the boot's copy, where nothing reads them) | 128Bh `OUT (F4h),A / JR 1293h`; 128Fh `OUT (F4h),A / JR 128Fh` (`FX_BACK`); 1293h `LD HL,2C8Ch / JP (HL)` |
+| EXROM 2C8Ch | `FF FF FF` | `JP FX_ENTRY`; HOME 2C8Ch is `E9h`, `JP (HL)`, already (an `MB_ANCHORS` entry) |
+
+`rom_rchan_hosttest.py` runs `PRINT #` and `INPUT #` through 14A0h and
+14A9h with HOME and the EXROM modelled, and faults any fetch outside these
+bytes, then again with the card following each F4h and FFh write 0 to 200
+memory reads late, at random, and with chunk 1 behind chunk 0; `tools/emu/chan_speed.py` times `RST 10h` to a stream in ZEsarUX.
+
+**The stub and its buffer.** An `R` record's output routine is in the record
+itself (`RR_STUB`, copied from `STUB_IMG` by `RCH_OPEN`), so most characters
+never leave RAM. After each byte `RCH_OUT` handles, `RCH_FILL` works out how
+many of the next bytes the stub may keep: a stream file open for writing, at
+its end, with no TAB in progress; up to the next 256-byte boundary, the
+extent's end, the 8K page's end or the buffer's size (`RR_FMAX`, 57). The
+stub puts a byte of 32 or more in `RR_FBUF` with interrupts on and no bank
+switch; a CR, a control or a full buffer goes through `FASTH` to `RCH_OUT`,
+whose `RCH_SYNC` writes the buffer to the board with one map of chunk 0 and
+one `LDIR`, then adds it to the position, length and column before any other
+path uses them. `RST 10h` to an `r:` stream costs about 400 T-states a byte
+this way (396 with the flushes shared out: `tools/emu/chan_speed.py`),
+against about 830 with a ROM switch for every byte and about 13 300 through
+Timex's bank call. The buffer never crosses a 256-byte boundary and is
+written at every CR, so the write-backs to the slot (each CR and each 256th
+byte) and what NEW or a reset keeps are as they were: bytes after the last
+CR were never in the file's length.
+
+The record's `R_OUT` is the one address in it that depends on where the
+record is. `CLOSE #` of an earlier `F` or `R` record moves the later ones
+down, so both closes reclaim through `RCH_RECL`, whose `RCH_FIX` points every
+`R` record's `R_OUT` at its own stub again.
+
+**The open-stream mask.** Every `r:` command tells the firmware which streams
+0–15 point at an `R` record (bit *n*: stream *n*), so it closes the slots of
+streams that NEW, a reset or a POKE took away and their lengths reach the
+directory. The channel commands carry it in their payload; `tpi:rmask`
+carries it before the commands that have none (from `TPI_SEND` through
+`MB_TPRE`, for ERASE, MOVE, COPY, FORMAT and CAT `"r:…"`; from `SET_MODE`, for
+SAVE, LOAD, VERIFY and MERGE `"r:…"`).
+
+**Where it differs from `f:`.** A record that overflows is Q with the position
+back at the record's start, but the bytes already written stay (`f:` writes
+nothing). `RESTORE #` and `CAT #` on an `r:` stream are Report O: `STRM_REC`
+takes only `F` records. A channel file holds at most 65535 bytes (a tape
+header's length): Q past it.
+
+`rom_rchan_hosttest.py` runs OPEN, PRINT, INPUT, TAB, records, growth, the
+listing and CLOSE in the Z80 interpreter against the firmware's own `Disk`
+over a model board; `tools/emu/megabank_smoke.py` runs them from BASIC in
+ZEsarUX with the real firmware.
+
+| Name | Value | What |
+|---|---|---|
+| `RCH_BASE` | 2400h | where `rchan.asm` is assembled (fddcmd.asm) |
+| `RCH_END` | 2C78h | its end; `ASSERT`ed at most 2C8Ch, the fast entry's `JP FX_ENTRY` (build-rom.py) |
+| `R_ALLOC` | 100h | an `R` record's allocation in CHANS |
+| `BLOCK_LEN` | 15 | the slot's block, as ramdisk.py's |
+| `SLOT_OFF`, `SLOT_LEN` | 0200h, 32 | the slots in the RAM disk's top page, one a stream |
+| `SLOT_LP` | 22 | the length and position in a slot (its block at +16, then +6) |
+
+The record (IX), after the 7 bytes of a channel record (the two routines, the
+letter, its length):
+
+| Name | Offset | What |
+|---|---|---|
+| `RR_FL` | 7 | the flags (below) |
+| `RR_REC` | 8 | the record length; 0: a stream file |
+| `RR_OST` | 9 | output state: 0; 1 after 23 (TAB), 2 after its low byte |
+| `RR_TLO` | 10 | TAB's low byte |
+| `RR_BUF` | 11–18 | = `R_OUTBUF`: a channel command's payload; TAB 0's count as digits |
+| `RR_SPG` | 19–20 | the block: the extent's start page |
+| `RR_SOF` | 21–22 | its offset in that page |
+| `RR_EXT` | 23–24 | the extent in bytes |
+| `RR_LEN` | 25–26 | the length |
+| `RR_POS` | 27–28 | the position |
+| `RR_MPG` | 29–30 | the slot's page |
+| `RR_BREC` | 31 | the block's record length |
+| `RR_BFL` | 32 | the block's flags |
+| `RR_BMODE` | 33 | the block's mode |
+| `RR_COL` | 34 | writing: the column (a stream file), or the record's bytes so far |
+| `RR_RCOL` | 35 | reading a record file: its bytes given so far |
+| `RR_DIG` | 36 | reading TAB 0's count: the next digit's offset |
+| `RR_FBNK` | 37 | the cursor: OWN0 for the position's page (BASE + page / 8) |
+| `RR_FSUB` | 38 | SUB0 for it (page MOD 8) |
+| `RR_FPTR` | 39–40 | the position's address in chunk 0, where `RCH_SYNC` writes the buffer |
+| `RR_FCNT` | 41 | bytes the stub may still take; 0: none |
+| `RR_FDONE` | 42 | bytes the stub holds in `RR_FBUF` since the last `RCH_SYNC` |
+| `RR_FBUF` | 43 | the stub's buffer, `RR_FMAX` bytes. `RR_FCNT`, `RR_FDONE` and the buffer are in the order the stub steps through |
+| `RR_FMAX` | 57 | the buffer's size: what is left between `RR_FBUF` and `RR_STUB` |
+| `RR_STUB` | 100 | the record's output routine, `STUB_LEN` bytes copied from `STUB_IMG`; `R_OUT` is its address |
+| `STUB_LEN` | 28 | the stub's size |
+| `RR_SIZE` | 128 | the record's used size: all that the padding leaves of `R_ALLOC` |
+
+| Flag | Bit | Meaning |
+|---|---|---|
+| `F_REC` | 0 | a record file |
+| `F_BIN` | 1 | binary: no text translation |
+| `F_RD` | 2 | may be read (`r`, `u`) |
+| `F_WR` | 3 | may be written (`w`, `a`, `u`) |
+| `F_QRY` | 4 | TAB 0 came: the next read is the count |
+| `F_NCR` | 5 | a text line is open: the end gives a CR |
+| `F_LCR` | 6 | the last byte read was a CR: drop an LF |
+
+#### The fast entry
+
+| Name | Value | What |
+|---|---|---|
+| `THUNK_HL` | 5DCDh | where HOME's thunks leave the caller's HL (BEEPER's, for `G_BEEP`) |
+| `FX_BACK` | 128Fh | `SW_OUT`, in both ROMs: `OUT (F4h),A / JR`. The EXROM's `JR` goes back to 128Fh, HOME's to `FASTH`'s tail (127Ch): the `OUT` is repeated until the displacement is read from HOME |
+
+| Routine | Address | What |
+|---|---|---|
+| `FX_ENTRY` | 2400h | (pinned: `MB_FIXED_SYMS`) from `FASTH` through the switch loop at 128Bh and the landing (EXROM 1293h, 2C8Ch): B = the low byte of the stub's vector, C = the character, on the stack FFh as it was. It leaves by pushing AF, the result, and jumping to `FX_BACK` with A = F4h, bits 0–1 clear. Output to an `R` record (what its stub didn't keep) goes to `RCH_OUT` and to an `F` record to `CH_OUT` (MB_OUT's letter test, inline); input to `MB_IN`; `BEEP_VEC` to `G_BEEP` with `THUNK_HL`. AF goes back under `FASTH`'s return, then `FX_BACK` |
+| `G_FLUSH`, `G_FETCH` | 2433h, 2438h | `CH_OUT`'s and `CH_IN`'s exchanges (`CH_FLUSH`, `CH_FETCH`) under `GUARD0`: their status can run a response function that prints through HOME |
+| `GUARD0` | 243Bh | `GUARDED` (fddcmd.asm) for a routine HL called under the fast entry, which pushed no frame on the bank stack: the trap joins `GUARDED` at `.bs` with (`BANK_SP`) as it is now |
+
+#### The hooks
+
+| Routine | Address | What |
+|---|---|---|
+| `MB_OUT`, `MB_IN` | 2447h, 2455h | `G_OUT` and `G_IN`: the current channel's record by its letter, on to `RCH_OUT`/`RCH_IN` for `R`, else `CH_OUT`/`CH_IN`. A, the character, is kept. `MB_IN` first clears TV_FLAG bit 3, which RDCH set (#446, [`G_IN`](#g_main-g_out-g_in-g_open-g_osyn-g_close)): here, so the fast entry's reads clear it too |
+| `RCH_LETTER` | 2463h | Z if the current channel's letter is `R` |
+| `BEEP_LT` | 246Eh | `G_BEEP`'s test for `F` and `R` records (replaces `POP HL / CP 'F'`; the saved HL is under the return address). Z: no click |
+| `RCH_KIND` | 2478h | `CH_OPEN_HOOK`'s `CALL SPEC_KIND`: `"r:…"` is answered here in full (`RCH_OPEN`); anything else goes on to `SPEC_KIND` |
+| `RCH_CLTEST` | 2484h | `CH_CLOSE_HOOK`'s letter test: an `R` record is closed here in full (`RCH_CLOSE`); otherwise A = the letter compared with `F` |
+| `MB_TPRE` | 2492h | `TPI_SEND`'s opening, after a `tpi:rmask` when the command (its descriptor on top of the calculator stack) names `r:` |
+| `SET_MODE_R` | 24C3h | the end of `SET_MODE`: TPMODE := A; an `r:` statement (bit 5) sends the mask first |
+| `RMASK_SEND` | 24C9h | `tpi:rmask` with the mask, PMR1 0; its status, then a wait for IDLE (as `CH_SEND`'s), since `TPI_SEND`'s stock session code sends its SYNC without one. IX kept |
+| `RCH_MASK` | 24F7h | DE = the mask: bit *n* set if stream *n* (0–15) points at an `R` record |
+
+#### OPEN and CLOSE
+
+| Routine | Address | What |
+|---|---|---|
+| `RCH_OPEN` | 2525h | the stream in 5CCBh, the spec on the calculator stack, `CH_ADD` on a `,` if a mode follows. Parses as `f:` does; sends `tpi:rchopen` (PMR1 the stream, PMR2 the record length, FFh for 255 or more) with the mask, the address the block goes to (16 bytes made on the stack), the mode, a space, the name. Then `R_ALLOC` bytes at CHANS' end, filled from the block. Out: C, DE = the offset, HL = the STRMS entry, as `CH_OPEN_HOOK` |
+| `RCH_CLOSE` | 2691h | IX = the record, BC = the stream's offset. An open record is padded, the length and position written back, `tpi:rchclose` sent; a refusal raises its report and leaves the stream open. Then the allocation goes as an `F` record's does, every later offset moved down `R_ALLOC`. Out: C, HL = the STRMS entry, which HOME 13A8h clears |
+
+#### Writing
+
+| Routine | Address | What |
+|---|---|---|
+| `RCH_OUT` | 271Bh | the output routine (`MB_OUT`, or `FX_ENTRY` with what the record's stub didn't keep), A = the character: `RCH_SYNC`, `RCH_PUTC`, then `RCH_FILL` |
+| `STUB_IMG` | 2731h | the image of an `R` record's output routine, which `RCH_OPEN` copies to the record's `RR_STUB`. PRINT-A-2 calls the copy in RAM with A = the character, interrupts on: while `RR_FCNT` is not 0, a byte of 32 or more goes into `RR_FBUF`, `RR_FCNT` down and `RR_FDONE` up, with no bank switch and no port written. Anything else goes on to HOME 14A0h, so to `FASTH`, `FX_ENTRY` and `RCH_OUT`. Position-independent: it finds the record through CURCHL. BC, DE, HL (PRINT-A-2's alternate set) and AF lost |
+| `RCH_RECL` | 274Dh | `HC_RECLAIM` for a channel record's allocation, then `RCH_FIX`. From `RCH_CLOSE` and, in the Megabank build, `CH_CLOSE_HOOK`'s `f:` close |
+| `RCH_FIX` | 2750h | after a record's allocation has gone and the records above it have moved down: `R_OUT` of every `R` record on streams 0–15 set to the record's own `RR_STUB`. AF, BC, DE, HL lost |
+| `RCH_SYNC` | 277Eh | the `RR_FDONE` bytes in `RR_FBUF` copied to `RR_FPTR` through chunk 0 (OWN0 `RR_FBNK`, SUB0 `RR_FSUB`, one `LDIR`, then OWN0 0); `RR_FDONE` added to the position, length (equal while there is a cursor, and below a 256-byte boundary, so only their low bytes move) and column; the cursor ended. From `RCH_OUT`, `RCH_IN` and `RCH_CLOSE`. All registers kept |
+| `RCH_FILL` | 27D0h | a new cursor, if a stream file (not a record file) open for writing, with no TAB in progress, has its position at its length and inside the extent: `RR_FCNT` the bytes before the next 256-byte boundary, the extent's end or the 8K page's end, or `RR_FMAX`, the first of them; `RR_FBNK`, `RR_FSUB`, `RR_FPTR` from `RCH_PAGE` |
+| `RCH_PUTC` | 2847h | as `f:` does: TAB arrives as 23, low, high and is the position (a record file: record *n*); mode `r` drops what is printed (INPUT #'s prompt); TAB 0 then anything but a read is Q. Text: 16–21 and their parameter, 22 and its two, and other controls but CR and comma are dropped; the comma is spaces to the next 16-column stop; keywords stay one byte. A record file: a CR ends the record and pads it and isn't stored; more than the record holds is Q |
+| `RCH_DATA` | 28D2h | C, a byte to store: at the position, the column on |
+| `RCH_ENDREC` | 28FDh | the open record padded to its length; the column 0 |
+| `RCH_PADC` | 2915h | C = the pad: a space, or 0 in binary |
+| `RCH_PUT` | 291Fh | C written at the position, which steps on; a gap from the length up to the position (a TAB past the end) is padded first; a step onto a 256-byte boundary writes the length and position back |
+| `RCH_WAT` | 296Ah | C written at file position HL (kept); past the extent, `RCH_GROW` first |
+| `RCH_GROW` | 297Ch | `tpi:rchgrow` with the mask, the block's address (16 bytes on the stack) and the length needed; the new extent from the block. Past 65535 bytes: Q. BC kept |
+| `RCH_GSEND` | 29C7h | `RCH_GROW`'s exchange (`tpi:rchgrow`, then its status), called under `GUARD0` |
+| `RCH_IO` | 29D0h | file position HL (kept): B = 1 writes C there, 0 reads it into A; `RCH_PAGE`, then `BOARD_IO` |
+| `RCH_PAGE` | 29DFh | file position HL: HL = its board page, DE = its offset in that page (from the block's start page and offset) |
+| `BOARD_IO` | 2A05h | board page HL, offset DE (below 2000h): B = 1 writes C, 0 reads into A (and C). Through chunk 0: OWN0 = BASE + page / 8, SUB0 = page MOD 8, the byte at DE, then OWN0 = 0. Chunk 0 is the EXROM's first half, and nothing here runs from it or keeps data in it; the HSR rule holds because F4h bit 0 is set while the module runs. B and IX kept |
+| `RCH_WB` | 2A37h | a writable stream's length and position back to its slot (4 bytes, page `RR_MPG`). The write-protect switch on: J, and first the length and position go back to the slot's, the last ones written back: the board refused every byte since, so the ROM's own length would count bytes the file hasn't got and `CLOSE #` would write it once the switch was off (an 8-byte file for `"one"`, then J on `"two"`, on the board). The column follows: a record file's is the position MOD the record length, a stream's 0 |
+| `RCH_SLOT` | 2A63h | B = 1: `RR_LEN` and `RR_POS` to the stream's slot (offset `SLOT_OFF` + 32 × the stream + `SLOT_LP`, page `RR_MPG`) through `BOARD_IO`; B = 0: from it |
+| `RCH_TAB` | 2A96h | TAB HL: an open record is padded; TAB 0 asks for the count (the next read); otherwise the position is byte HL − 1, or record HL's start in a record file. A gap past the end is padded by the next write |
+| `MUL16X8` | 2AE0h | HL = HL × E; C if it overflows 16 bits |
+| `DIV16X8` | 2AF2h | HL = HL / E, A = the remainder (E not 0). B lost |
+
+#### Reading
+
+| Routine | Address | What |
+|---|---|---|
+| `RCH_IN` | 2B01h | the input routine (HOME 14A9h → `G_IN` → `MB_IN`): C with A = the next byte, or NC NZ at the end of the file (Report 8 from WAIT-KEY) |
+| `RCH_GETC` | 2B14h | as `f:` does: a stream opened `w` or `a` is Q; TAB 0 makes the next read the count (records, or bytes) and a CR; a record file gives one record (padded past the end) and a CR. Text: LF and CRLF read as CR, other controls dropped, and a last line with no newline ends with a CR. Binary: every byte as it is |
+| `RCH_RAW` | 2C01h | the byte at the position, the position on: C with A; NC at the length |
+| `RCH_NUM` | 2C20h | HL in decimal at `RR_BUF`, then a CR; `RR_DIG` points at it |
+
+| String | Address | Text |
+|---|---|---|
+| `CMD_RCHOPEN` | 2C45h | `"tpi:rchopen ",0` |
+| `CMD_RCHGROW` | 2C52h | `"tpi:rchgrow ",0` |
+| `CMD_RCHCLOSE` | 2C5Fh | `"tpi:rchclose ",0` |
+| `CMD_RMASK` | 2C6Dh | `"tpi:rmask ",0` |
 
 ## Where comments, documents and the code disagree
 

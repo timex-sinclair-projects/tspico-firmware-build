@@ -2,8 +2,8 @@
 
 This is the byte-level reference for how a Timex Sinclair 2068 and the TS-Pico
 talk: the two I/O ports, the status byte, every kind of transaction, and the
-rules a firmware handler must follow. It describes **firmware 2.4 with ROM 2.4**
-(the disk-command ROM), as the code on `main` does it. Where an older document or the original spec says otherwise, this one follows the code.
+rules a firmware handler must follow. It describes **firmware 2.5 with ROM 2.5**
+(the disk-command ROM, with the TS-2068 Megabank's additions), as the code on `main` does it. Where an older document or the original spec says otherwise, this one follows the code.
 
 > **New to all this?** Start with [`PROTOCOL_GUIDE.md`](PROTOCOL_GUIDE.md), a
 > plain-language walk through the same ground. Come back here for the details.
@@ -177,7 +177,7 @@ Two layouts share the byte positions:
 |------|-----------------|-------------------------------|
 | 0 | `'B'` | flag: `$00` header, `$FF` data |
 | 1 | TADDR (0 = SAVE, 1–3 = LOAD/VERIFY/MERGE) | TADDR |
-| 2 | the ROM's version, `$24` (ROM 2.4; `$23` on ROM 2.3, `$FF`, the bank, before). The firmware keeps it as `rom_id` and shows it in `tpi:info` | bank |
+| 2 | the ROM's version, `$25` (ROM 2.5; `$24` on ROM 2.4, `$23` on ROM 2.3, `$FF`, the bank, before). The firmware keeps it as `rom_id` and shows it in `tpi:info` | bank |
 | 3–4 | PMR1: the first `CODE` number, LE | session id, LE |
 | 5–6 | PMR2: the second `CODE` number, LE | address (IX), LE |
 | 7–8 | length of the command text, LE | block length (DE), LE |
@@ -276,7 +276,8 @@ becomes the command's result.
 | `$86` | PRINT STRING WITH LOOP | status, then pages: text, `$00` → the Z80 waits for a key, waits READY, OUTs the key; then, whatever the key, `N` included, it waits READY and prints the next page (#227; ROM 2.2 left the loop on `N`). `$03` ends the loop, so the Pico answers `N` with an echo and `$03`. | `$21E3` (loop `$21E7`, guard `$22A1`) | `SEND_MSG2`, `ListMenu`, `PROMPT_EACH`, `SEND_MSG_PROMPT_YN` |
 | `$87` | (spec: "print n characters") | status | calls HOME `$08A6`, which clears the screen like CLS | unused |
 | `$88` | **`$86` on the lower screen** | as `$86` (no leading CR) | `$2213` is patched to `CP 87h / JP Z,$3006 / RET`, and `$3006` is `LOWER_LOOP` in `fddcmd.asm`, which is `$86`'s handler with the lower screen (stream `$FD`) as its channel, so a prompt doesn't write over a picture that `SAVE "f:x" SCREEN$` is about to save | `SEND_MSG_PROMPT_YN(..., lower=True)`, sent only by `tpi:fopen` |
-| `$80`, `$89`–`$FF` | — | — | fall through the chain: Report D, and whatever the Pico queued behind the code is left unread | — |
+| `$89` | **the Megabank mover** (ROM 2.5) | operations, then op 0 and the answer (§6.3) | `$2213` is `JP FN_EXT` there; `FN_EXT` runs `LOWER_LOOP` for `$88` and `MOVER` for `$89`. ROM 2.4 treats `$89` like `$8A` | every `r:` command's handler (the RAM disk, `src/TS/ramdisk.py`; §6.3) |
+| `$80`, `$8A`–`$FF` (and `$89` before ROM 2.5) | — | — | fall through the chain: Report D, and whatever the Pico queued behind the code is left unread | — |
 
 In the firmware (`TS/tspico.py`, issue #16) these are `FN_PRINT_STRING` (`$81`), `FN_PRINT_STRING_KEY` (`$82`), `FN_PRINT_CHAR` (`$83`), `FN_RETURN_KEY` (`$84`), `FN_GET_STATUS` (`$85`), `FN_PRINT_LOOP` (`$86`) and `FN_PRINT_LOOP_LOWER` (`$88`); the `$00` that ends a string or a page is `STR_END`, the `$03` that ends a loop `LOOP_END`, and a pre-header's first byte is `PRE_HEADER` (`$00`), `PRE_DATA` (`$FF`) or `PRE_CMD` (`$42`, `'B'`). Each use in the code also gives the number in its comment.
 
@@ -369,6 +370,133 @@ then the 2068 has printed `0 OK` and gone. The final status waits for the SD
 write, so a failed write is reported as J (§13). `SAVE ""` and names over 10
 characters are refused by the ROM before anything is sent.
 
+### 6.3 The Megabank: `r:` blocks and the mover (ROM 2.5)
+
+`tools/build-rom.py --megabank` builds `src/rom/TSPICO-25.ROM`, ROM 2.5
+(ROM_ID and `G_VERS` `$25`, PEEK 101 = 37), the release ROM and flash slot
+1's image, with support for the TS-2068 Megabank board (spec: the
+TS-2068-Megabank repository, `docs/spec.md`). It runs with or without the
+board. Over 2.4 it adds:
+
+- **The boot.** EXROM `$0A3E`, the start of the 2068's bank search, is
+  `JP MB_BOOT`. MB_BOOT writes OWN0–OWN7 = 0 and WPROT = 0 (port `$FD` selects
+  a board register, `$FC` is its data), then MB_DETECT reads its ID, BASE and
+  SIZE and sets the bank count (`$5CBE`, `$6315`; 0 with no board) and BASE
+  (`$6404`) for the Timex bank API, and goes on to the old exit, `$2082`,
+  with HL = SYSCON + `$0D`: SYSCON's first bank entry is the `$80` end
+  marker. It sends nothing to the Pico; the firmware asks when it needs to
+  know (op 7 below).
+- **The Timex bank API.** BANK_ENABLE, GET_STATUS, GET_NUMBER, GET_WORD,
+  PUT_WORD, SAVE_STATUS, RESTORE_STATUS, CALL_BANK and XFER_BYTES drive the
+  board: `src/rom/fdd/bankapi.asm` over the RAM bank code, the save frame 19
+  bytes, the EXROM's crossings into HOME taking chunks 0-1 only
+  (docs/reference/rom/exrom-fdd.md, "The Timex bank API").
+- **`r:` names.** `SAVE`/`LOAD`/`VERIFY`/`MERGE "r:name"` go through F_HOOK as
+  `f:` does, but set **TPMODE bit 5** as well as bit 1, and open the file with
+  `tpi:ropen name` (PMR1 = 0 SAVE, 1 LOAD, 2 VERIFY, 3 MERGE; a status answers,
+  3 = F if there is no such file).
+- **The block gates.** `$0068` is `JP R_SA` and `$00FC` `JP R_LD`. With bit 5
+  clear they go on to `$1879`/`$196D` (§6.1, §6.2) unchanged. With it set the
+  block is one `'B'` command, `tpi:rblk` + 8 hex digits (IX lo, IX hi, DE lo,
+  DE hi), PMR1 = 0 SAVE, 1 LOAD, 2 VERIFY, PMR2 = the flag byte; the firmware
+  answers with response function `$89` and moves the bytes itself. The routine
+  leaves through `SA_RET` (`$00E5`) with carry set. A status ≠ 1 is the
+  statement's report (2 = R for a VERIFY that differs). Bit 5 is cleared after
+  a data block (flag ≠ 0), on any failure, and by the next `SAVE`/`LOAD`
+  statement's F_HOOK.
+
+**Function `$89`, the mover.** After the code the Pico sends operations, each
+an op byte and its parameters (16-bit words little-endian; *page* is the board's
+8K page counted from BASE, 0–511, *off* its offset, 0–1FFFh). The Z80 answers
+each with one reply byte, then waits READY before reading the next op (the
+first op is read at once, so queue it with the code). Bytes go both ways
+unhandshaked, about 75–90 µs apart, as in a LOAD block.
+
+| Op | Parameters | Then | Reply |
+|----|------------|------|-------|
+| 0 | — | the next byte is the command's answer (§5.3, §5.4): a status, or a response function such as `$81` | — |
+| 1 | addr, len, page, off | 2068 memory → board | 1 |
+| 2 | addr, len, page, off | board → 2068 memory | 1 |
+| 3 | addr, len, page, off | compare | 1 same, 2 differ |
+| 4 | len, page, off | the Z80 sends len bytes, then their XOR | 1 |
+| 5 | len, page, off | the Pico sends len bytes, then their XOR | 1, or 5 if the XOR is wrong (the bytes are on the board) |
+| 6 | len, page, off, page2, off2 | board → board (overlapping runs are not handled) | 1 |
+| 7 | — | the Z80 sends found (1/0), BASE, SIZE (banks), STATUS | VERSION |
+| 8–FF | — | the mover ends: Report J | — |
+
+Replies 3 (no board: ID/IDCOMP aren't `$A5`/`$5A`) and 4 (out of range: off ≥
+2000h, or the run passes the board's last page, SIZE × 8 − 1) refuse an
+operation **without losing step**: op 4 still sends len zeros and an XOR of 0,
+op 5 still reads len + 1 bytes. A run may cross page boundaries, and the 2068
+side may cross chunk boundaries.
+
+How it maps the board (the HSR rule, measured on hardware: /BE keeps HOME RAM
+off a read, but a write to an owned chunk still lands in HOME RAM unless the
+chunk's HSR bit, port `$F4`, is set):
+
+- interrupts off while anything is mapped; the IFF is put back at the end;
+- the window is the first chunk of 4–7 that holds none of: the 2068 address
+  of the piece, the stack (SP − 32 to SP + 48, the mover's frame included);
+  op 6 takes two windows;
+- map: OWNw = BASE + page / 8 (which sets SUBw = w), SUBw = page AND 7, then
+  HSR bit w set. Unmap puts back what was there: HSR first if the chunk was
+  the 2068's own, then OWNw and SUBw, then the HSR. A program's own board
+  page mapped in the window chunk is restored with its HSR bit as the mover
+  found it. (In ROM 2.4 every `tpi:` command left the HSR at 0, because its
+  crossings into HOME took every chunk. ROM 2.5's take chunks 0–1 only, the
+  Megabank spec's phase 8, so a program's HSR bit for its own page survives
+  an `r:` command);
+- the EXROM stays in chunks 0–1 throughout, so addresses below 4000h are the
+  EXROM's, not HOME's;
+- there is no BREAK test inside an operation.
+
+`src/test/rom_megabank_hosttest.py` runs all of this in the Z80 interpreter
+against a board model that fails on any write the HSR rule would leak;
+`tools/emu/megabank_smoke.py` runs it end to end in ZEsarUX's Megabank model
+(which ignores the HSR) with the firmware's RAM disk, below, and
+`tools/emu/megabank_host.py`'s test-only `tpi:mbtest` for the refusals the
+file system never provokes.
+
+**The firmware side: the RAM disk** (the Megabank spec's phase 5). The file
+system is `src/TS/ramdisk.py`, the bus side `tspico.py`'s `RD_*`
+([reference](reference/firmware/tspico-disk.md#the-megabanks-ram-disk-r-names)).
+`tpi:ropen` answers a bare status and touches nothing; each `tpi:rblk` answers
+89h: op 7, op 4 of the superblock (32 bytes at the board's last page), the
+directory if its generation changed, then the block (a SAVE header: op 1 to a
+staging area and op 4 back; a data block: op 1, then the directory entry and
+the superblock by op 5; a LOAD header: op 2 from the directory entry; data: op
+2 or op 3), op 0 and the bare status. The disk keywords reach the firmware as
+they do for the card (`tpi:dir r:`, `tpi:erase r:x`, `tpi:format r:[size]`,
+`tpi:ren r:a|r:b`, `tpi:copy a|b`, and `tpi:ram`) and answer 89h, operations,
+op 0 and their message or listing. The answer goes in behind op 0 and only
+then says READY. Anything slow, such as card access for COPY or a backup, runs
+between operations, while the Z80 waits for READY (up to ~19.9 s each), and
+never between op 0 and the answer. On a ROM older than 2.5 every `r:` command
+is J ("r: needs the Megabank ROM").
+
+**`r:` channels** (the Megabank spec's phase 9). `OPEN #s,"r:name"[,"mode"[,reclen]]`
+asks the firmware once, and from then on the ROM reads and writes the file's
+bytes itself, through a window chunk, inside an extent the firmware gives it:
+`PRINT #` and `INPUT #` send nothing. The commands (all `'B'` commands whose
+payload is hex, the first two bytes the **open-stream mask**: bit *n* set
+when stream *n*, 0–15, points at an `R` record):
+
+| Command | PMR1 | PMR2 | Payload after the mask | Answer |
+|---|---|---|---|---|
+| `tpi:rchopen` | the stream | the record length (0 none, FFh for 255 or more: Q) | the 2068 address for the 15-byte block (2), then "mode name" as text (empty name or `*`/`?`: a listing, mode `r` only) | 89h: op 7, the superblock, the directory if changed, the slot (op 5), the block (op 2), op 0, the bare status |
+| `tpi:rchgrow` | the stream | 0 | the block's address (2), the length needed (2; 0 = 65536: Q) | 89h, the growth (op 6 if the file moves), the block again (op 2), op 0, the status |
+| `tpi:rchclose` | the stream | 0 | — | 89h, the length into the directory, op 0, the status |
+| `tpi:rmask` | 0 | 0 | — | the bare status, no mover. Sent before every other `r:` command (ERASE, MOVE, COPY, FORMAT, CAT, SAVE/LOAD/VERIFY/MERGE), which carry no mask |
+
+The block is the stream's slot's bytes 16–30 on the board (the RAM disk's
+last page, 0200h + 32 × stream + 16): the extent's start page (2), its offset
+(2), its size in bytes (2), the length (2), the position (2), the slot's page
+(2), the record length, the flags (bit 0 binary, bit 1 a listing), the mode.
+The ROM writes the length and position back to the slot at each CR, each
+256-byte boundary and CLOSE. With the mask the firmware closes the slot of any
+stream the 2068 no longer has open (NEW, a reset), so its length reaches the
+directory ([reference](reference/rom/exrom-fdd.md#the-r-channels-rchanasm-phase-9)).
+
 ## 7. The channel commands
 
 `OPEN #`, `PRINT #`, `INPUT #` and `CLOSE #` on `f:` and `d:` streams become
@@ -417,7 +545,7 @@ A jump table for machine-code programs, stable across ROMs:
 |-------|------|----------|
 | `$1840` | G_MODE | BC = TPMODE (low nibble); AF kept |
 | `$1842` | S_MODE | TPMODE := A AND `0Fh`; AF kept |
-| `$1844` | G_VERS | BC = the interface version: `$0015` on ROM 1.1, `$0022` on ROM 2.2, `$0023` on ROM 2.3, `$0024` on ROM 2.4 |
+| `$1844` | G_VERS | BC = the interface version: `$0015` on ROM 1.1, `$0022` on ROM 2.2, `$0023` on ROM 2.3, `$0024` on ROM 2.4, `$0025` on ROM 2.5 |
 | `$1846` | TX_A | `OUT (0Eh),A`; no wait, no BREAK check |
 | `$1848` | RX_A | `IN A,(0Eh)`; Z if 0; no wait |
 | `$184A` | C_END | wait READY, read the answer, run the response functions. NC = status 1 (A = 0). C = failed, see below. |

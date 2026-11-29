@@ -86,7 +86,7 @@ switch-on: `SAVE "tpi:verbose" CODE 1,1` turns them on, `CODE 1,0` off.
 2. Fit the TS-Pico in an expansion bus, and set the BUSISO bypass for its slot. Keep P10 fitted.
 <!-- /v2 -->
 <!-- v3 -->
-2. Fit the TS-Pico in an expansion bus, and set the BUSISO bypass for its slot.
+2. Fit the TS-Pico in any slot of an expansion bus.
 <!-- /v3 -->
 3. Put the micro SD card in, contacts first, and switch on.
 4. Press ENTER and type `CAT`: you see the card's `TAP` folder.
@@ -121,7 +121,7 @@ switch-on: `SAVE "tpi:verbose" CODE 1,1` turns them on, `CODE 1,0` off.
 
 **Scroll? (Y/n)** Y or ENTER for the next page, **1**-**9** for that many lines, N to stop.
 
-**Pick-from-a-list menus** (`MOVE TO ""`, `tpi:idir`) **0**-**9**, then **Q W E R T Y** for 10
+**Pick-from-a-list menus** (`MOVE TO ""`, `CAT ""`) **0**-**9**, then **Q W E R T Y** for 10
 to 15, to choose; B goes back a page, N quits, any other key goes on.
 
 **Replace *name*? (Y/N)** Y replaces the file; any other key cancels with **D**.
@@ -201,8 +201,8 @@ Format: <code>LOAD "tpi:{<i>name</i> | <i>nn</i>}"</code>
 |---|---|
 | `LOAD "tpi:frogger.tap"` | Mount by name; `*` and `?` match |
 | `LOAD "tpi:03"` | Mount file number 003 |
-| `SAVE "tpi:idir"` | Pick a file to mount from a menu |
-| `CAT ""` | The blocks in the mounted TAP; `>` is the tape pointer |
+| `CAT ""` | Pick a file to mount from a menu |
+| `CAT ">"` | The blocks in the mounted TAP; `>` is the tape pointer |
 | `CAT #4`, `CAT #4;"*.tap"` | The same listings, as plain text, into the file open on stream 4 |
 | `SAVE "tpi:ffw" [CODE `*`m`*`,`*`n`*`]` | Wind on *n* blocks (*m* 0), *n* files (*m* 2); *m* 1 or 3 also shows the tape |
 | `SAVE "tpi:rew" [CODE `*`m`*`,`*`n`*`]` | Wind back the same way |
@@ -270,6 +270,7 @@ one start; DOCK resets at switch-on.
 <!-- /v3 -->
 | `SAVE "tpi:dock" CODE `*`mem`*`,`*`slot`* | Put *slot* in the dock |
 | `SAVE "tpi:dock" CODE 0,2` | Swap back to the previous dock |
+| `SAVE "tpi:dock" CODE 0,3` | Give the dock to a cartridge in the 2068's own dock slot (before you plug it in) |
 | `LOAD "tpi:`*`name`*`.dck"`, `LOAD ""` | Put a cartridge, ROM or BIN into a slot |
 
 **Run a cartridge** in the dock: `NEW` or **TS Reset**. Hold **D** while the 2068 starts to

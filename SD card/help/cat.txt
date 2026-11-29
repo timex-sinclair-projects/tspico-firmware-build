@@ -1,27 +1,30 @@
 BASIC Command                CAT
 --------------------------------
-CAT [#n;][name]
+CAT [#n;][fname]
 
 Lists files on the SD card.
-CAT          The current dir.
-CAT "games"  Another directory.
-CAT "*.tap"  Matching names:
-             * any run, ? one
-             character.
-CAT "g.tap"  The blocks in a
-             .tap file.
-The exception is an empty name
-gives a catalog of files in the
-currently mounted .tap file:
-  CAT ""
+CAT           The current dir.
+CAT "games"   Another directory.
+CAT "*.tap"   Matching names:
+              * any run, ? one
+              character.
+CAT "g.tap"   The blocks in a
+              .tap file.
 Files that can be mounted with
 LOAD "tpi:nn" are listed first,
 with their index number, and any
 other files follow, unnumbered.
 
+Two special names:
+CAT ""     Pick a file to mount
+           (like tpi:idir).
+CAT ">"    Catalog of files in
+           the mounted .tap.
+           (like tpi:tapdir).
+
 The output can be redirected to
-a stream #s with:
-  CAT #s  or  CAT #s;"name"
+stream #s with:
+  CAT #s  or  CAT #s;"fname"
 The name can be any string
 expression, e.g.,
   CAT d$+"/*.tap".
@@ -33,4 +36,4 @@ SAVE "tpi:tapdir" when name is
 empty.
 
 See also: move, erase, format,
-dir, tapdir, load
+dir, idir, tapdir, load

@@ -1,10 +1,10 @@
 # TS-Pico User Manual
 
 <!-- v2 -->
-### For the TS-Pico Interface for the Timex Sinclair 2068 — version 2.4
+### For the TS-Pico Interface for the Timex Sinclair 2068 — version 2.5
 <!-- /v2 -->
 <!-- v3 -->
-### For the TS-Pico v3 card for the Timex Sinclair 2068 — version 2.4
+### For the TS-Pico v3 card for the Timex Sinclair 2068 — version 2.5
 <!-- /v3 -->
 
 ## Contents
@@ -126,7 +126,7 @@ That shows the TS-Pico's status. The rules are simple:
 
 - **Commands use SAVE.** `SAVE "tpi:info"`, `SAVE "tpi:verbose"`, `SAVE "tpi:close"`.
 - **LOAD "tpi:..." mounts a file.** `LOAD "tpi:frogger.tap"` makes `frogger.tap` the "tape" that
-  `LOAD ""` reads from. There's no keyword for this one, and it's the `tpi:` name you'll use most.
+  `LOAD ""` reads from. There's no keyword for mounting by name, and it's the `tpi:` name you'll use most.
   There are no other LOAD commands.
 
   > **Coming from version 1.1?** Version 1.1 used `LOAD "tpi:dir"`, `LOAD "tpi:path"` and so on.
@@ -153,6 +153,10 @@ Every keyword has a `tpi:` command behind it: CAT is `tpi:dir`, MOVE TO is `tpi:
 meet those in older programs and listings, and Chapter 10 gives both. A few of them can do
 something the keyword can't, such as showing a long file name in full; where that's so, the
 chapters say what and how, in a box headed **What only the command does**.
+
+**Help on the 2068 itself.** `SAVE "tpi:help"` lists the commands on the screen, and
+`SAVE "tpi:help cat"` explains one, keyword or command. `SAVE "tpi:help ?"` lists everything
+it knows about. The pages are on the SD card, so the help needs the card in place.
 
 ## 1.3 Quiet or chatty: VERBOSE
 
@@ -245,6 +249,7 @@ one of the four slots.*
 *The TS-Pico on a 3-slot expansion bus, in the slot nearest the 2068.*
 <!-- /v2 -->
 
+<!-- v2 -->
 > **Warning.** Set the BUSISO bypass for the TS-Pico's slot, or the TS-Pico won't work. The bus has "BUSISO bypass" jumpers or switches on its right-hand side, between
 > the card-edge connectors.
 >
@@ -252,6 +257,7 @@ one of the four slots.*
 >   doesn't get lost.
 > - With switches: slide the BUSISO switch towards the 2068. The other switches stay towards the
 >   back of the board, away from the 2068.
+<!-- /v2 -->
 
 Both connectors are keyed, so they only go in one way. Expect a fair amount of resistance when
 you press the board home. That's normal. If you find yourself forcing it, stop and check that
@@ -371,13 +377,13 @@ You'll need the TS-Pico fitted (2.2) and an SD card in its socket (2.4).
    You should see the screen look frozen or garbled for a couple of seconds while the Pico
    starts, and the Pico's LED blinking while it opens the SD card and reads your `TAP` folder.
    Then the 2068 starts, with the usual copyright lines and the TS-Pico's own line, which
-   includes the ROM version, for example `2026 TS-Pico ROM v2.4`.
+   includes the ROM version, for example `2026 TS-Pico ROM v2.5`.
 <!-- /v2 -->
 <!-- v3 -->
 
    You should see the screen stay dark for a moment while the card loads the ROM into its
    memory and opens the SD card. Then the 2068 starts, with the usual copyright lines and the
-   TS-Pico's own line, which includes the ROM version, for example `2026 TS-Pico ROM v2.4`.
+   TS-Pico's own line, which includes the ROM version, for example `2026 TS-Pico ROM v2.5`.
 <!-- /v3 -->
 2. Press **ENTER**.
 
@@ -445,8 +451,13 @@ recovers once it loses power, which taking the card out, or switching everything
 
 ## 2.7 Summary
 
+<!-- v2 -->
 1. Switch the 2068 off before connecting anything, and set the BUSISO bypass for the TS-Pico's
    slot on the expansion bus.
+<!-- /v2 -->
+<!-- v3 -->
+1. Switch the 2068 off before connecting anything.
+<!-- /v3 -->
 <!-- v2 -->
 2. Keep the P10 jumper fitted.
 <!-- /v2 -->
@@ -466,6 +477,10 @@ recovers once it loses power, which taking the card out, or switching everything
 
 > **Chapter Preview.** List what's on the card, move between folders, copy, rename and delete
 > files, and mount a TAP file so that `LOAD ""` reads from it.
+
+While you explore, `SAVE "tpi:help"` is never far away: `SAVE "tpi:help cat"`,
+`SAVE "tpi:help copy"` and so on explain each keyword in this chapter on the 2068's screen
+(1.2).
 
 ## 3.1 What's on the card? CAT
 
@@ -488,7 +503,8 @@ scroll that many lines, or **N** to stop.
 | `CAT "*.tap"` | Only the TAP files |
 | `CAT "games/b*"` | Files in games starting with b |
 | `CAT "frogger.tap"` | The blocks inside a TAP file |
-| `CAT ""` | The blocks inside the mounted TAP |
+| `CAT ">"` | The blocks inside the mounted TAP |
+| `CAT ""` | A menu: pick a file to mount (3.4) |
 | `CAT #4` | The listing into the file open on stream 4 (6.5) |
 
 `*` matches any run of characters and `?` matches exactly one. They work in the last part of a
@@ -609,7 +625,7 @@ To use one, you **mount** it. Think of it as putting the cassette in the player:
 LOAD "tpi:frogger.tap"
 ```
 
-This is the one `tpi:` name everyone needs: there's no keyword for mounting. Now `LOAD ""`
+This is the one `tpi:` name everyone needs: there's no keyword for mounting by name. Now `LOAD ""`
 loads from that file, one program after another, as a tape would. The TS-Pico copies the TAP
 into its own memory while it mounts it. The LED flickers for a moment, and big files take a
 second or two.
@@ -640,26 +656,28 @@ command: it's an ordinary LOAD of a program called `tpi:3`. Type `LOAD "tpi:03"`
 
   ![LOAD "tpi:*.tap" with several matches: the count, and Report F](images/load-several-match.png)
 
-**Picking a file from a list.** `SAVE "tpi:idir"` shows the indexed files as a menu, using the
-same keys as the folder menu, and mounts the one you pick.
+**Picking a file from a list.** `CAT ""` shows the indexed files as a menu, using the same
+keys as the folder menu, and mounts the one you pick. In both `CAT ""` and `MOVE TO ""`, the
+empty name means "let me pick".
 
 ## 3.5 Looking inside a TAP
 
-To see what's in the mounted TAP:
+To see what's in the mounted TAP, use `>`, the mark the listing puts on the tape pointer
+(SYMBOL SHIFT and T):
 
 ```basic
-CAT ""
+CAT ">"
 ```
 
-![CAT "": the file and tape pointer on a blue bar; headers in blue; the next block on a yellow row](images/tapdir.png)
+![CAT ">": the file and tape pointer on a blue bar; headers in blue; the next block on a yellow row](images/tapdir.png)
 
-*`CAT ""` with `Manic.tap` mounted and the tape pointer at block 02.*
+*`CAT ">"` with `Manic.tap` mounted and the tape pointer at block 02.*
 
 Each program on a tape is two blocks: a short **header** (`Y` in the Hdr? column) carrying its
 name, and the data itself, described by its type. The `>` marks the **tape pointer**, the block
 the next `LOAD` will start from. `CAT "other.tap"` shows the contents of any TAP, mounted or not.
 
-> **What only the command does.** `CAT ""` shows every block. For a long tape,
+> **What only the command does.** `CAT ">"` shows every block. For a long tape,
 > `SAVE "tpi:tapdir" CODE 1,0` shows one line per program or file instead, and
 > `SAVE "tpi:tapdir" CODE 0,3` just the three blocks either side of the pointer.
 
@@ -733,7 +751,7 @@ You'll need a TAP file on the card. These steps use `frogger.tap`; use the name 
 2. Type `LOAD "tpi:frogger.tap"` and press **ENTER**.
 
    You should see **0 OK**, after the LED flickers while the TS-Pico copies the file.
-3. Type `CAT ""` and press **ENTER**.
+3. Type `CAT ">"` and press **ENTER**.
 
    You should see the blocks inside `frogger.tap`, with the tape pointer `>` on the first one.
 4. Type `LOAD ""` and press **ENTER**.
@@ -749,8 +767,9 @@ You'll need a TAP file on the card. These steps use `frogger.tap`; use the name 
 1. `CAT` lists files; patterns such as `"*.tap"` narrow it down. `LIST "name"` shows a file.
 2. `MOVE TO "folder"` changes folder; `..`, `/` and `-` help you move; `MOVE TO ""` is a menu.
 3. `COPY`, `MOVE` and `ERASE` copy, rename and delete files; `FORMAT "dir/"` makes a folder.
-4. `LOAD "tpi:name.tap"` mounts a file, by name or by index number. There's no keyword for it.
-5. `CAT ""` shows what's inside the mounted TAP.
+4. `LOAD "tpi:name.tap"` mounts a file, by name or by index number. `CAT ""` is a menu to
+   pick one from.
+5. `CAT ">"` shows what's inside the mounted TAP.
 6. `SAVE "tpi:ffw"` and `SAVE "tpi:rew"` move the tape pointer; `SAVE "tpi:close"` ejects.
 7. `SAVE "tpi:automount name.tap"` makes `LOAD ""` load your own program at switch-on.
 
@@ -809,7 +828,7 @@ repeats**.
 - Saving over an existing name **replaces that file without asking**.
 - If nothing was mounted, the new file becomes the mounted file.
 - If you save over the mounted file (with append off), the new file is mounted in its place, so
-  `CAT ""` shows what is on the card now.
+  `CAT ">"` shows what is on the card now.
 - An empty program gives **A Invalid argument**.
 
 > **Note:** the TS-Pico answers once your data is on the card. If the card fails while it's
@@ -1158,7 +1177,8 @@ OPEN #4,"f:files.txt","w": CAT #4: CAT #4;"test/*.tap": CLOSE #4
 ```
 
 The file gets the listing as plain text, one line a row, with no colors and no `Scroll?`.
-`CAT #4;""` lists the mounted TAP. The stream must be a file open for writing: one open with
+`CAT #4;">"` lists the mounted TAP. `CAT #4;""` gives **Q Parameter error**, as a menu
+can't go into a file. The stream must be a file open for writing: one open with
 `"r"`, or a `d:` or `x:` stream, gives **Q Parameter error**.
 
 ## 6.6 Capturing the screen: OPEN #2
@@ -1601,7 +1621,8 @@ once more the next time you switch on. After that, the TS-Pico goes back to the 
 in Flash slot 1. So a ROM you're trying out can never lock you out: switch off and on twice,
 and you're back to normal.
 
-**DOCK resets at switch-on** to its setting in `config.ini`, normally Flash slot 0.
+**DOCK resets at switch-on** to its setting in `config.ini`, normally Flash slot 0, unless you've
+given the dock to a cartridge in the 2068's own dock slot (8.3).
 
 > **With the USB cable plugged in**, the TS-Pico stays powered when you switch the 2068 off, so
 > switching off and on isn't a new start for it: the 2068 comes back with the same BOOT and DOCK.
@@ -1641,6 +1662,35 @@ To start Leap every time you switch on, put it in a Flash slot and set `DCK_SLOT
 to that slot (Appendix D).
 
 Leap saves and loads on cassette, not on the SD card.
+
+### A cartridge in the 2068's own dock
+
+The TS-Pico supplies the dock, so a cartridge plugged into the 2068's own dock slot would answer
+the same memory reads as the TS-Pico. Before you plug one in, give the dock to it:
+
+| Type | What it does |
+|---|---|
+| `SAVE "tpi:dock" CODE 0,3` | Leave the dock to the cartridge in the 2068's dock slot |
+| `SAVE "tpi:dock" CODE 2,0` | Take the dock back, with the Spectrum ROM in it |
+
+1. Type `SAVE "tpi:dock" CODE 0,3`. The TS-Pico answers `DOCK is the cartridge slot`.
+2. Switch the 2068 off, plug the cartridge into its dock slot, and switch on. The 2068 runs the
+   cartridge as it would without the TS-Pico. Hold **D** to skip it, as above. You may see
+   black and white bars for a moment before the copyright message while the TS-Pico holds the
+   2068 in reset. That's normal.
+3. When you're finished, switch off, take the cartridge out, switch on and type
+   `SAVE "tpi:dock" CODE 2,0`. The TS-Pico answers `Take the cartridge out first` as a reminder.
+
+The setting stays when you switch off and on, until you change the dock. `SAVE "tpi:dock"` shows
+`DOCK is the cartridge slot`, and `tpi:info` shows the dock as `cart`. Everything that doesn't use
+the dock works as usual: the boot ROM, LOAD and SAVE with the SD card, and the disk commands.
+
+While the cartridge has the dock:
+
+- **ZX Spectrum mode isn't available.** The Spectrum ROM comes from the TS-Pico's dock, so
+  `SAVE "tpi:zx48"` answers **Q**.
+- **The loader in 8.4 can't write a slot.** It writes through the TS-Pico's dock, so it stops with
+  **Q**. Switch off, take the cartridge out, switch on, and take the dock back first.
 
 ## 8.4 Putting a ROM or cartridge into a slot
 
@@ -1706,6 +1756,8 @@ and run `LOAD ""` again. Without the P10 jumper the Flash can't be written.
 5. Mount a `.rom`, `.bin` or `.dck` and `LOAD ""` to put it in a slot, with P10 fitted and never over
    the running ROM.
 6. Hold **D** while the 2068 starts to skip the cartridge in the dock.
+7. `SAVE "tpi:dock" CODE 0,3` gives the dock to a cartridge in the 2068's own dock slot; plug it
+   in only after that.
 <!-- /v2 -->
 <!-- v3 -->
 # Chapter 8: ROM Slots and Cartridges
@@ -1768,7 +1820,8 @@ once more the next time you switch on. After that, the card goes back to the sta
 Flash slot 1. So a ROM you're trying out can never lock you out: switch off and on twice, and
 you're back to normal.
 
-**DOCK resets at switch-on** to its setting in `config.ini`, normally Flash slot 0.
+**DOCK resets at switch-on** to its setting in `config.ini`, normally Flash slot 0, unless you've
+given the dock to a cartridge in the 2068's own dock slot (8.3).
 
 > **With the USB cable plugged in**, the card stays powered when you switch the 2068 off, so
 > switching off and on isn't a new start for it: the 2068 comes back with the same BOOT and DOCK.
@@ -1803,6 +1856,33 @@ the dock at switch-on, which is what ZX Spectrum mode uses. Put a cartridge in t
 for example, and it takes the Spectrum ROM's place until you change the dock back
 (`SAVE "tpi:dock" CODE 2,0`) or switch off and on. Nothing is erased: the Spectrum ROM is still in
 slot 0.
+
+### A cartridge in the 2068's own dock
+
+The TS-Pico supplies the dock, so a cartridge plugged into the 2068's own dock slot would answer
+the same memory reads as the TS-Pico. Before you plug one in, give the dock to it:
+
+| Type | What it does |
+|---|---|
+| `SAVE "tpi:dock" CODE 0,3` | Leave the dock to the cartridge in the 2068's dock slot |
+| `SAVE "tpi:dock" CODE 2,0` | Take the dock back, with the Spectrum ROM in it |
+
+1. Type `SAVE "tpi:dock" CODE 0,3`. The TS-Pico answers `DOCK is the cartridge slot`.
+2. Switch the 2068 off, plug the cartridge into its dock slot, and switch on. The 2068 runs the
+   cartridge as it would without the TS-Pico. Hold **D** to skip it, as above.
+3. When you're finished, switch off, take the cartridge out, switch on and type
+   `SAVE "tpi:dock" CODE 2,0`. The TS-Pico answers `Take the cartridge out first` as a reminder.
+
+The setting stays when you switch off and on, until you change the dock. `SAVE "tpi:dock"` shows
+`DOCK is the cartridge slot`, and `tpi:info` shows the dock as `cart`. Everything that doesn't use
+the dock works as usual: the boot ROM, LOAD and SAVE with the SD card, and the disk commands.
+
+While the cartridge has the dock:
+
+- **ZX Spectrum mode isn't available.** The Spectrum ROM comes from the TS-Pico's dock, so
+  `SAVE "tpi:zx48"` answers **Q**.
+- **The loader in 8.4 still writes slots,** but answer **N** when it offers to put the new
+  cartridge in the dock: that would take the dock back with the cartridge still plugged in.
 
 ## 8.4 Putting a ROM or cartridge into a slot
 
@@ -1881,6 +1961,8 @@ for a cartridge two files, `F08.bin` and `F09.bin` for slots 8 and 9. The releas
 5. Mount a `.rom`, `.bin` or `.dck` and `LOAD ""` to put it in a slot.
 6. A pair of RAM slots in the dock gives a program 64K of RAM.
 7. Hold **D** while the 2068 starts to skip the cartridge in the dock.
+8. `SAVE "tpi:dock" CODE 0,3` gives the dock to a cartridge in the 2068's own dock slot; plug it
+   in only after that.
 <!-- /v3 -->
 
 ---
@@ -2009,7 +2091,8 @@ characters. A name over 64 characters, or an empty name where one is required, g
 | Type | What it does |
 |---|---|
 | `CAT` | The current folder |
-| `CAT ""` | The blocks in the mounted TAP |
+| `CAT ""` | A menu: pick a file to mount |
+| `CAT ">"` | The blocks in the mounted TAP |
 | `CAT "games"` | Another folder |
 | `CAT "*.tap"` | Files matching a pattern |
 | `CAT "games/b*"` | Files in games starting with b |
@@ -2025,7 +2108,10 @@ characters. A name over 64 characters, or an empty name where one is required, g
 - **F**: `Not found:`, `Not a directory:`, `No match for` a pattern, or `Directory is empty` for
   another folder that's empty *(verbose)*.
 
-As a command: `SAVE "tpi:dir <arg>"`, or `SAVE "tpi:tapdir"` for `CAT ""`.
+In a program, `CAT a$` with an empty `a$` is the menu too, and waits for a key.
+
+As a command: `SAVE "tpi:dir <arg>"`, with `SAVE "tpi:idir"` for `CAT ""` and
+`SAVE "tpi:tapdir"` for `CAT ">"`.
 
 ### COPY: copy files
 
@@ -2343,6 +2429,8 @@ BASIC keywords. **F**: `Help for "x" not found` *(shown)*. **Q**: `SD card help 
 
 ### idir: pick a file to mount
 
+**Keyword:** `CAT ""`.
+
 `SAVE "tpi:idir"` shows the mountable files, 16 to a page. Press **0**-**9** or **Q W E R T Y**
 to mount one, **B** for the previous page, **N** to quit, or any other key for the next page.
 
@@ -2530,7 +2618,7 @@ turn. At most 23 characters of text (the whole name fits in 31): say longer text
 
 ### tapdir: look inside the mounted TAP
 
-**Keyword:** `CAT ""`, and `CAT "other.tap"` for a TAP that isn't mounted. Only the command
+**Keyword:** `CAT ">"`, and `CAT "other.tap"` for a TAP that isn't mounted. Only the command
 shows part of the tape (`CODE 0,n`) or one line per file (`CODE 1,0`).
 
 | Type | What it does |
@@ -2670,7 +2758,7 @@ called `dir`.
 
 ### R Tape loading error after a LOAD shows other names
 
-**Fix.** Check the name with `CAT ""`.
+**Fix.** Check the name with `CAT ">"`.
 **Fallback.** Mount the TAP that holds the program.
 **Likely cause.** Nothing on the mounted tape matches what you asked for. LOAD has already gone
 all the way round the tape (4.1), showing the name of each block it passed.
@@ -2780,8 +2868,8 @@ Install the firmware and the ROM from the same release: they are made to work to
    6. Switch the 2068 **off** again, and press **The 2068 is off — continue** on the page.
 8. The page installs the firmware and copies its files to the Pico.
 9. When it says **Done**, unplug the USB cable, then switch the 2068 on. The start-up line
-   reads `2026 TS-Pico ROM v2.4`. Try `CAT`. `PRINT PEEK 101` gives **36** (ROM 2.4), and
-   `SAVE "tpi:info"` shows firmware 2.4 and ROM 2.4.
+   reads `2026 TS-Pico ROM v2.5`. Try `CAT`. `PRINT PEEK 101` gives **37** (ROM 2.5), and
+   `SAVE "tpi:info"` shows firmware 2.5 and ROM 2.5.
 
 > **Why unplug the USB cable at the end?** It gives the TS-Pico and its SD card a real power-off.
 > A card left powered through a firmware update can be stuck until it loses power (see 2.6).
@@ -2801,8 +2889,8 @@ TS-Pico**, then **Start**, and follow the same steps as above. You don't have to
 **Doing it by hand.** The updater's "Do it by hand instead" section offers each file for
 download. Put the Pico in BOOTSEL mode before each `.uf2` file and drag the file onto the
 RPI-RP2 drive: first `flash_nuke.uf2` (it erases the Pico), then `upgrade.uf2` and the ROM
-steps above, then `firmware.uf2`. The firmware and the ROM go together: firmware 2.4 needs ROM
-2.4. Only the guided update copies the firmware's files to the Pico, so finish by connecting
+steps above, then `firmware.uf2`. The firmware and the ROM go together: firmware 2.5 needs ROM
+2.5. Only the guided update copies the firmware's files to the Pico, so finish by connecting
 with the web page and pressing **Start**.
 
 ## A.3 Updating the SD card
@@ -2830,11 +2918,11 @@ To go back, switch off and on twice, or `SAVE "tpi:boot" CODE 2,1: NEW`. You can
 If the 2068 starts with colored stripes and TS Reset doesn't help, but another slot boots, you
 can put the standard ROM back from the SD card:
 
-1. Copy the ROM file, `TSPICO-24.ROM`, to the card's `TAP` folder. It's in the release
+1. Copy the ROM file, `TSPICO-25.ROM`, to the card's `TAP` folder. It's in the release
    `.zip` (in `src/rom`), from <https://github.com/timex-sinclair-projects/tspico-firmware-build/releases/latest>.
 2. Boot a working ROM from another slot, for example a test ROM in slot 4
    (`SAVE "tpi:boot" CODE 2,4: NEW`).
-3. `LOAD "tpi:TSPICO-24.ROM"` then `LOAD ""`. Choose **Flash(2)** and slot **1**, and confirm
+3. `LOAD "tpi:TSPICO-25.ROM"` then `LOAD ""`. Choose **Flash(2)** and slot **1**, and confirm
    that you're sure.
 4. Switch off, unplug the USB cable, and switch on again.
 
@@ -2887,7 +2975,7 @@ the card's memory, written like any other file.
    Spectrum and TS-Pico ROMs, are always replaced; your own ROMs and cartridges in the other
    slots are kept. Nothing is erased.
 7. When it says **Done**, unplug the USB cable, then switch the 2068 on. The start-up line
-   reads `2026 TS-Pico ROM v2.4`. Try `CAT`. `SAVE "tpi:info"` shows the firmware and ROM
+   reads `2026 TS-Pico ROM v2.5`. Try `CAT`. `SAVE "tpi:info"` shows the firmware and ROM
    versions.
 
 **If the page can't connect,** put the card into update mode by hand: hold its **BOOTSEL**
@@ -2933,7 +3021,7 @@ boot it from there (8.5).
 
 If the 2068 starts with colored stripes and TS Reset doesn't help, the ROM in slot 1 may be
 damaged. Run the web updater (A.2): it always rewrites slots 0 and 1. Or, if another slot
-boots, load the ROM file, `TSPICO-24.ROM` (in the release `.zip`, in `src/rom`), into
+boots, load the ROM file, `TSPICO-25.ROM` (in the release `.zip`, in `src/rom`), into
 **Flash(2)** slot **1** as in A.4, and confirm that you're sure.
 
 ## A.6 Summary
@@ -2977,7 +3065,7 @@ boots, load the ROM file, `TSPICO-24.ROM` (in the release `.zip`, in `src/rom`),
 |---|---|---|
 | List the current folder | `CAT` | `SAVE "tpi:dir"` |
 | List matching files | `CAT "*.tap"` | `SAVE "tpi:dir *.tap"` |
-| Look inside the mounted TAP | `CAT ""` | `SAVE "tpi:tapdir"` |
+| Look inside the mounted TAP | `CAT ">"` | `SAVE "tpi:tapdir"` |
 | Show a file | `LIST "notes.txt"` | `SAVE "tpi:list notes.txt"` |
 | Change folder | `MOVE TO "games"` | `SAVE "tpi:cd games"` |
 | Back to the previous folder | `MOVE TO "-"` | `SAVE "tpi:cd -"` |
@@ -2992,7 +3080,7 @@ boots, load the ROM file, `TSPICO-24.ROM` (in the release `.zip`, in `src/rom`),
 | Name the card | `FORMAT ":GAMES"` | `SAVE "tpi:label GAMES"` |
 | Take the card's name off | `FORMAT ":"` | `SAVE "tpi:label -"` |
 | Mount a file |  | `LOAD "tpi:name.tap"` or `LOAD "tpi:03"` |
-| Pick a file to mount |  | `SAVE "tpi:idir"` |
+| Pick a file to mount | `CAT ""` | `SAVE "tpi:idir"` |
 | Unmount |  | `SAVE "tpi:close"` |
 | Your own `LOAD ""` at switch-on |  | `SAVE "tpi:automount menu.tap"` |
 | Wind the tape |  | `SAVE "tpi:ffw"` / `SAVE "tpi:rew"` |
@@ -3040,14 +3128,14 @@ the SD card). It's a single line of text:
 
 <!-- v2 -->
 ```text
-{"LOG_LEVEL": 2, "FW_VERSION": "2.4", "DCK_SLOT": 0, "ZX_TAPE_COMPAT": false, "ROM_SM": 10, "ROM_VERSION": "2.4", "ROM_SLOT": 1, "VERBOSE": false, "TELEMETRY": false, "LED_BRIGHTNESS": 5, "AUTOMOUNT": "", "PRINTER_AUTOLF": false, "PRINTER_AUTOPG": false}
+{"LOG_LEVEL": 2, "FW_VERSION": "2.5", "DCK_SLOT": 0, "DOCK_CART": false, "ZX_TAPE_COMPAT": false, "ROM_SM": 10, "ROM_VERSION": "2.5", "ROM_SLOT": 1, "VERBOSE": false, "TELEMETRY": false, "LED_BRIGHTNESS": 5, "AUTOMOUNT": "", "PRINTER_AUTOLF": false, "PRINTER_AUTOPG": false}
 ```
 
 The file can hold more settings than these; the TS-Pico 2.x doesn't use them.
 <!-- /v2 -->
 <!-- v3 -->
 ```text
-{"LOG_LEVEL": 2, "FW_VERSION": "2.4", "DCK_SLOT": 0, "ZX_TAPE_COMPAT": false, "ROM_SM": 10, "ROM_VERSION": "2.4", "ROM_SLOT": 1, "VERBOSE": false, "TELEMETRY": false, "LED_BRIGHTNESS": 5, "MODEM_MODE": "2050", "MODEM_BAUD": 300, "MODEM_IDLE_MIN": 10, "SPEECH_VOLUME": 35, "SPEECH_RATE": 100, "SPEECH_PORTS": true, "SPEECH_GREETING": "", "AUTOMOUNT": "", "KEMPSTON": true, "PRINTER_AUTOLF": false, "PRINTER_AUTOPG": false}
+{"LOG_LEVEL": 2, "FW_VERSION": "2.5", "DCK_SLOT": 0, "DOCK_CART": false, "ZX_TAPE_COMPAT": false, "ROM_SM": 10, "ROM_VERSION": "2.5", "ROM_SLOT": 1, "VERBOSE": false, "TELEMETRY": false, "LED_BRIGHTNESS": 5, "MODEM_MODE": "2050", "MODEM_BAUD": 300, "MODEM_IDLE_MIN": 10, "SPEECH_VOLUME": 35, "SPEECH_RATE": 100, "SPEECH_PORTS": true, "SPEECH_GREETING": "", "AUTOMOUNT": "", "KEMPSTON": true, "PRINTER_AUTOLF": false, "PRINTER_AUTOPG": false}
 ```
 <!-- /v3 -->
 
@@ -3056,6 +3144,7 @@ The file can hold more settings than these; the TS-Pico 2.x doesn't use them.
 | `VERBOSE` | Messages on at switch-on | `false` |
 | `LOG_LEVEL` | How much goes in the log, 0-4 | `2` |
 | `DCK_SLOT` | The DOCK slot at switch-on | `0` |
+| `DOCK_CART` | The dock is a cartridge in the 2068's own dock slot (8.3); `tpi:dock CODE 0,3` sets it | `false` |
 | `ROM_SLOT` | The BOOT slot. Anything but 1 is used for one start, then set back to 1 | `1` |
 <!-- v2 -->
 | `ROM_SM` | Whether BOOT and DOCK use Flash or RAM | `10` (both Flash) |
@@ -3064,7 +3153,7 @@ The file can hold more settings than these; the TS-Pico 2.x doesn't use them.
 | `ROM_SM` | Whether BOOT and DOCK use Flash, RAM or the SD card | `10` (both Flash) |
 <!-- /v3 -->
 | `ZX_TAPE_COMPAT` | Spectrum mode uses the compatible loader | `false` |
-| `ROM_VERSION`, `FW_VERSION` | Version information read by the updater; `tpi:info` shows `FW_VERSION`, and the ROM's own version | `"2.4"`, `"2.4"` |
+| `ROM_VERSION`, `FW_VERSION` | Version information read by the updater; `tpi:info` shows `FW_VERSION`, and the ROM's own version | `"2.5"`, `"2.5"` |
 | `TELEMETRY` | Detailed trace messages over the USB cable, for developers | `false` |
 | `AUTOMOUNT` | The TAP mounted at switch-on, so `LOAD ""` loads it (3.8); `""` is none | `""` |
 | `PRINTER_AUTOLF` | The virtual printer ends lines with CR+LF from switch-on, as `tpi:autolf` (7.3) | `false` |

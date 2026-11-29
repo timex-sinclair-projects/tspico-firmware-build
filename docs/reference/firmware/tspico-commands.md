@@ -1,11 +1,11 @@
 # TS/tspico.py (part 6) — the `tpi:` commands
 
 Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py): the handlers at
-2803–2880 (`DIR`), 3993–4349 (`IDIR` … `SA_NOT_IMP`), 4414–4672
-(`APPEND`, `BLKRCV`), 4764–5383 (`CDIR` … `GETLOG`), 5506–5886
-(`LOGLEVEL` … `MEMDOCK`), 5889–5997 (`MODEM` … `GREET`), 6000–6281 (`WIFI` … `NET_UPDATE`), 6343–6419 (`REW`), 6576–6838 (`BAD_CODE` …
-`NOP`) and 6950–7031 (the printer settings); the dispatch table
-`SA_funct` at 7475–7531, inside `TS2068_IO`.
+2813–2897 (`DIR`), 4716–5078 (`IDIR` … `SA_NOT_IMP`), 5143–5410
+(`APPEND`, `BLKRCV`), 5502–6121 (`CDIR` … `GETLOG`), 6246–6690
+(`LOGLEVEL` … `MEMDOCK`), 6693–6801 (`MODEM` … `GREET`), 6804–7085 (`WIFI` … `NET_UPDATE`), 7147–7223 (`REW`), 7386–7653 (`BAD_CODE` …
+`NOP`) and 7765–7846 (the printer settings); the dispatch table
+`SA_funct` at 8291–8354, inside `TS2068_IO`.
 
 `SAVE "tpi:word args" CODE a,b` sends the text `tpi:word args` and the two
 numbers to the Pico; `PROCESS_CMD` looks the word up in `SA_funct` and
@@ -27,59 +27,61 @@ where the manual and the code differ, the entries below say so.
 
 | Symbol | Line | Command(s) |
 |---|---|---|
-| `DIR(pre, cmd)` | 2803 | `tpi:dir` |
-| `IDIR(pre, cmd)` | 3993 | `tpi:idir` |
-| `PATH(pre, cmd)` | 4218 | `tpi:path` |
-| `TAPDIR(pre, cmd)` | 4250 | `tpi:tapdir` |
-| `TAPDIR_TEXT(par1, par2)` | 4275 | `TAPDIR`'s text; `tpi:chcat` (`CAT #n;""`) |
-| `SA_NOT_IMP(pre, cmd)` | 4346 | the five reserved words |
-| `APPEND(pre, cmd)` | 4414 | `tpi:append` |
-| `BLKRCV(pre, cmd)` | 4479 | `tpi:blkrcv` |
-| `CDIR(pre, cmd)` | 4764 | `tpi:cd` |
-| `FWD(pre, cmd)` | 4830 | `tpi:ffw` |
-| `GETHELP(pre, cmd)` | 4925 | `tpi:help` |
-| `GETINFO(pre, cmd)` | 5094 | `tpi:info` |
-| `MEM_STEP` | 5184 | `LARGEST_BLOCK`'s precision |
-| `LARGEST_BLOCK()` | 5187 | `tpi:meminfo`'s largest block |
-| `MEMINFO(pre, cmd)` | 5211 | `tpi:meminfo` |
-| `GETLOG(pre, cmd)` | 5256 | `tpi:log` |
-| `LOGLEVEL(pre, cmd)` | 5506 | `tpi:loglevel` |
-| `MDIR(pre, cmd)` | 5565 | `tpi:md` |
-| `MEMBOOT(pre, cmd)` | 5687 | `tpi:boot`, `tpi:memboot` |
-| `MEMDOCK(pre, cmd)` | 5808 | `tpi:dock`, `tpi:memdock` |
-| `MODEM(pre, cmd)` | 5889 | `tpi:modem` |
-| `SAY(pre, cmd)` | 5931 | `tpi:say` |
-| `GREET(pre, cmd)` | 5961 | `tpi:greet` |
-| `WIFI_HINT` | 6000 | how to join, in `WIFI`'s and `NET`'s answers |
-| `WIFI(pre, cmd)` | 6003 | `tpi:wifi` |
-| `NET(pre, cmd)` | 6041 | `tpi:net` |
-| `NET_SHOW(net, title, rows, foot)` | 6101 | `tpi:net`'s numbered list |
-| `NET_LIST(net, folder, part)` | 6112 | a folder's index part, fetched and listed |
-| `NET_OPEN(net, k, par1)` | 6125 | `tpi:net <number>` |
-| `NET_GET(net, e, par1)` | 6142 | a tape downloaded to `/TAP/NET` |
-| `NET_EXISTS(dest)` | 6176 | is it on the card, before the fetch |
-| `NET_WRITE(dest, buf, n)` | 6181 | a download's buffer to a file on the card |
-| `NET_FETCH_FULL(net)` | 6199 | the full index, fetched |
-| `NET_INFLATE(net, n)` | 6205 | the full index, gunzipped onto the card |
-| `NET_FIND_MS` | 6235 | how long a first `find` may spend on the index and still search |
-| `NET_FIND(net, words)` | 6238 | `tpi:net find` |
-| `NET_SEARCH(net, words)` | 6272 | `NET_FIND`'s search, with the card |
-| `NET_UPDATE(net)` | 6278 | `tpi:net update` |
-| `AUTOMOUNT(pre, cmd)` | 6284 | `tpi:automount` |
-| `REW(pre, cmd)` | 6343 | `tpi:rew` |
-| `BAD_CODE(command, par1, par2)` | 6576 | the "Bad CODE" message |
-| `BAD_ARG(command, arg)` | 6581 | the "Bad argument" message |
-| `RM(pre, cmd)` | 6586 | `tpi:rm` |
-| `RM_CHECK(name)` | 6632 | `RM`'s checks, with the card |
-| `UNMOUNT(pre, cmd)` | 6653 | `tpi:close` |
-| `VERB_TOGGLE(pre, cmd)` | 6713 | `tpi:verbose` |
-| `ZX48(pre, cmd)` | 6767 | `tpi:zx48` |
-| `NOP(pre, cmd)` | 6821 | `tpi:nop` |
-| `PRN_OPEN(pre, cmd)` | 6950 | `tpi:opprint` |
-| `PRN_CLOSE(pre, cmd)` | 6971 | `tpi:clprint` |
-| `PRN_FLAG(pre, cmd)` | 6982 | `tpi:autolf`, `tpi:noautolf`, `tpi:autopg`, `tpi:noautopg` |
-| `PRN_SIZE(pre, cmd)` | 6995 | `tpi:prnsz` |
-| `PRN_BMP(pre, cmd)` | 7018 | `tpi:bmp` |
+| `DIR(pre, cmd)` | 2813 | `tpi:dir` |
+| `IDIR(pre, cmd)` | 4716 | `tpi:idir` |
+| `PATH(pre, cmd)` | 4947 | `tpi:path` |
+| `TAPDIR(pre, cmd)` | 4979 | `tpi:tapdir` |
+| `TAPDIR_TEXT(par1, par2)` | 5004 | `TAPDIR`'s text; `tpi:chcat` (`CAT #n;">"`) |
+| `SA_NOT_IMP(pre, cmd)` | 5075 | the five reserved words |
+| `APPEND(pre, cmd)` | 5143 | `tpi:append` |
+| `BLKRCV(pre, cmd)` | 5208 | `tpi:blkrcv` |
+| `CDIR(pre, cmd)` | 5502 | `tpi:cd` |
+| `FWD(pre, cmd)` | 5568 | `tpi:ffw` |
+| `GETHELP(pre, cmd)` | 5663 | `tpi:help` |
+| `GETINFO(pre, cmd)` | 5832 | `tpi:info` |
+| `MEM_STEP` | 5922 | `LARGEST_BLOCK`'s precision |
+| `LARGEST_BLOCK()` | 5925 | `tpi:meminfo`'s largest block |
+| `MEMINFO(pre, cmd)` | 5949 | `tpi:meminfo` |
+| `GETLOG(pre, cmd)` | 5994 | `tpi:log` |
+| `LOGLEVEL(pre, cmd)` | 6246 | `tpi:loglevel` |
+| `MDIR(pre, cmd)` | 6305 | `tpi:md` |
+| `MEMBOOT(pre, cmd)` | 6427 | `tpi:boot`, `tpi:memboot` |
+| `DOCK_CART_MSG` | 6550 | what `ZX48` and `BLKRCV` say in cartridge dock mode |
+| `SET_DOCK_CART(on)` | 6553 | cartridge dock mode on or off, kept in `config.ini` |
+| `MEMDOCK(pre, cmd)` | 6572 | `tpi:dock`, `tpi:memdock` |
+| `MODEM(pre, cmd)` | 6693 | `tpi:modem` |
+| `SAY(pre, cmd)` | 6735 | `tpi:say` |
+| `GREET(pre, cmd)` | 6765 | `tpi:greet` |
+| `WIFI_HINT` | 6804 | how to join, in `WIFI`'s and `NET`'s answers |
+| `WIFI(pre, cmd)` | 6807 | `tpi:wifi` |
+| `NET(pre, cmd)` | 6845 | `tpi:net` |
+| `NET_SHOW(net, title, rows, foot)` | 6905 | `tpi:net`'s numbered list |
+| `NET_LIST(net, folder, part)` | 6916 | a folder's index part, fetched and listed |
+| `NET_OPEN(net, k, par1)` | 6929 | `tpi:net <number>` |
+| `NET_GET(net, e, par1)` | 6946 | a tape downloaded to `/TAP/NET` |
+| `NET_EXISTS(dest)` | 6980 | is it on the card, before the fetch |
+| `NET_WRITE(dest, buf, n)` | 6985 | a download's buffer to a file on the card |
+| `NET_FETCH_FULL(net)` | 7003 | the full index, fetched |
+| `NET_INFLATE(net, n)` | 7009 | the full index, gunzipped onto the card |
+| `NET_FIND_MS` | 7039 | how long a first `find` may spend on the index and still search |
+| `NET_FIND(net, words)` | 7042 | `tpi:net find` |
+| `NET_SEARCH(net, words)` | 7076 | `NET_FIND`'s search, with the card |
+| `NET_UPDATE(net)` | 7082 | `tpi:net update` |
+| `AUTOMOUNT(pre, cmd)` | 7088 | `tpi:automount` |
+| `REW(pre, cmd)` | 7147 | `tpi:rew` |
+| `BAD_CODE(command, par1, par2)` | 7386 | the "Bad CODE" message |
+| `BAD_ARG(command, arg)` | 7391 | the "Bad argument" message |
+| `RM(pre, cmd)` | 7396 | `tpi:rm` |
+| `RM_CHECK(name)` | 7442 | `RM`'s checks, with the card |
+| `UNMOUNT(pre, cmd)` | 7463 | `tpi:close` |
+| `VERB_TOGGLE(pre, cmd)` | 7523 | `tpi:verbose` |
+| `ZX48(pre, cmd)` | 7577 | `tpi:zx48` |
+| `NOP(pre, cmd)` | 7636 | `tpi:nop` |
+| `PRN_OPEN(pre, cmd)` | 7765 | `tpi:opprint` |
+| `PRN_CLOSE(pre, cmd)` | 7786 | `tpi:clprint` |
+| `PRN_FLAG(pre, cmd)` | 7797 | `tpi:autolf`, `tpi:noautolf`, `tpi:autopg`, `tpi:noautopg` |
+| `PRN_SIZE(pre, cmd)` | 7810 | `tpi:prnsz` |
+| `PRN_BMP(pre, cmd)` | 7833 | `tpi:bmp` |
 
 Between these, in the same stretch of the file, are functions other
 chapters own: `ListMenu` ([tspico-messages.md](tspico-messages.md)),
@@ -102,10 +104,10 @@ Then:
    `getArgs`, the text after the first space past `cmd[7:]`.
 2. The command word is the text up to its first space, upper-cased, with
    `TPI:`: `"TPI:DIR"`. The keys of `SA_funct` are such words, with no
-   trailing space, as the comment above it (7472–7473) says (until #181 it
+   trailing space, as the comment above it (8288–8289) says (until #181 it
    said commands taking a name needed one).
 3. **The card gate.** If the command needs the card (`SD_NEEDED`: every
-   word of `SA_funct` not in `SD_FREE` but `tpi:chopen` of `v:` or `x:`, `tpi:chwr` and `tpi:chrd` on a stream with no file, and `tpi:help` with a topic) and
+   word of `SA_funct` not in `SD_FREE` but `tpi:dir >`, `tpi:chopen` of `v:` or `x:`, `tpi:chwr` and `tpi:chrd` on a stream with no file, and `tpi:help` with a topic) and
    `TSP.sd_present` is false, the card is probed once (`SD_PROBE`); still
    none, and `NO_CARD_REPLY` answers ("No SD card…", Report J) without
    calling the handler ([tspico-bus.md](tspico-bus.md#sd_neededload_cmd-cmd_word-cmd_exec-sa_funct-streamnone)).
@@ -155,7 +157,7 @@ themselves are in [tspico-state.md](tspico-state.md#the-status-codes).
 
 ## The dispatch table, `SA_funct`
 
-Built in `TS2068_IO` (7475) as a literal dictionary; `PROCESS_CMD`
+Built in `TS2068_IO` (8291) as a literal dictionary; `PROCESS_CMD`
 receives it as an argument. 52 words, 32 handlers here and 9 in
 [tspico-disk.md](tspico-disk.md). "Card" says whether the card gate
 applies (the word is not in `SD_FREE`).
@@ -166,11 +168,11 @@ applies (the word is not in `SD_FREE`).
 | `tpi:blkrcv` | BLKRCV | no | `CODE len,offset`; sent by the ROM/DCK updater loaders | one status, then a blind byte stream |
 | `tpi:cd` | CDIR | yes | `tpi:cd name` (`..`, `/`, `-`, paths); `CODE 1,0`/`1,1`/`1,2`/`2,0` to list, pick, list in full, show; no name: a menu (`CODE 0,1`: of every folder) | `SEND_MSG`, a listing, or `ListMenu` |
 | `tpi:close` | UNMOUNT | no | — | `SEND_MSG`, always 0 OK |
-| `tpi:dir` | DIR | yes | no `CODE`: the listing; `tpi:dir arg`: CAT `arg`; `CODE 1,n`: file `n`'s full name; `CODE 2,n`: full names from `n` | `SEND_MSG2`, or `SEND_MSG` |
-| `tpi:copy` | DISK_COPY ([tspico-disk.md](tspico-disk.md#disk_copypre-cmd)) | yes | `a\|b` from COPY, or `a b` by hand | `SEND_MSG`, or `SEND_MSG2` for a pattern |
-| `tpi:erase` | DISK_ERASE ([tspico-disk.md](tspico-disk.md#disk_erasepre-cmd)) | yes | a name or a pattern | `SEND_MSG`, or `PROMPT_EACH` |
-| `tpi:format` | DISK_FORMAT ([tspico-disk.md](tspico-disk.md#disk_formatpre-cmd)) | yes | `x.tap`, `dir/`, or `:name` (the label) | `SEND_MSG` |
-| `tpi:ren` | DISK_REN ([tspico-disk.md](tspico-disk.md#disk_renpre-cmd)) | yes | `old\|new` from MOVE, or `old new` by hand | `SEND_MSG` |
+| `tpi:dir` | DIR | yes (not with `r:` names or `>`: [tspico-disk.md](tspico-disk.md#rd_onlycmd_word-cmd_exec)) | no `CODE`: the listing; `tpi:dir arg`: CAT `arg`; `tpi:dir >`: CAT `">"`, the mounted TAP; `CODE 1,n`: file `n`'s full name; `CODE 2,n`: full names from `n` | `SEND_MSG2`, or `SEND_MSG` |
+| `tpi:copy` | DISK_COPY ([tspico-disk.md](tspico-disk.md#disk_copypre-cmd)) | yes (not with `r:` names: [tspico-disk.md](tspico-disk.md#rd_onlycmd_word-cmd_exec)) | `a\|b` from COPY, or `a b` by hand | `SEND_MSG`, or `SEND_MSG2` for a pattern |
+| `tpi:erase` | DISK_ERASE ([tspico-disk.md](tspico-disk.md#disk_erasepre-cmd)) | yes (not with `r:` names: [tspico-disk.md](tspico-disk.md#rd_onlycmd_word-cmd_exec)) | a name or a pattern | `SEND_MSG`, or `PROMPT_EACH` |
+| `tpi:format` | DISK_FORMAT ([tspico-disk.md](tspico-disk.md#disk_formatpre-cmd)) | yes (not with `r:` names: [tspico-disk.md](tspico-disk.md#rd_onlycmd_word-cmd_exec)) | `x.tap`, `dir/`, or `:name` (the label) | `SEND_MSG` |
+| `tpi:ren` | DISK_REN ([tspico-disk.md](tspico-disk.md#disk_renpre-cmd)) | yes (not with `r:` names: [tspico-disk.md](tspico-disk.md#rd_onlycmd_word-cmd_exec)) | `old\|new` from MOVE, or `old new` by hand | `SEND_MSG` |
 | `tpi:label` | DISK_LABEL ([tspico-disk.md](tspico-disk.md#disk_labelpre-cmd)) | yes | none: show; a name; `-`: take it off | `SEND_MSG`; the show form shown |
 | `tpi:fopen` | NATIVE_OPEN ([tspico-disk.md](tspico-disk.md#native_openpre-cmd)) | yes | sent by the ROM before `SAVE`/`LOAD "f:…"` | `SEND_MSG`, or the `88h` prompt |
 | `tpi:chopen` | CH_OPEN ([tspico-disk.md](tspico-disk.md#ch_openpre-cmd)) | yes; not for `v:` or `x:` | sent by the ROM's `OPEN #` | `CH_REPLY` |
@@ -180,14 +182,14 @@ applies (the word is not in `SD_FREE`).
 | `tpi:chcat` | CH_CAT ([tspico-disk.md](tspico-disk.md#ch_catpre-cmd)) | yes | sent by `CAT #n` (none) and `CAT #n;"x"` (`x`; PMR2 = 1) | `CH_REPLY`; the listing goes into the file |
 | `tpi:ffw` | FWD | no | `CODE 0,n` blocks, `1,n` blocks and list, `2,n` files, `3,n` files and list | `SEND_MSG`, or `TAPDIR`'s listing |
 | `tpi:help` | GETHELP | a topic: yes | no argument: the summary; `?`: the topics; a topic | `SEND_MSG2` |
-| `tpi:idir` | IDIR | yes | — | `ListMenu` |
+| `tpi:idir` | IDIR | yes | —; sent by `CAT ""` (#444) | `ListMenu` |
 | `tpi:info` | GETINFO | no | — | `SEND_MSG2` |
 | `tpi:log` | GETLOG | no | `CODE 0,n`: the last `n` bytes; `clear` (asks), `clear` `CODE 255,0` | `SEND_MSG2`, `SEND_MSG`, or the Y/N prompt |
 | `tpi:loglevel` | LOGLEVEL | no | no `CODE`: show; `CODE 1,n` or `tpi:loglevel n` | `SEND_MSG`; the show form shown |
 | `tpi:md` | MDIR | yes | `tpi:md name`; `CODE 1,0` to go into it | `SEND_MSG`, or `CDIR`'s |
 | `tpi:boot` | MEMBOOT | no | no `CODE`: show; `CODE mem,slot` | `SEND_MSG`; the show form shown |
 | `tpi:memboot` | MEMBOOT | no | the same | the same |
-| `tpi:dock` | MEMDOCK | no | no `CODE`: show; `CODE 0,1`: the previous; `CODE 0,2`: swap; `CODE mem,slot` | `SEND_MSG` |
+| `tpi:dock` | MEMDOCK | no | no `CODE`: show; `CODE 0,1`: the previous; `CODE 0,2`: swap; `CODE 0,3`: the cartridge slot; `CODE mem,slot` | `SEND_MSG` |
 | `tpi:memdock` | MEMDOCK | no | the same | the same |
 | `tpi:modem` | MODEM | no | none: show; `tpi:modem 2050`, `hayes` or `off`; `flow on`, `flow off` | `SEND_MSG`; the show form shown |
 | `tpi:say` | SAY | no | text, `[allophones]`, or nothing (stop) | `SEND_MSG` (not shown, unless an error) |
@@ -216,6 +218,13 @@ applies (the word is not in `SD_FREE`).
 | `tpi:noautopg` | PRN_FLAG | no | — | `SEND_MSG` |
 | `tpi:opprint` | PRN_OPEN | yes | — | `SEND_MSG` |
 | `tpi:prnsz` | PRN_SIZE | no | `CODE cols,lines`, or `tpi:prnsz cols lines` | `SEND_MSG` |
+| `tpi:ram` | RD_RAM ([tspico-disk.md](tspico-disk.md#rd_rampre-cmd)) | only `backup`/`restore` | none or `info`: the Megabank board and its RAM disk; `backup name`, `restore name`: the RAM disk as `name.rdi` on the card. Megabank ROM (2.5) only | 89h (the mover), then `SEND_MSG2` or `SEND_MSG` |
+| `tpi:rblk` | RD_RBLK ([tspico-disk.md](tspico-disk.md#rd_rblkpre-cmd)) | no | sent by the Megabank ROM for each block of `SAVE`/`LOAD`/`VERIFY`/`MERGE "r:name"`: 8 hex digits (address, length), PMR1 the direction, PMR2 the flag | 89h (the mover), then the bare status |
+| `tpi:ropen` | RD_ROPEN ([tspico-disk.md](tspico-disk.md#rd_ropenpre-cmd)) | no | sent by the Megabank ROM for `SAVE`/`LOAD`/`VERIFY`/`MERGE "r:name"`: the name, PMR1 the statement | the bare status |
+| `tpi:rmask` | RD_RMASK ([tspico-disk.md](tspico-disk.md#rd_rmaskpre-cmd)) | no | sent by the Megabank ROM before any other `r:` command: the open-stream mask, 4 hex digits, PMR1 0 | the bare status |
+| `tpi:rchopen` | RD_RCHOPEN ([tspico-disk.md](tspico-disk.md#rd_rchopenpre-cmd)) | no | sent by the Megabank ROM for `OPEN #s,"r:name"[,"mode"[,reclen]]`: hex mask, block address, then "mode name"; PMR1 the stream, PMR2 the record length | 89h (the mover), then the bare status |
+| `tpi:rchgrow` | RD_RCHGROW ([tspico-disk.md](tspico-disk.md#rd_rchgrowpre-cmd)) | no | sent by the Megabank ROM when `PRINT #` passes an `r:` stream's extent: hex mask, block address, length needed; PMR1 the stream | 89h (the mover), then the bare status |
+| `tpi:rchclose` | RD_RCHCLOSE ([tspico-disk.md](tspico-disk.md#rd_rchclosepre-cmd)) | no | sent by the Megabank ROM for `CLOSE #s` of an `r:` stream: hex mask; PMR1 the stream | 89h (the mover), then the bare status |
 | `tpi:stop` | SA_NOT_IMP | no | reserved | Report C |
 
 Words the ROM handles itself and never sends — `tpi:tape`, `tpi:sdcard`,
@@ -242,6 +251,7 @@ listings `DIR` sends.
 | Form | What it does |
 |---|---|
 | no `CODE`, no argument | `LISTING_CHECK()` — one mount (~0.2 s) to see that the card is still the one listed and the folder unchanged ([tspico-bus.md](tspico-bus.md#listing_check)) — then `SEND_MSG2(CAT_COLOUR(lista), 1, False, True)`: the cached listing in CAT's colors. No card: `NO_CARD_REPLY`, Report J |
+| no `CODE`, `tpi:dir >` | `TAPDIR` with a blank pre-header, so `CODE 0,0`, every block: `CAT ">"` (#444). Before the `r:` test and `CATALOG`; the card is not looked at, and `SD_NEEDED` lets it through with none, as `tpi:tapdir` |
 | no `CODE`, `tpi:dir arg` | `CATALOG(arg)`: exactly `CAT "arg"` — another folder, a pattern, a TAP's contents ([tspico-disk.md](tspico-disk.md#catalogarg)) |
 | `CODE 1,n` | `SEND_MSG("Path: <folder>", "File: <name>", 1, True)`: file `n`'s full name, shown |
 | `CODE 2,n` | every file from `n` on, numbered, full names, one to a line: a blue bar with the path, a cyan title row with the count, each number on a cyan chip; `SEND_MSG2(…, 1, True, True)` |
@@ -256,6 +266,11 @@ Report 6. Both are plain `SEND_MSG`, not forced, so with VERBOSE off the
 there for whoever turns VERBOSE on). Before #160 it printed the number of
 files, one past the last index ([`commands_hosttest.py`](../../../src/test/commands_hosttest.py)).
 
+Why `>` (#444): it is the mark the tape listing puts on the pointer, and no
+FAT name can contain it, so no file or folder is hidden by it. `CAT ""`,
+which was the tape's until then, became `IDIR`'s menu, as `MOVE TO ""` is
+the folder menu.
+
 The `CODE 1`/`CODE 2` forms work from the cached `files` list and do not
 look at the card; only the plain form checks it. The full names are sent
 raw: `SEND_MSG` and `SEND_MSG2` turn anything unprintable into `?`, but `|`
@@ -266,7 +281,13 @@ listing caches, through `LISTING_CHECK`.
 
 ### `IDIR(pre, cmd)`
 
-`tpi:idir`: pick a file of the current folder from a menu and mount it.
+`tpi:idir`, and `CAT ""` in ROM 2.5 (#444): pick a file of the current
+folder from a menu and mount it. First `LISTING_CHECK()`
+([tspico-bus.md](tspico-bus.md#listing_check)), as `CAT` does, because the
+choice is an index into `files`: until #444 a card edited on a computer and
+put back showed its old files here, and a number could name a file that had
+gone. No card: `NO_CARD_REPLY`, Report J, no menu. `CDIR`'s `CODE 1,1` chain
+comes here too, so it reads the folder it just entered a second time.
 With no files: "Directory is empty:" and the path, shown, 0 OK.
 Otherwise every name of `files` becomes `"%03d " + shorten_filename(xstr(name), 26)`
 and `ListMenu(List, "Path:<path>", "   #  File Name", …, "Mount file",
@@ -294,10 +315,11 @@ No card needed: the path is `TSP.cur_path`, the name `TSP.f_name`.
 `CODE`: `BAD_CODE`, logged at 2, Report A, before any listing. With a TAP
 mounted the text goes through `TAPDIR_COLOUR(text, v == 1)`; the
 nothing-mounted notice goes as it is. Then `SEND_MSG2(…, 1, True, True)`.
-Until #404 this was one function; the text was split out so `CAT #n;""`
+Until #404 this was one function; the text was split out so `CAT #n;">"`
 (`CH_CAT`, [tspico-disk.md](tspico-disk.md)) can write it into a file
 without the colors.
-`FWD` and `REW` chain here with `CODE 0,255` or `CODE 1,255`.
+`FWD` and `REW` chain here with `CODE 0,255` or `CODE 1,255`, and `DIR`
+for `tpi:dir >` (`CAT ">"`) with `CODE 0,0`.
 
 ### `TAPDIR_TEXT(par1, par2)`
 
@@ -380,6 +402,14 @@ user manual §8.4).
    the erase (#162, #163; [`boot_slot_guard_hosttest.py`](../../../src/test/boot_slot_guard_hosttest.py)).
    On the v3 card (`board.SLOTS` false) the rest is `SLOT_WRITE(pre)`: the
    Pico writes the slot, and none of the steps below apply.
+1. **Not in cartridge dock mode.** On v2 the Z80 writes the flash through
+   the TS-Pico's dock, which a cartridge in the 2068's dock slot would
+   answer as well. With `TSP.dock_cart` set, answer `DOCK_CART_MSG`
+   ("The dock is the cartridge slot." / "Use tpi:dock CODE 2,0 first."),
+   shown, Report Q, and stop. `MEMDOCK` already refuses to leave the mode
+   with an image mounted, so the updater normally never gets here; this
+   is the second check ([`boot_slot_guard_hosttest.py`](../../../src/test/boot_slot_guard_hosttest.py),
+   `test_cart_dock`).
 2. **The system slots and the boot-slot guard.** `getDock()` is the slot
    the updater will write (the DOCK slot it chose with `tpi:dock`). If
    `SYSTEM_SLOT_LOCK(mem, page)` says it is flash slot 0 ("Can't write
@@ -452,7 +482,7 @@ Z80's loop is running and will read to the end; from there the fast
 `put()` is kept, because `CMD_PUT`'s check on every byte would eat into
 the 33 µs. A 2068 reset in the middle of the write loop still leaves the
 Pico in `put()` on the non-DMA paths — and a half-written slot, which
-needs a power cycle anyway (the comment at 4517–4542).
+needs a power cycle anyway (the comment at 5255–5280).
 
 Beware:
 
@@ -559,7 +589,7 @@ says), `expandKeywords` off.
   then every `SAVE` command with its `CODE` options, 32-column lines,
   three pages with their own headings — and, if external commands are
   loaded, a list of their words. Status 1. The summary is a literal in
-  the code (5008–5063); it must be kept in step with this table by hand.
+  the code (5746–5801); it must be kept in step with this table by hand.
 - **`?`**: the topics: every `*.txt` in `/sd/help` (sorted, without the
   extension, names starting with `.` skipped), packed into 32-column
   lines.
@@ -577,7 +607,7 @@ in a `try`) and gives it back before answering; the card gate has already
 probed for a card, since a topic needs one (`SD_NEEDED`'s special case).
 An error in `os.ilistdir` or `ACTIVATE_SD` reaches `FAIL_CMD`, Report J.
 The help files are written for the 2068's screen: short lines, CR, LF or
-CR LF line ends (the comment at 4930–4932). Error statuses are logged.
+CR LF line ends (the comment at 5668–5670). Error statuses are logged.
 
 ### `GETINFO(pre, cmd)`
 
@@ -601,13 +631,13 @@ CR LF line ends (the comment at 4930–4932). Error statuses are logged.
    | Label | Value |
    |---|---|
    | Firmware | `TSP.FW_VERSION`, and "uPython" with MicroPython's version |
-   | ROM | what the ROM said: `rom_id` from this command's pre-header as major.minor (`24h` → "2.4", #227); `TSP.ROM_VERSION` from `config.ini` only for a ROM that sends `FFh` ([tspico-state.md](tspico-state.md#rom_id)) |
+   | ROM | what the ROM said: `rom_id` from this command's pre-header as major.minor (`25h` → "2.5", #227); `TSP.ROM_VERSION` from `config.ini` only for a ROM that sends `FFh` ([tspico-state.md](tspico-state.md#rom_id)) |
    | Build | `BUILD_FIT(BUILD_VERSION, 22)` |
    | Board | `board.LABEL` padded to six columns (`V2.2` on the v2 board, `V3` on the v3 card; [board.md](board.md#label)), and the log level |
    | Free RAM | `gc.mem_free()` in kB |
    | Flash | size and free space |
    | SD card | size and free space (`sd_space`, from the last listing), or `none` in red |
-   | Boot, Dock | `getBoot()`, `getDock()`: memory (1 SRAM, 2 flash) and slot |
+   | Boot, Dock | `getBoot()`, `getDock()`: memory (1 SRAM, 2 flash) and slot; Dock is `cart` in cartridge dock mode (`TSP.dock_cart`) |
    | Append, Verbose | on/off |
    | Mounted | `public_fname()` or `none` |
    | Block | for a TAP: the pointer's block number, what it is and the name of its file, fitted into 22 columns |
@@ -723,7 +753,7 @@ middle of a UTF-8 sequence) "Couldn't read the log file", Report Q,
 logged. The buffer is dropped before `SEND_MSG2` builds its pages. LED on,
 off in a `finally`.
 
-Why the `try` covers only the read (the comment at 5337–5355; 2026-09-30
+Why the `try` covers only the read (the comment at 6075–6093; 2026-09-30
 audit): it was a bare `except:` around the read **and** `SEND_MSG2`. A
 BREAK at the "Scroll?" prompt raises `CmdAbort`, a `BaseException`, which
 a bare `except:` catches: `GETLOG` ate the BREAK and then sent "Log file
@@ -901,11 +931,35 @@ is empty at power-on), and never rewrite the slot you booted from
 from flash slot 4 was told to rewrite slot 4, and both machines hung with
 the slot half-written).
 
+### `DOCK_CART_MSG`
+
+`("The dock is the cartridge slot.", "Use tpi:dock CODE 2,0 first.")`:
+the two lines `ZX48` and (v2) `BLKRCV` refuse with in cartridge dock
+mode, shown, Report Q. Both need the TS-Pico's own dock: ZX Spectrum mode
+runs the Spectrum ROM from it, and v2's updaters write the flash through
+it.
+
+### `SET_DOCK_CART(on)`
+
+Turns cartridge dock mode on or off: `TSP.dock_cart`,
+`board.dock_cart(on)` ([board.md](board.md)), and `DOCK_CART` in
+`config.ini`, read, set and written back (a `config.ini` that won't read
+is started afresh with only that key). Kept there because the mode has to
+last through a restart: the 2068 ROM looks for an LROS cartridge just
+after a reset, and a cartridge is usually fitted with the power off. It
+doesn't apply the change; `MEMDOCK`, its only caller, calls
+`board.map_slots` next. Why the mode exists: a cartridge in the 2068's
+dock slot answers the same /ROSCS reads as the TS-Pico's dock, so two
+devices drove the data bus ([the
+proposal](../../dock-cartridge-proposal.md)).
+
 ### `MEMDOCK(pre, cmd)`
 
 `tpi:dock` (and `tpi:memdock`): what appears in the 2068's DOCK
 (cartridge) bank — memory in `ROM_SM` bits 2–3, slot in `bank_sm` bits
-4–7. Not saved in `config.ini`: it lasts until power-off. On the v3 card
+4–7, or, in cartridge dock mode, the cartridge in the 2068's own dock
+slot. The slot is not saved in `config.ini`: it lasts until power-off.
+Cartridge dock mode is saved (`SET_DOCK_CART`). On the v3 card
 the change is live as on v2. A flash dock is read-only there, and a RAM
 dock is saved back to its slot file before it's switched away
 ([board.md](board.md#board_v3py)). The v3 card also takes MEM 3, slot s
@@ -914,10 +968,11 @@ in for a missing file or card ([board.md](board.md#sd_slots_dir)).
 
 | `CODE` | Result |
 |---|---|
-| none | "DOCK is MEM=m, PAGE=s", shown, 0 OK |
-| `0,1` | "DOCK was previously:" and `TSP.dck_prev_mem`/`dck_prev_slot`, shown, 0 OK |
-| `0,2` | swap to the previous setting (as `CODE prev_mem,prev_slot` below): "Change DOCK to MEM=m, PAGE=s" naming the setting swapped to, and "Swapped with previous setting" |
-| `0,3`…`0,15` | `BAD_CODE`, Report A |
+| none | "DOCK is MEM=m, PAGE=s", or "DOCK is the cartridge slot", shown, 0 OK |
+| `0,1` | "DOCK was previously:" and `TSP.dck_prev_mem`/`dck_prev_slot`, or "the cartridge slot" if `TSP.dck_prev_cart`, shown, 0 OK |
+| `0,2` | swap to the previous setting (as `CODE prev_mem,prev_slot` below, and into or out of cartridge dock mode as `dck_prev_cart` says; after a restart in the mode the previous setting is the kept slot, so it leaves the mode): "Change DOCK to MEM=m, PAGE=s" naming the setting swapped to, and "Swapped with previous setting" |
+| `0,3` | cartridge dock mode, below. Already on: "DOCK is the cartridge slot", shown, 0 OK, nothing changed |
+| `0,4`…`0,15` | `BAD_CODE`, Report A |
 | `m,s` (m 1–2, or 1–3 on v3) | change, below |
 | `m` > `MEM_MAX()` or `s` > 15 | "Wrong values, …" / "OK values: MEM=1..n, PAGE=0..15", Report A |
 
@@ -939,6 +994,29 @@ flash" (unless a swap already filled it); the log line carries the note. The ord
 about 0.7 s: answering first let a program's next statement `PEEK` an
 empty dock (found by `tools/hwcheck.py`, 2026-10-10). On v2 the switch is
 two FIFO puts and the order changes nothing.
+
+**Cartridge dock mode** (`CODE 0,3`, or a swap into it): the DOCK slot
+stays as it is in `ROM_SM`/`bank_sm`, kept for when the mode ends, the
+current setting becomes the previous one, and `SET_DOCK_CART(True)` runs
+before `board.map_slots`. On v2 `map_slots` then puts `set_ctrl` a word
+with the dock bits 11, enabling neither chip on a dock read; on the v3
+card DOCK serving goes off and stays off, a RAM dock saved back first
+([board.md](board.md)). The answer is "DOCK is the cartridge slot" /
+"Restart to run the cartridge", shown whatever `VERBOSE` says, 0 OK.
+`MEM 3` slots don't mount the SD card for it.
+
+Any slot code (or a swap out) ends the mode: `SET_DOCK_CART(False)`,
+then the switch, then "Change DOCK to MEM=…, PAGE=…" / "Take the
+cartridge out first", shown: the firmware can't tell whether a
+cartridge is fitted. With a `.ROM`, `.BIN` or `.DCK` mounted, leaving
+the mode is refused first: that's `romupdate`/`dckupdate` picking a slot
+it will write through the dock, with the cartridge presumably still in.
+"The dock is the cartridge slot." / "Take it out, close the file, then
+tpi:dock CODE 2,0.", shown, Report Q, nothing changed.
+[`boot_slot_guard_hosttest.py`](../../../src/test/boot_slot_guard_hosttest.py)
+(`test_cart_dock`) and
+[`board_v3_hosttest.py`](../../../src/test/board_v3_hosttest.py) pin the
+mode on both boards. Not tried on hardware yet.
 
 The message is built from the setting written, so after a swap it names
 the setting swapped to; before #161 it was built from the `CODE` and read
@@ -1335,6 +1413,9 @@ saved: at power-on `VERBOSE` comes from `config.ini`.
 
 - `a` 0: the message is shown; 1: not shown (VERBOSE decides); above 1:
   `BAD_CODE`, Report A, and the mode is not entered.
+- In cartridge dock mode (`TSP.dock_cart`) the mode is not entered either:
+  ZX Spectrum mode runs the Spectrum ROM from the TS-Pico's dock.
+  `DOCK_CART_MSG`, shown, Report Q.
 - `b` 0: keep the current loader (`TSP.ZX_TAPE_COMPAT`, from `config.ini`
   at power-on); 1: the normal loader (`LOAD_ZX`); 2 or more: the
   compatible loader (`LOAD_ZX_C`, the whole tape in RAM). A `b` of 16384 or

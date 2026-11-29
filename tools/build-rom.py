@@ -13,12 +13,11 @@ Pipeline (see docs/FDD_COMMANDS_DESIGN.md §8):
   5. write build/TSPICO-fdd.ROM (+ split halves) and print a hunk report,
      asserting that ONLY the intended regions changed
 
-The result is ROM 2.4, the slot-1 image: it is committed as
-src/rom/TSPICO-24.ROM (flash/manifest.json slot 1), and CI fails if that file
-differs from a fresh build. After changing the module or the patches:
+The result is ROM 2.4, the previous release: it is committed as
+src/rom/TSPICO-24.ROM, and CI fails if that file differs from a fresh build.
+After changing the module or the patches:
     python3 tools/build-rom.py --verify
     cp build/TSPICO-fdd.ROM src/rom/TSPICO-24.ROM
-and update slot 1's crc32 in flash/manifest.json.
 
 Requires sjasmplus (brew install sjasmplus).
 
@@ -28,6 +27,18 @@ Usage:
     python3 tools/build-rom.py --keep     # keep intermediate .bin/.sym
     python3 tools/build-rom.py --rebase   # after a new base ROM merges: re-check
                                           # the patch sites and update BASE_ROM_CRC
+    python3 tools/build-rom.py --megabank --verify
+                                          # ROM 2.5, the release ROM (below)
+
+ROM 2.5, the release ROM and the slot-1 image (--megabank): the same build with -DMEGABANK, which adds
+the TS-2068 Megabank's boot reset, SAVE/LOAD "r:name" and the mover after the
+2.4 module (fddcmd.asm), plus MB_PATCHES and the `mb_after` bytes below. It
+carries the version marker 25h ("v2.5") so the firmware can tell it from 2.4,
+and is committed as src/rom/TSPICO-25.ROM (flash/manifest.json slot 1; CI
+checks it too). It runs on a 2068 with or without the board. After a change:
+    python3 tools/build-rom.py --megabank --verify
+    cp build/TSPICO-25.ROM src/rom/TSPICO-25.ROM
+and update slot 1's crc32 in flash/manifest.json. Megabank spec phase 4.
 """
 
 import argparse
@@ -44,6 +55,7 @@ BASE_ROM = ROOT / "src" / "rom" / "TSPICO-SYNC.ROM"   # ROM 2.0 (flash/manifest.
 ASM_SRC  = ROOT / "src" / "rom" / "fdd" / "fddcmd.asm"
 OUT_DIR  = ROOT / "build"
 OUT_ROM  = OUT_DIR / "TSPICO-fdd.ROM"
+OUT_MB   = OUT_DIR / "TSPICO-25.ROM"           # --megabank
 
 # --- ROM geometry (see docs/rom-analysis/MEMORY_MAP.md) ----------------------
 # The 32K image is HOME (file $0000-$3FFF) + EXROM (file $4000-$7FFF). For each
@@ -51,6 +63,7 @@ OUT_ROM  = OUT_DIR / "TSPICO-fdd.ROM"
 # $4000+$3000 = $7000.
 EXROM_FILE_BASE = 0x4000
 FDD_ORG         = 0x3000          # must match FDD_BASE in fddcmd.asm
+RCH_ORG         = 0x2400          # --megabank: the r: channels (rchan.asm), RCH_BASE
 BASE_ROM_CRC    = 0x56bd89a4      # guard: rebuilt only against this exact base
 
 # --- Declarative patch manifest ----------------------------------------------
@@ -78,6 +91,7 @@ PATCHES = [
         name="response function $88: the dead $2213 check -> LOWER_VEC ($3006)",
         bank="exrom", addr=0x2213,
         before="fe 86 c0 cd b9 02", after="fe 87 ca 06 30 c9",
+        mb_after="c3 61 3a 00 00 00",                 # JP FN_EXT: 88h as before, 89h the mover
         note="$2213's CP 86h follows $21FD's JR NZ, so it can never match (the "
              "duplicate-0x86 bug in PROTOCOL_FROM_ROM.md). Now CP 87h / JP Z / RET: "
              "function $88 = $86's Y/N loop on the lower screen. Every other "
@@ -147,6 +161,11 @@ PATCHES = [
               "f3 21 09 30 cd fc 03 fb c9 "            # $14A0 an F record's output
               "f3 21 0c 30 cd fc 03 fb c9 "            # $14A9 its input
               "e1 22 ce 65 e1 22 3d 5c f9 fb c9",      # $14B2 GUARDED's error trap
+        mb_after="f3 21 0f 30 cd fc 03 fb d8 c3 65 14 "
+                 "f3 21 12 30 cd fc 03 fb d8 c3 be 13 "
+                 "21 09 30 c3 65 12 ff ff ff "         # $14A0: LD HL,3009 / JP FASTH
+                 "21 0c 30 c3 65 12 ff ff ff "         # $14A9: LD HL,300C / JP FASTH
+                 "e1 22 ce 65 e1 22 3d 5c f9 fb c9",
         note="$1488-$14C6 is an unreferenced remnant of a SYSCON open path (no "
              "CALL/JP/LD/JR reaches it). Each entry is DI / LD HL,vector / CALL "
              "$03FC (the returning thunk) / EI: the 2068's bank switch writes port "
@@ -177,6 +196,7 @@ PATCHES = [
         bank="home", addr=0x041C,
         before="00 00 10 d3 fe",
         after="cd fc 03 fb c9",                       # CALL 03FC / EI / RET
+        mb_after="c3 65 12 fb c9",                    # JP FASTH (the Megabank build)
         note="$041C-$041D follow the thunk's unconditional JP 65D0; $041E-$0421 are "
              "remnants of the relocated BEEPER (DIFF_HOME_vs_STOCK.md). Nothing "
              "references them.",
@@ -238,14 +258,14 @@ PATCHES = [
     dict(
         name="boot banner: \"TS-Pico ROM v2.0\" -> \"v2.4\"",
         bank="exrom", addr=0x1C7E,
-        before="76 32 2e 30", after="76 32 2e 34",
+        before="76 32 2e 30", after="76 32 2e 34", mb_after="76 32 2e 35",
         note="The copyright line at $1C6C (tspico-sync.asm) shown at start-up. "
              "Same length, so nothing else moves.",
     ),
     dict(
         name="version marker: HOME $0065 20h -> 24h (ROM 2.4)",
         bank="home", addr=0x0065,
-        before="20", after="24",
+        before="20", after="24", mb_after="25",
         note="PEEK 101 tells a program which ROM it has: 15h v1.1, 17h v1.7, "
              "20h 2.0 (tspico-sync.asm), 21h 2.1 (the disk commands), 22h 2.2 "
              "(2.1 plus the tpi:tape and pre-load fixes), 23h 2.3 (keys as typed, "
@@ -256,14 +276,14 @@ PATCHES = [
     dict(
         name="version marker: BIOS G_VERS LD BC,0020h -> LD BC,0024h",
         bank="exrom", addr=0x1852,
-        before="01 20 00 c9", after="01 24 00 c9",
+        before="01 20 00 c9", after="01 24 00 c9", mb_after="01 25 00 c9",
         note="The Pico Interface BIOS G_VERS ($1844 -> $1852) returns the same "
              "version as HOME $0065.",
     ),
     dict(
         name="command pre-header byte 2: LD A,(BANK_SV) -> LD A,24h (ROM_ID)",
         bank="exrom", addr=0x1BB5,
-        before="3a cf 5d", after="3e 24 00",
+        before="3a cf 5d", after="3e 24 00", mb_after="3e 25 00",
         note="BUILD_PREHEADER_B sent BANK_SV, which is always FFh, and the Pico "
              "ignored it. From ROM 2.3 on it sends the version marker instead, so the "
              "firmware knows which ROM sent each command (tpi:info shows it; "
@@ -309,6 +329,241 @@ PATCHES = [
 # Module symbols the patches above jump to by a fixed address: the build fails
 # if the module moves one, rather than patch a jump into the wrong code.
 FIXED_SYMS = {"PS_READ": 0x377F}
+
+
+# --- ROM 2.5, the Megabank build (--megabank) ---------------------------------
+# Applied after PATCHES (with their `mb_after` bytes where they have them). Each
+# jumps to Megabank code appended to the module (fddcmd.asm, IFDEF MEGABANK);
+# MB_FIXED_SYMS pins those addresses. Megabank spec "Minimal ROM: detection,
+# reset, mover, `r:` (phase 4)".
+MB_PATCHES = [
+    dict(
+        name="boot: the bank search at $0A3E -> JP MB_BOOT ($3998)",
+        bank="exrom", addr=0x0A3E,
+        before="2a bc 5c", after="c3 98 39",
+        note="Timex's search (X0A3E-X0DAF) probed for banks through the "
+             "memory-mapped, IOA5-gated registers. Its two entries both land "
+             "at $0A3E: the fall-through from $09F4 and CALL $0A3E at $1CA8 (D "
+             "held at power-on). Nothing else enters $0A3F-$0DAF: the JP $0D31 "
+             "at $0057 is in the 11 bytes $1CAE copies to RAM, where it runs "
+             "after OUT (F4h),0 and so reaches HOME's $0D31, and the "
+             "renumbering at $0CFB is called only from inside the range. "
+             "MB_BOOT writes OWN0-OWN7 and WPROT = 0; MB_DETECT sets the bank "
+             "count from the board (BASE and SIZE) and ends with $2082 "
+             "(SYSCON's 80h end marker) as the old code did. $0A41-$0DAF "
+             "become free.",
+    ),
+    dict(
+        name="SA-BYTES: $0068 JP $1879 -> JP R_SA ($39F5)",
+        bank="exrom", addr=0x0068,
+        before="c3 79 18", after="c3 f5 39",
+        note="R_SA sends the block to the RAM disk when TPMODE bit 5 is set "
+             "(an \"r:\" statement, F_HOOK); otherwise JP $1879 as before.",
+    ),
+    dict(
+        name="LD-BYTES: $00FC JP $196D -> JP R_LD ($3A06)",
+        bank="exrom", addr=0x00FC,
+        before="c3 6d 19", after="c3 06 3a",
+        note="The same for LOAD, VERIFY and MERGE; otherwise JP $196D.",
+    ),
+
+    # --- The Timex bank API (Megabank spec phase 8). The bank code runs in
+    # RAM: the boot copies EXROM $1000-$162F to $6200 (RAM = EXROM + $5200),
+    # so these are given as EXROM addresses with the RAM address in the name.
+    # bankapi.asm replaces RAM $6316-$6571 (bank_api_splice below).
+    dict(
+        name="the bank count (RAM $6315): 0 in the image, not FFh",
+        bank="exrom", addr=0x1115, before="ff", after="00",
+        note="The boot zeroes it ($221F, $09F4, $1C86) and MB_DETECT sets it, "
+             "but the bank code now trusts it (no board below a count of 0), "
+             "so the copy starts at 0 too.",
+    ),
+    dict(
+        name="interrupt handler (RAM $62B7): the frame is 19 bytes, not the bank count + 2",
+        bank="exrom", addr=0x10B7,
+        before="3a 15 63 5f 16 00 13 13", after="11 13 00 00 00 00 00 00",
+        note="LD A,($6315) / LD E,A / LD D,0 / INC DE / INC DE -> LD DE,19 and "
+             "NOPs. SAVE_STATUS/RESTORE_STATUS now save FFh, F4h, the board's 16 "
+             "registers and its select whatever the bank count. The X1D00 entry "
+             "for $62B8 is dropped with it.",
+    ),
+    dict(
+        name="CALL_BANK (RAM $65F8): the frame is 19 bytes",
+        bank="exrom", addr=0x13F8,
+        before="3a 15 63 4f 06 00 03 03", after="01 13 00 00 00 00 00 00",
+        note="LD BC,19. Its return path is size-agnostic (it finds the frame "
+             "from its own parameters). The X1D00 entry for $65F9 is dropped.",
+    ),
+    dict(
+        name="XFER_BYTES (RAM $672F): the frame is 19 bytes",
+        bank="exrom", addr=0x152F,
+        before="3a 15 63 4f 06 00", after="01 11 00 00 00 00",
+        note="LD BC,17: the two DEC HL after it make 19. The X1D00 entry for "
+             "$6730 is dropped.",
+    ),
+    dict(
+        name="XFER_BYTES (RAM $6722): no PUSH AF, so A returns the result",
+        bank="exrom", addr=0x1522, before="f5", after="00",
+        note="Brzozowski: the genuine code saved AF and restored it at $67FF, "
+             "losing the 0/1 result. With the POP at $67FF and the offset at "
+             "$672B.",
+    ),
+    dict(
+        name="XFER_BYTES (RAM $672B): the parameters are 8 bytes above SP, not 10",
+        bank="exrom", addr=0x152B, before="0a", after="08",
+        note="Brzozowski: one push fewer ($6722).",
+    ),
+    dict(
+        name="XFER_BYTES (RAM $67FF): no POP AF",
+        bank="exrom", addr=0x15FF, before="f1", after="00",
+        note="Brzozowski: the other half of $6722.",
+    ),
+    dict(
+        name="XFER_BYTES (RAM $676A): the same-bank mask to E, not B",
+        bank="exrom", addr=0x156A, before="47", after="5f",
+        note="Technical Manual 6.5.8 / Brzozowski: $6778 takes the chunks from "
+             "E, as the other path ($6773) leaves them.",
+    ),
+    dict(
+        name="XFER_BYTES (RAM $67C2): the no-room exit keeps A = 1",
+        bank="exrom", addr=0x15C2, before="2b", after="2c",
+        note="Brzozowski: JR to $67EF, past the XOR A at $67EE.",
+    ),
+    dict(
+        name="XFER_BYTES's copier (RAM $66DF): the destination advances by DE",
+        bank="exrom", addr=0x14DF, before="75 04 dd 74", after="73 04 dd 72",
+        note="Brzozowski: LD (IX+4),L / LD (IX+5),H stored the source; the "
+             "destination is DE.",
+    ),
+    dict(
+        name="XFER_BYTES's end address (RAM $66F3): length - 1, direction FFh",
+        bank="exrom", addr=0x14F3, before="07 0f 38", after="0b 3c 28",
+        note="Brzozowski: RLCA / RRCA / JR C -> DEC BC / INC A / JR Z: the last "
+             "byte is start + length - 1 (the chunk check was one byte off).",
+    ),
+    dict(
+        name="CALL_HOME (EXROM $03DE): LD HL,FF00h -> JP MB_CALL_HOME ($3E43)",
+        bank="exrom", addr=0x03DE, before="21 00 ff", after="c3 43 3e",
+        note="MB_CALL_HOME pushes the bank word FFFC (HOME in chunks 0-1) and "
+             "the two zero words. FF00 gave HOME every chunk, so BANK_ENABLE "
+             "took them from any board bank mapped there. Not patchable in "
+             "place: the thunk's LD H,0 makes its zeros from FF00's L, so "
+             "FFFC would push a parameter count of FCh and CALL_BANK would "
+             "copy 252 bytes more each call. HOME's own crossings already use "
+             "FEFC.",
+    ),
+    dict(
+        name="EXROM $08DF: the same crossing, FF00 -> FFFC",
+        bank="exrom", addr=0x08DF, before="00", after="fc",
+        note="LD L,0 -> LD L,FCh (with LD H,FFh after it).",
+    ),
+    dict(
+        name="EXROM $001E: the same crossing, FF00 -> FFFC",
+        bank="exrom", addr=0x001E, before="00", after="fc",
+        note="LD H,FFh / LD L,0 -> LD L,FCh.",
+    ),
+
+    # --- The fast channel entry (Megabank spec, open question 21). Every
+    # character through an F or R record, and the editor's key click, used to
+    # cross through Timex's bank call (03FCh -> CALL_BANK at 65D0h:
+    # SAVE_STATUS, BANK_ENABLE, RESTORE_STATUS, each reading or writing the
+    # board's 16 registers) and GUARDED's error trap. FASTH switches with an
+    # OUT to FFh and one to F4h each way. The F4h OUTs run from ROM, and the
+    # TS-Pico follows a write to F4h some time after it (a v3 card: a polled
+    # loop on core 1, about a microsecond; nothing bounds it). So each is a
+    # loop, OUT (F4h),A / JR, at the same address in both ROMs ($128B in,
+    # $128F out) with the same bytes but the JR's displacement: whichever ROM
+    # a read comes from, the Z80 repeats the OUT until the displacement is
+    # read from the other one. The rule: no bank switch from ROM unless the
+    # code after the OUT is the same in both ROMs until one read tells them
+    # apart.
+    dict(
+        name="SELECT's banked branch: $1241 JR NC,$1265 -> JR NC,$123D (Report O)",
+        bank="home", addr=0x1241, before="30 22", after="30 fa",
+        note="A STRMS entry whose bytes OR to 80h or more sent CHAN-OPEN to "
+             "Timex's SYSCON lookup at $1265, the banked channels: never "
+             "reachable (the banked OPEN path at $1488 was dead and is the "
+             "module's), and its CALL_BANK would jump through whatever SYSCON "
+             "held. Now O Invalid stream, the RST 8 at $123D, so $1265-$1292 "
+             "is free for FASTH. Nothing else enters it.",
+    ),
+    dict(
+        name="FASTH, the fast entry, in the freed $1265-$1292",
+        bank="home", addr=0x1265,
+        before="2a bc 5c d6 80 57 19 22 51 5c 7e 32 bf 5c fd cb 30 a6 23 23 23 23 "
+               "23 23 3a bf 5c 47 0e 88 56 23 5e 62 6b e5 c5 01 00 00 c5 c5 cd d0 65 c9",
+        after="f3 4f 45 db f4 e6 03 20 16 "              # DI / LD C,A / LD B,L / IN A,(F4) / AND 3 / JR NZ,.slow
+              "db ff f5 f6 80 d3 ff "                    # IN A,(FF) / PUSH AF / OR 80 / OUT (FF),A
+              "db f4 f6 03 c3 8b 12 "                    # IN A,(F4) / OR 3 / JP SW_IN
+              "d1 f1 d3 ff d5 f1 fb c9 "                 # $127C FH_BACK: POP DE / POP AF / OUT (FF),A / PUSH DE / POP AF / EI / RET
+              "79 cd fc 03 fb c9 "                       # $1284 .slow: LD A,C / CALL 03FC / EI / RET
+              "ff "
+              "d3 f4 18 fc "                             # $128B SW_IN: OUT (F4),A / JR SW_IN (the EXROM's JR goes on)
+              "d3 f4 18 e9",                             # $128F SW_OUT: OUT (F4),A / JR FH_BACK (the EXROM's JR loops)
+        note="HL = the vector (3009h out, 300Ch in, 3015h BEEPER), A = the "
+             "character; B = the vector's low byte for FX_ENTRY, since HL is "
+             "used on the way in. With F4h bits 0-1 clear (HOME in chunks "
+             "0-1: anything else there, such as a program's board page, takes "
+             "the old path, Timex's bank call through 03FCh and GUARDED): FFh "
+             "bit 7 set (the EXROM, not the DOCK) and FFh as it was pushed, "
+             "then F4h bits 0-1 set by SW_IN at $128B, which repeats its OUT "
+             "until the JR's displacement at $128E is read from the EXROM "
+             "(04h: on to $1293) and not from HOME (FCh: round again). "
+             "FX_ENTRY (rchan.asm) comes back through SW_OUT at $128F with AF "
+             "on the stack: the EXROM's displacement at $1292 is FCh (round "
+             "again), HOME's E9h, to FH_BACK at $127C: FFh back (all of it, "
+             "where RESTORE_STATUS puts back bit 7 only), AF, EI.",
+    ),
+    dict(
+        name="the EXROM's half of the switch loops, and the landing: $128B-$1296",
+        bank="exrom", addr=0x128B,
+        before="00 00 00 00 00 00 00 00 00 00 00 00",
+        after="d3 f4 18 04 "                             # $128B SW_IN: OUT (F4),A / JR $1293
+              "d3 f4 18 fc "                             # $128F SW_OUT (FX_BACK): OUT (F4),A / JR SW_OUT
+              "21 8c 2c e9",                             # $1293: LD HL,2C8C / JP (HL)
+        note="bankapi.asm's zero padding between GET_NUMBER and BANK_ENABLE "
+             "(RAM $648B-$6498; the manifest is applied after the splice). "
+             "The boot copies these bytes to RAM $648B-$6496 with the bank "
+             "code, where nothing reads or runs them. $128B-$1292 hold the "
+             "same bytes as HOME's but the two displacements. The landing "
+             "checks chunk 1, where FX_ENTRY is: it jumps to $2C8C with HL = "
+             "$2C8C. While chunk 1 is still HOME the byte there is HOME's E9h, "
+             "JP (HL), which jumps to itself; once it is the EXROM, the JP "
+             "FX_ENTRY below.",
+    ),
+    dict(
+        name="the fast entry's landing in chunk 1: EXROM $2C8C JP FX_ENTRY ($2400)",
+        bank="exrom", addr=0x2C8C, before="ff ff ff", after="c3 00 24",
+        note="Free EXROM after rchan.asm (fddcmd.asm asserts RCH_END <= "
+             "$2C8C), at the address of a JP (HL) in HOME (MB_ANCHORS).",
+    ),
+]
+
+MB_FIXED_SYMS = {"MB_BOOT": 0x3998, "R_SA": 0x39F5, "R_LD": 0x3A06, "FN_EXT": 0x3A61,
+                 "MB_CALL_HOME": 0x3E43, "FX_ENTRY": 0x2400}
+
+# Base-ROM code the Megabank code relies on (checked with ANCHORS when
+# building --megabank).
+MB_ANCHORS = [
+    dict(name="HOME's JP (HL) at $2C8C: the fast entry waits on it until chunk 1 is the EXROM",
+         bank="home", addr=0x2C8C, bytes="e9"),
+    dict(name="SYSCON_END: DEC HL / LD (HL),80h / CALL_HOME $0A35 (MB_BOOT ends here)",
+         bank="exrom", addr=0x2082, bytes="2b 36 80 dd e5 d9 21 35 0a c3 dd 03"),
+    dict(name="the old search's end: CALL $2082 / CALL $0CFB / RET",
+         bank="exrom", addr=0x0AD4, bytes="cd 82 20 cd fb 0c c9"),
+    dict(name="SA_RET: the tape routines' exit (border, BREAK, EI, POP AF)",
+         bank="exrom", addr=0x00E5, bytes="f5 3a 48 5c e6 38"),
+    dict(name="PICO_SA: SA-BYTES's TPMODE bit-1 gate",
+         bank="exrom", addr=0x1879, bytes="f5 3a db 5d e6 02"),
+    dict(name="PICO_LD: LD-BYTES's TPMODE bit-1 gate",
+         bank="exrom", addr=0x196D, bytes="f5 3a db 5d e6 02"),
+    dict(name="the 64-column copy: 6000h-683Fh to F7C0h, then X1D00's list + 97C0h",
+         bank="exrom", addr=0x0DDD, bytes="11 c0 f7 21 00 60 01 40 08 ed b0 21 00 1d 01 c0 97"),
+    dict(name="the boot's bank-stack pointer (65CEh) starts at 65CEh",
+         bank="home", addr=0x0DFF, bytes="21 ce 65 22 ce 65"),
+    dict(name="SESSION_SETUP's non-command exit clears TPMODE bits 7-4 (bit 5 too)",
+         bank="exrom", addr=0x1A3B, bytes="3a db 5d e6 0f 32 db 5d"),
+]
 
 
 # --- Anchors: base-ROM code the module calls or jumps into --------------------
@@ -379,10 +634,96 @@ ANCHORS = [
 ]
 
 
-def check_anchors(base):
+# --- The Timex bank API (--megabank) -----------------------------------------
+# bankapi.asm is RAM $6316-$6571 (GET_WORD to RESTORE_STATUS), stored at EXROM
+# $1116-$1371. In 64-column mode the boot copies RAM $6000-$683F to $F7C0 and
+# adds $97C0 to every word the table at EXROM $1D00 lists (a RAM address each,
+# 0000 at the end; zeros follow it to $1EDB). The module is assembled twice,
+# RB = 0 and RB = $97C0: every word that differs by $97C0 is one the table
+# must list.
+BANKAPI_SRC    = ROOT / "src" / "rom" / "fdd" / "bankapi.asm"
+BANK_RAM_DELTA = 0x5200                     # RAM = EXROM + this
+BANKAPI_RAM    = (0x6316, 0x6572)
+RELOC_DELTA    = 0x97C0
+RELOC_TABLE    = 0x1D00                     # EXROM
+RELOC_LIMIT    = 0x1EDC                     # first byte the table can't use
+# Entries outside bankapi.asm: the frame-size operands the patches turn into
+# constants, and the genuine table's one wrong entry (674Fh is the CALL's
+# opcode; the SAVE_STATUS call's operand at 6744h was missing).
+RELOC_DROP     = {0x62B8, 0x65F9, 0x6730}
+RELOC_FIX      = {0x674F: 0x6744}
+
+
+def assemble_bankapi(workdir, rb):
+    d = workdir / ("bankapi_%x" % rb)
+    d.mkdir()
+    r = subprocess.run(["sjasmplus", "--nologo", f"-DRB={rb:#x}",
+                        f"--sym={d / 'bankapi.sym'}", str(BANKAPI_SRC)],
+                       cwd=d, capture_output=True, text=True)
+    if r.returncode != 0:
+        die("sjasmplus failed on bankapi.asm (RB=%#x):\n" % rb + r.stdout + r.stderr)
+    return (d / "bankapi.bin").read_bytes()
+
+
+def bank_api_relocs(b0, b1):
+    """RAM addresses of the words that differ by RELOC_DELTA between the two
+    assemblies; dies on any other difference."""
+    relocs, i = [], 0
+    while i < len(b0):
+        if b0[i] == b1[i]:
+            i += 1
+            continue
+        w0 = b0[i] | b0[i + 1] << 8 if i + 1 < len(b0) else None
+        w1 = b1[i] | b1[i + 1] << 8 if i + 1 < len(b1) else None
+        if w0 is None or (w1 - w0) & 0xFFFF != RELOC_DELTA:
+            die("bankapi.asm: RAM $%04X differs between RB=0 and RB=$97C0 but "
+                "is not an address in the copied block" % (BANKAPI_RAM[0] + i))
+        relocs.append(BANKAPI_RAM[0] + i)
+        i += 2
+    return relocs
+
+
+def bank_api_splice(base, out, workdir, touched):
+    b0 = assemble_bankapi(workdir, 0)
+    b1 = assemble_bankapi(workdir, RELOC_DELTA)
+    size = BANKAPI_RAM[1] - BANKAPI_RAM[0]
+    if len(b0) != size or len(b1) != size:
+        die("bankapi.bin is %d bytes, expected %d" % (len(b0), size))
+    off = file_offset("exrom", BANKAPI_RAM[0] - BANK_RAM_DELTA)
+    out[off:off + size] = b0
+    touched.append((off, off + size - 1))
+    new = bank_api_relocs(b0, b1)
+
+    t = file_offset("exrom", RELOC_TABLE)
+    old = []
+    while True:
+        w = base[t] | base[t + 1] << 8
+        t += 2
+        if w == 0:
+            break
+        old.append(w)
+    kept = [RELOC_FIX.get(w, w) for w in old
+            if not BANKAPI_RAM[0] <= w < BANKAPI_RAM[1] and w not in RELOC_DROP]
+    table = sorted(set(kept + new))
+    data = b"".join(bytes((w & 255, w >> 8)) for w in table) + b"\0\0"
+    t = file_offset("exrom", RELOC_TABLE)
+    if t + len(data) > file_offset("exrom", RELOC_LIMIT):
+        die("the relocation table (%d entries) overruns EXROM $%04X"
+            % (len(table), RELOC_LIMIT))
+    end_old = t + 2 * len(old) + 2
+    if any(base[end_old:t + len(data)]):
+        die("EXROM after the relocation table is not zero")
+    out[t:t + len(data)] = data
+    touched.append((t, t + len(data) - 1))
+    print(f"bank API: {size} bytes at RAM ${BANKAPI_RAM[0]:04X} (EXROM "
+          f"${BANKAPI_RAM[0] - BANK_RAM_DELTA:04X}); relocation table "
+          f"{len(old)} -> {len(table)} entries ({len(new)} from bankapi.asm)")
+
+
+def check_anchors(base, anchors=None):
     """Messages for every anchor whose bytes differ in base (empty = all good)."""
     bad = []
-    for a in ANCHORS:
+    for a in (ANCHORS if anchors is None else anchors):
         want = bytes.fromhex(a["bytes"])
         off = file_offset(a["bank"], a["addr"])
         got = bytes(base[off:off + len(want)])
@@ -401,13 +742,14 @@ def need_sjasmplus():
         die("sjasmplus not found. Install with: brew install sjasmplus")
 
 
-def assemble(workdir):
+def assemble(workdir, megabank=False):
     """Assemble the module; return (bytes, symbols dict)."""
     binf = workdir / "fddcmd.bin"
     symf = workdir / "fddcmd.sym"
     # SAVEBIN in the source writes relative to CWD, so run in workdir.
     r = subprocess.run(
-        ["sjasmplus", "--nologo", f"--sym={symf}", str(ASM_SRC)],
+        ["sjasmplus", "--nologo", f"--sym={symf}"]
+        + (["-DMEGABANK"] if megabank else []) + [str(ASM_SRC)],
         cwd=workdir, capture_output=True, text=True,
     )
     if r.returncode != 0:
@@ -509,6 +851,8 @@ def main():
                          "module region and the enabled patch sites")
     ap.add_argument("--keep", action="store_true",
                     help="keep intermediate fddcmd.bin/.sym next to the output")
+    ap.add_argument("--megabank", action="store_true",
+                    help="build ROM 2.5 (the release ROM, with the Megabank), build/TSPICO-25.ROM")
     ap.add_argument("--rebase", action="store_true",
                     help="after a new base ROM merges: re-check the patch sites "
                          "and rewrite BASE_ROM_CRC (no build)")
@@ -527,12 +871,14 @@ def main():
         die(f"base ROM crc32 {crc:#010x} != expected {BASE_ROM_CRC:#010x}. "
             f"Refusing to patch an unexpected image.")
 
+    mb = args.megabank
+    out_rom = OUT_MB if mb else OUT_ROM
     workdir = pathlib.Path(tempfile.mkdtemp(prefix="buildrom."))
-    module, syms = assemble(workdir)
+    module, syms = assemble(workdir, mb)
     entry = syms.get("FDD_DISPATCH")
     if entry != FDD_ORG:
         die(f"FDD_DISPATCH is {entry:#06x}, expected FDD_ORG {FDD_ORG:#06x}")
-    for name, addr in FIXED_SYMS.items():
+    for name, addr in (dict(FIXED_SYMS, **MB_FIXED_SYMS) if mb else FIXED_SYMS).items():
         if syms.get(name) != addr:
             die(f"{name} is at {syms.get(name, 0):#06x}; the patches jump to "
                 f"{addr:#06x}. Update FIXED_SYMS and the patch bytes together.")
@@ -540,7 +886,7 @@ def main():
     out = bytearray(base)
     touched = []   # (start, end) file-offset ranges we intend to change
 
-    bad = check_anchors(base)
+    bad = check_anchors(base, ANCHORS + (MB_ANCHORS if mb else []))
     if bad:
         die("the base ROM no longer has code the module relies on:\n  " + "\n  ".join(bad))
     print("anchors: %d base-ROM entry points the module uses are where it expects"
@@ -559,15 +905,30 @@ def main():
     print(f"module: {len(module)} bytes at EXROM ${FDD_ORG:04X} "
           f"(file ${mstart:04X}); entry FDD_DISPATCH=${entry:04X}")
 
+    if mb:
+        # the r: channels, assembled with the module (fddcmd.asm INCLUDEs
+        # rchan.asm at RCH_BASE): free EXROM in the same chunk
+        rch = (workdir / "rchan.bin").read_bytes()
+        if syms.get("RCH_BASE") != RCH_ORG:
+            die(f"RCH_BASE is {syms.get('RCH_BASE', 0):#06x}, expected {RCH_ORG:#06x}")
+        rstart = file_offset("exrom", RCH_ORG)
+        rend = rstart + len(rch)
+        if rend > file_offset("exrom", FDD_ORG) or any(b != 0xFF for b in base[rstart:rend]):
+            die(f"EXROM ${RCH_ORG:04X}..${RCH_ORG+len(rch):04X} is not free for rchan.asm")
+        out[rstart:rend] = rch
+        touched.append((rstart, rend - 1))
+        print(f"r: channels: {len(rch)} bytes at EXROM ${RCH_ORG:04X}")
+        bank_api_splice(base, out, workdir, touched)
+
     # --- 4. apply the manifest ---
-    for p in PATCHES:
+    for p in PATCHES + (MB_PATCHES if mb else []):
         if not p.get("enabled", True):
             print(f"skip  : {p['name']} (staged, not enabled)")
             continue
         if p["after"] is None:
             die(f"patch {p['name']!r} enabled but has no 'after' bytes")
         before = bytes.fromhex(p["before"])
-        after = bytes.fromhex(p["after"])
+        after = bytes.fromhex(p.get("mb_after", p["after"]) if mb else p["after"])
         if len(before) != len(after):
             die(f"patch {p['name']!r}: before/after length mismatch")
         off = file_offset(p["bank"], p["addr"])
@@ -582,10 +943,11 @@ def main():
 
     # --- 5. write outputs ---
     OUT_DIR.mkdir(exist_ok=True)
-    OUT_ROM.write_bytes(out)
-    (OUT_DIR / "TSPICO-fdd-home.bin").write_bytes(out[0:0x4000])
-    (OUT_DIR / "TSPICO-fdd-exrom.bin").write_bytes(out[0x4000:0x8000])
-    print(f"\nwrote {OUT_ROM.relative_to(ROOT)}  "
+    out_rom.write_bytes(out)
+    stem = "TSPICO-25" if mb else "TSPICO-fdd"
+    (OUT_DIR / f"{stem}-home.bin").write_bytes(out[0:0x4000])
+    (OUT_DIR / f"{stem}-exrom.bin").write_bytes(out[0x4000:0x8000])
+    print(f"\nwrote {out_rom.relative_to(ROOT)}  "
           f"crc32={zlib.crc32(out) & 0xFFFFFFFF:#010x}  size={len(out)}")
 
     # hunk report vs base

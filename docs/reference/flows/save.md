@@ -92,7 +92,8 @@ statement's session id and the modifier token (CODE, SCREEN$, DATA, LINE)
 `NATIVE_OPEN` checks the name and arms `TSP.native` for this session; if
 the file exists it asks **"Replace NAME? (Y/N)"** with function 88h on the
 lower screen (so the question does not land in a picture `SCREEN$` is
-about to save). A new file gets `Saving to path` when VERBOSE is on, but
+about to save). After the answer the Pico clears that line and the ROM's
+"Start tape…" takes its place, so the picture does not scroll (#447). A new file gets `Saving to path` when VERBOSE is on, but
 not for SCREEN$, which gets the bare status for the same reason (#314).
 F_HOOK then shortens the name to the path's first 10
 characters (a stand-in) and the stock SAVE runs: steps 1–18, except that at
@@ -100,6 +101,24 @@ step 9 an answer of N is refused with D, the name check is skipped, and at
 step 16 the file is `path` itself, written with a +3DOS header and only the
 data ([../firmware/native.md](../firmware/native.md)); the listing is
 refreshed and the mount left alone ([../firmware/tspico-disk.md](../firmware/tspico-disk.md#native_openpre-cmd)).
+
+### `SAVE "r:name"` (ROM 2.5 only)
+
+F_HOOK sends `tpi:ropen name` (PMR1 = 0) and sets TPMODE bit 5
+(through `SET_MODE_R`, which first sends `tpi:rmask`, the open `r:`
+streams); the stock
+SAVE runs, but each block goes to `R_SA` (EXROM 0068h): one `tpi:rblk` with
+the source and length, PMR2 = the flag, and the firmware copies the bytes
+onto the Megabank RAM disk with function 89h, the mover. There is no
+pre-load, mid-phase status or session; bit 5 is cleared after the data
+block ([PROTOCOL.md §6.3](../../PROTOCOL.md), [../rom/exrom-fdd.md](../rom/exrom-fdd.md#r_sa-39f5h-r_ld-3a06h)).
+On the Pico, `RD_ROPEN` notes the name and `RD_RBLK` runs the block
+([../firmware/tspico-disk.md](../firmware/tspico-disk.md#rd_rblkpre-cmd)): op 7 and
+the superblock; for the header, op 1 to the staging area and op 4 back, kept
+in `RD_OPEN`; for the data, a run of clusters (compacting if need be), op 1,
+the directory entry and the superblock by op 5 (`Disk.save_data`,
+[../firmware/ramdisk.md](../firmware/ramdisk.md#disksave_dataself-name-hdr-addr-length-flag)),
+then op 0 and the bare status. No card is touched.
 
 ### `tpi:tape`
 
