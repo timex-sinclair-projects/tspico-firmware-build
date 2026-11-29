@@ -1,0 +1,15 @@
+TS-Pico General Topics
+--------------------------------
+- Arrays
+- BASIC
+- Numbers
+- Memory
+- Printing (new)
+- Storage (only has BASIC stuff)
+- Streams
+- Files (new)
+- Native files
+- sdcard
+- dock and boot
+
+See also: 

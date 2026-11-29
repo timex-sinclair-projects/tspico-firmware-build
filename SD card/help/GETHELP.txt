@@ -1,0 +1,112 @@
+LOAD: mount a file
+================================
+LOAD "tpi:fname"  Mount by name
+LOAD "tpi:nn"     Mount by index
+Only .tap .dck .rom .bin types.
+An fname can use ? and * to
+ match a single file.
+Use LOAD as with tape for .tap,
+use LOAD "" for others to start
+the DCK or ROM loader.
+SAVE "tpi:close"  Unmount (If no
+ file mounted, LOAD "" will load
+ the nofile menu)
+
+BASIC "DISK" commands activated:
+--------------------------------
+CAT         Current dir. catalog
+CAT "fspec"  List files
+An fspec can use ? and * to
+ match multiple files:"foo.tap",
+ "*.tap", "fo?.tap"
+CAT ""      Pick a file to mount
+CAT ">"     Current tape catalog
+MOVE TO "fname"   Change dir.
+MOVE TO "-"       Previous dir.
+MOVE TO ""        Pick a dir.
+MOVE "fname" TO "new"    Rename
+MOVE "fspec" TO "dir"    Move
+COPY "fspec" TO "dest"   Copy
+FORMAT "name"     New .tap file
+FORMAT "dir/"     New directory
+FORMAT ":label"   Label SD card
+ERASE fspec       Erase file(s)
+Direct file operation:
+LOAD/SAVE/MERGE/VERIFY "f:fname"
+LIST "fname"      Display a file
+
+Streams with Files:
+-------------------
+OPEN #s,"f:name"[,"mode"[,recl]]
+ Mode: r,w,a,u,rb,wb,ab,ub
+RESTORE #s  Move #s(f:) to start
+Redirect output to stream #s:
+ COPY #s        CAT #s[;"fspec"]
+ PRINT #s;...   LIST #s[;line]
+Get input from stream #s:
+ INKEY$ #s   INPUT #s;...
+
+Mounted .tap file:
+------------------
+SAVE "tpi:append [on/off]"
+SAVE "tpi:ffw"[CODE 0/1/2/3,n]
+SAVE "tpi:rew"[CODE 0/1/2/3,n]
+SAVE "tpi:path"[CODE 1,0]
+SAVE "tpi:tapdir"[CODE 0/1,n]
+
+SAVE "tpi:" disk commands:
+--------------------------
+SAVE "tpi:cd fname"
+SAVE "tpi:cd -"    Previous dir.
+SAVE "tpi:cd"      Pick a dir.
+SAVE "tpi:copy src dst"
+SAVE "tpi:dir [fspec]"  Like CAT
+SAVE "tpi:idir"      Like CAT ""
+SAVE "tpi:erase fspec"
+SAVE "tpi:format name"
+SAVE "tpi:format dir/"   
+SAVE "tpi:label [name or -]"
+SAVE "tpi:list fname"
+SAVE "tpi:md dir"[CODE 1,0/1]
+SAVE "tpi:ren old new"
+SAVE "tpi:rm fname"[CODE 255,0]
+
+Printing:
+---------
+SAVE "tpi:autolf/noautolf"
+SAVE "tpi:autopg/noautopg"
+SAVE "tpi:opprint/clprint"
+SAVE "tpi:bmp"[CODE wid,height]
+SAVE "tpi:prnsz"[CODE col,lin]
+SAVE "tpi:ts2040/picopt"
+
+System commands:
+---------------------
+SAVE "tpi:automount [name.tap]"
+SAVE "tpi:automount off"
+SAVE "tpi:boot"[CODE loc,slot]
+SAVE "tpi:dock"[CODE loc,slot]
+SAVE "tpi:dock"[CODE 0,1/2/3]
+SAVE "tpi:info"
+SAVE "tpi:log"[CODE 0,n]
+SAVE "tpi:log clear"[CODE 255,0]
+SAVE "tpi:loglevel"[CODE 1,n]
+SAVE "tpi:loglevel n"
+SAVE "tpi:nop"
+SAVE "tpi:sdcard"   SAVE to card
+SAVE "tpi:tape"     SAVE to tape
+SAVE "tpi:verbose"[CODE 1,0/1]
+SAVE "tpi:verbose on/off"
+SAVE "tpi:zx48"[CODE 0/1,*]
+SAVE "tpi:zx48"[CODE *,0/1/2/n]
+  Start Spectrum mode
+
+SAVE "tpi:help command"
+ More info on command, including
+ BASIC keywords or topics.
+SAVE "tpi:help ?"
+  Lists all help topics from the
+  /help folder on the SD card.
+
+See also: topics, printing,
+streams, BASIC,

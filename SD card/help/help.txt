@@ -28,11 +28,23 @@ Some help file notations:
   Also:" line listing related
   topics, separated by commas.
 - fname: a valid filename to 
-  save to the SD card.
+  save to the SD card. For
+  loading, it can use ? in place
+  of characters that the 2068
+  can't type or display.
 - fspec: an fname with * or ?
   wildcard characters to match
   multiple files or files with 
   unusual characters.
 
+Getting Started
+---------------
+Check out these help topics:
+- LOAD      - topics
+- SAVE      - printing
+- CAT       - sdcard
+- MOVE      - native-files
 
-See also: SAVE
+See also: LOAD, SAVE, CAT, MOVE,
+topics, printing, sdcard,
+native-files

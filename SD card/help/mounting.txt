@@ -1,0 +1,64 @@
+TS-Pico Topic: Mounting a file
+--------------------------------
+The TS-Pico can work with files
+on the SD card in a few
+different ways. The primary way
+is to "mount" a file, which
+makes it the current file to do
+SAVE, LOAD, VERIFY, and MERGE
+commands with.
+
+To "unmount" a file, use:
+  SAVE "tpi:close"
+You don't normally have to
+unmount before mounting another
+file. If there isn't a file
+mounted, you can use LOAD "" to
+have the TS-Pico load the
+automount program (See automount
+for more detail) which defaults
+to the "Nofile!" program. This
+gives you a little menu to
+explore the help, choose a file,
+and a few other extras.
+
+.TAP files
+----------
+The mounted file is typically a
+.tap file which is treated as
+the current virtual "tape" in
+the virtual recorder (the
+TS-Pico). This is done with:
+  LOAD "tpi:fname.tap"
+(See load help for more detail)
+Once mounted, you can use LOAD
+without the "tpi:" prefix to
+work with the files within the
+.tap file. This works much like
+using the file in an emulator.
+The command CAT ">"
+(or SAVE "tpi:tapdir") will list
+the files within the mounted
+.tap file.
+
+A .tap file can be automatically
+mounted if you use the FORMAT
+command to create a new .tap
+file, or if none was mounted and
+you use SAVE that creates a .tap
+file. Both of these actions
+mount the new .tap file.
+
+.DCK, .ROM, and .BIN files
+--------------------------
+You can also use this to mount a
+.dck (virtual Command Cartridge)
+.rom, or a .bin file (memory 
+images). Once one of these types
+are mounted, you use LOAD "" to
+invoke a special loading utility
+to help choose where to load the
+data into the TS-Pico.
+
+See also: load, close, sdcard,
+CAT, FORMAT

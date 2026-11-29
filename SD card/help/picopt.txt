@@ -27,4 +27,7 @@ TPI printer commands: opprint,
 clprint, autolf, noautolf,
 autopg, noautopg, prnsz, bmp.
 
-See also: ts2040, lprint, copy, opprint, clprint, autolf, noautolf, autopg, noautopg, prnsz, bmp
+See also: ts2040, lprint, copy,
+opprint, clprint, prnsz, bmp,
+autolf, noautolf, autopg,
+noautopg
