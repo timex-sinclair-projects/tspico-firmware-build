@@ -1,15 +1,17 @@
 TS-Pico General Topics
 --------------------------------
-- Arrays
-- BASIC
-- Numbers
-- Memory
-- Printing (new)
-- Storage (only has BASIC stuff)
-- Streams
-- Files (new)
+- BASIC (list of commands and topics)
+- hardware overview (dock, boot, sram, flash, v3)
+- Mounting files
 - Native files
+- Disk commands (?)
+- Printing (new)
+- Streams
 - sdcard
 - dock and boot
+- config
+- spectrum (?)
+- updating 
+
 
 See also: 
