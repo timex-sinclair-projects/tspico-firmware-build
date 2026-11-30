@@ -123,7 +123,7 @@
  1346 PRINT "  - Select "; INVERSE 1;"B"; INVERSE 0;"order & lower screen"
  1347 PRINT "  - "; INVERSE 1;"T"; INVERSE 0;"weak colors"
  1348 PRINT "  - "; INVERSE 1;"D"; INVERSE 0;"emonstrate palette"
- 1349 PRINT ' INVERSE 1;"X"; INVERSE 0;" back"; AT 20,0;
+ 1349 PRINT ' INVERSE 1;"X"; INVERSE 0;" back";AT 20,0;
  1350 LET k$=INKEY$
  1360 IF k$="0" THEN OUT 48955,66: OUT 65339,1: BEEP 0.05,10: BEEP 0.05,0
  1362 IF k$="1" THEN OUT 48955,66: OUT 65339,0: BEEP 0.05,0: BEEP 0.05,10
@@ -152,19 +152,19 @@
  1418 NEXT c: NEXT p
  1420 INPUT "": RETURN 
 # F0B0 Dim ink/dim paper
- 1430 DATA 0,2,16,18,128,130,144,146
- 1431 DATA 0,2,16,18,128,130,144,146
+ 1430 DATA 0,2,20,22,160,162,180,182
+ 1431 DATA 0,2,20,22,160,162,180,182
 # F0B1 Bright ink/bright paper
  1432 DATA 37,3,28,31,224,227,252,255
  1433 DATA 37,3,28,31,224,227,252,255
 # Option for no bright black paper on F0B1
 # 1433 DATA 0,3,28,31,224,227,252,255
 # F1B0 Dim ink/bright paper
- 1434 DATA 0,2,16,18,128,130,144,146
+ 1434 DATA 0,2,20,22,160,162,180,182
  1435 DATA 37,3,28,31,224,227,252,255
 # F1B1 Bright ink/dim paper
  1436 DATA 37,3,28,31,224,227,252,255
- 1437 DATA 0,2,16,18,128,130,144,146
+ 1437 DATA 0,2,20,22,160,162,180,182
 #
  1449 REM LOAD Enhanced colors into ULA Plus palette
  1450 RESTORE 1450
@@ -200,18 +200,13 @@
 #
  2000 CLS 
  2010 SAVE "tpi:cd"CODE 0,1
-# 2012 LET k$=SCREEN$ (20,0)
-# 2014 IF k$="(" THEN GO TO 30
- 2012 LET k$=SCREEN$ (21,30)
- 2014 IF k$="N" THEN GO TO 30
+ 2012 LET k$=SCREEN$ (20,5)
+ 2014 IF k$<>"i" THEN GO TO 30
  2016 GO SUB 900
  2025 CLS 
  2030 SAVE "tpi:idir"
-# 2040 LET k$=SCREEN$ (20,0)
-# 2050 IF k$="(" THEN GO SUB 900: GO TO 2000
- 2040 LET k$=SCREEN$ (21,30)
- 2050 IF k$="N" THEN GO SUB 900: GO TO 2000
-## 2052 IF k$<>"M" THEN INPUT "Press Enter:";k$: GO TO 2000
+ 2040 LET k$=SCREEN$ (20,5)
+ 2050 IF k$<>"i" THEN GO SUB 900: GO TO 2000
  2060 INPUT "Load (Y/n):";k$
  2070 IF k$<>"n" AND k$<>"N" THEN LOAD ""
  2080 GO TO 30
@@ -289,7 +284,7 @@
  8402 LET wf=INT (wn/2): LET wn=wn-2*wf
  8403 LET wi=wp-wf*128-wn*64: LET wp=INT (wi/8): LET wi=wi-wp*8
  8406 LET w$=""
- 8408 IF w$="?" THEN INPUT "": PRINT #0; "\{0x14}\{0x01}B\{0x14}\{0x00}order, \{0x14}\{0x01}f\{0x14}\{0x00}lash/\{0x14}\{0x01}b\{0x14}\{0x00}right pal., Enter";: PAUSE 0: INPUT "": PRINT #0; "\{0x14}\{0x01}0-7\{0x14}\{0x00} ink, \{0x14}\{0x01}<-\::->\{0x14}\{0x00} paper, \{0x14}\{0x01}Enter\{0x14}\{0x00} quit";: PAUSE 0
+ 8408 IF w$="?" THEN INPUT "": PRINT #0;"\{0x14}\{0x01}B\{0x14}\{0x00}order, \{0x14}\{0x01}f\{0x14}\{0x00}lash/\{0x14}\{0x01}b\{0x14}\{0x00}right pal., Enter";: PAUSE 0: INPUT "": PRINT #0; "\{0x14}\{0x01}0-7\{0x14}\{0x00} ink, \{0x14}\{0x01}<-\::->\{0x14}\{0x00} paper, \{0x14}\{0x01}Enter\{0x14}\{0x00} quit";: PAUSE 0
  8410 INPUT "": PRINT #0;"ULA+Pal F";wf;"B";wn;" ";
  8420 FOR w=0 TO 7
  8421 IF wa AND w=wi THEN PRINT #0;"i";
