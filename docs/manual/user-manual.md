@@ -1531,13 +1531,13 @@ same way: `\{COMMA}` for a comma between items, `\{AT 5,10}` and `\{TAB 8}`. `©
 | `SAVE "tpi:autopg"` / `"tpi:noautopg"` | Start a new page (a form feed) every page length / don't (the default). A page length of 0 never starts one. |
 | `SAVE "tpi:bmp" CODE 512,384` | The size of COPY pictures: widths 256, 512, 1024, 2048 or 4096 by heights 192, 384, 768 or 1536. The default is 512×384. `SAVE "tpi:bmp"` alone shows the current size. |
 
-`autolf` and `autopg` last until the TS-Pico is switched off. To have either one on from
-switch-on, set `PRINTER_AUTOLF` or `PRINTER_AUTOPG` to `true` in `config.ini` (Appendix D.1).
+These settings last until the TS-Pico is switched off. To start with your own, set them in
+`config.ini` (Appendix D.1): `PRINTER_AUTOLF` or `PRINTER_AUTOPG` to `true`, `PRINTER_SIZE` to
+the columns and lines, for example `[80, 66]`, and `PRINTER_BMP` to the picture size, for
+example `[1024, 768]`. The commands don't change `config.ini`.
 
 COPY understands the 2068's other screen modes too: the second screen, hi-color, and the
 512-column hi-res mode.
-
-These settings last until the TS-Pico is switched off.
 
 ## 7.4 A printout and a picture from a program
 
@@ -3126,14 +3126,14 @@ the SD card). It's a single line of text:
 
 <!-- v2 -->
 ```text
-{"LOG_LEVEL": 2, "FW_VERSION": "2.5", "DCK_SLOT": 0, "DOCK_CART": false, "ZX_TAPE_COMPAT": false, "ROM_SM": 10, "ROM_VERSION": "2.5", "ROM_SLOT": 1, "VERBOSE": false, "TELEMETRY": false, "LED_BRIGHTNESS": 5, "AUTOMOUNT": "", "PRINTER_AUTOLF": false, "PRINTER_AUTOPG": false}
+{"LOG_LEVEL": 2, "FW_VERSION": "2.5", "DCK_SLOT": 0, "DOCK_CART": false, "ZX_TAPE_COMPAT": false, "ROM_SM": 10, "ROM_VERSION": "2.5", "ROM_SLOT": 1, "VERBOSE": false, "TELEMETRY": false, "LED_BRIGHTNESS": 5, "AUTOMOUNT": "", "PRINTER_AUTOLF": false, "PRINTER_AUTOPG": false, "PRINTER_SIZE": [80, 72], "PRINTER_BMP": [512, 384]}
 ```
 
 The file can hold more settings than these; the TS-Pico 2.x doesn't use them.
 <!-- /v2 -->
 <!-- v3 -->
 ```text
-{"LOG_LEVEL": 2, "FW_VERSION": "2.5", "DCK_SLOT": 0, "DOCK_CART": false, "ZX_TAPE_COMPAT": false, "ROM_SM": 10, "ROM_VERSION": "2.5", "ROM_SLOT": 1, "VERBOSE": false, "TELEMETRY": false, "LED_BRIGHTNESS": 5, "MODEM_MODE": "2050", "MODEM_BAUD": 300, "MODEM_IDLE_MIN": 10, "SPEECH_VOLUME": 35, "SPEECH_RATE": 100, "SPEECH_PORTS": true, "SPEECH_GREETING": "", "AUTOMOUNT": "", "KEMPSTON": true, "PRINTER_AUTOLF": false, "PRINTER_AUTOPG": false}
+{"LOG_LEVEL": 2, "FW_VERSION": "2.5", "DCK_SLOT": 0, "DOCK_CART": false, "ZX_TAPE_COMPAT": false, "ROM_SM": 10, "ROM_VERSION": "2.5", "ROM_SLOT": 1, "VERBOSE": false, "TELEMETRY": false, "LED_BRIGHTNESS": 5, "MODEM_MODE": "2050", "MODEM_BAUD": 300, "MODEM_IDLE_MIN": 10, "SPEECH_VOLUME": 35, "SPEECH_RATE": 100, "SPEECH_PORTS": true, "SPEECH_GREETING": "", "AUTOMOUNT": "", "KEMPSTON": true, "PRINTER_AUTOLF": false, "PRINTER_AUTOPG": false, "PRINTER_SIZE": [80, 72], "PRINTER_BMP": [512, 384]}
 ```
 <!-- /v3 -->
 
@@ -3156,6 +3156,8 @@ The file can hold more settings than these; the TS-Pico 2.x doesn't use them.
 | `AUTOMOUNT` | The TAP mounted at switch-on, so `LOAD ""` loads it (3.8); `""` is none | `""` |
 | `PRINTER_AUTOLF` | The virtual printer ends lines with CR+LF from switch-on, as `tpi:autolf` (7.3) | `false` |
 | `PRINTER_AUTOPG` | The virtual printer starts a new page every page length from switch-on, as `tpi:autopg` (7.3) | `false` |
+| `PRINTER_SIZE` | The virtual printer's columns and lines per page at switch-on, as `tpi:prnsz` (7.3) | `[80, 72]` |
+| `PRINTER_BMP` | The size of COPY pictures at switch-on, as `tpi:bmp` (7.3) | `[512, 384]` |
 <!-- v2 -->
 | `LED_BRIGHTNESS` | Not used on the TS-Pico 2.x | `5` |
 <!-- /v2 -->

@@ -1,8 +1,8 @@
 # TS/tspico.py (part 5) — mounting, the folder caches, TAP helpers, the activity log, path helpers
 
-Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 1448–2434,
-2779–2811, 4972–4977, 5082–5141, 5412–5499, 5653–5660, 6489–6546,
-7130–7144, 7226–7308 and 7472–7488 (firmware 2.5).
+Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 1450–2436,
+2781–2813, 4974–4979, 5084–5143, 5414–5501, 5655–5662, 6499–6556,
+7140–7154, 7236–7318 and 7482–7498 (firmware 2.5).
 
 This part holds the functions the command handlers ([part 6](tspico-commands.md))
 and the dispatcher ([part 3](tspico-dispatch.md)) call to do their work:
@@ -32,41 +32,41 @@ document it is linked, not restated: the pitfalls are in
 
 | Symbol | Lines | Role |
 |---|---|---|
-| `COPY_FILE(src_file, dst_file)` | 1448–1505 | copy a file 512 bytes at a time, after a bounded wait for core1 |
-| `DCK_IMAGE()` | 1508–1577 | expand `/TMP/temp.bin` from a `.DCK` into a full 64 KB cartridge image |
-| `DIRINFO_ROWS(listing)` | 1941–1956 | `dirinfo.tap`'s rows, one at a time (a generator) |
-| `DIRINFO_WRITE()` | 2018–2064 | write `dirinfo.tap` for the current folder, row by row |
-| `DIR_FILES()` | 1821–1879 | `LIST_DIR_FILES` with the card-error and out-of-memory handling; returns True/False |
-| `DIR_ROW(name)` | 1959–1960 | a folder's 32-character row (`dirinfo.tap`, `x:` dir) |
-| `FILE_ROW(i, name, size)` | 1963–1965 | a file's 32-character row: index, name, size |
-| `XDirText` | 1968–2015 | the answer to `dir` on an `x:` channel, made as it is read (#404) |
-| `LIST_DIR_FILES()` | 1882–1938 | read the current folder: `files`, `dirs`, `lista`, `sd_space` |
-| `LOG(msg, level)` | 2067–2107 | queue a log line, filtered by `TSP.LOG_LEVEL` |
-| `MOUNT_FILE(f_name, remounting=False)` | 2110–2282 | make a `.tap`, `.rom`, `.bin` or `.dck` the mounted file |
-| `NEW_HDR(type_hdr, fname, long)` | 2285–2313 | a TAP header block |
-| `OFF_TABLE()` | 2316–2328 | the mounted file's block table, rewound |
-| `PARAMS(pre)` | 2331–2337 | the two `CODE` parameters from the pre-header |
-| `SAVE_LOG()` | 2340–2383 | write `log_entries` to `/activity.log`; clears `busy` on every path |
-| `WAIT_CORE1(limit_ms, who)` | 2386–2411 | bounded wait for a `SAVE_LOG` on core1 |
-| `CLEAR_LOG()` | 2414–2432 | truncate `/activity.log` |
-| `WALK(top)` | 2779–2792 | recursive folder walk (generator) |
-| `GET_DIRS(path='/sd/TAP')` | 2795–2810 | every folder on the card, sorted, as public paths |
-| `isTapMounted()` | 4972–4976 | is the mounted file a `.tap`? |
-| `dir_exists(filename)` | 5082–5086 | `os.stat` says directory |
-| `file_exists(filename)` | 5089–5093 | `os.stat` says not a directory |
-| `public_path(n=0)` | 5110–5122 | `TSP.cur_path` without `/sd`, optionally shortened |
-| `public_fname(n=0)` | 5125–5140 | `TSP.f_name` without `/sd`, optionally shortened |
-| `ChangeDir(potential_new_path, SDactive=False)` | 5412–5499 | the rules of `tpi:cd` / `MOVE TO` |
-| `getArgs(cmd)` | 5653–5660 | the text after the command word |
-| `getBoot()` | 6489–6497 | (memory, slot) the 2068 boots from |
-| `getDock()` | 6500–6508 | (memory, slot) in the DOCK |
-| `SYSTEM_SLOT_LOCK(mem, page)` | 6511–6522 | is it flash slot 0, the Spectrum ROM, which `tpi:blkrcv` never writes? |
-| `BOOT_SLOT_CLASH(mem, page, f_name)` | 6525–6545 | would the updater erase the booted slot? |
-| `REMOVE_DIR(d)` | 7130–7144 | delete a tree (`/TMP` at boot) |
-| `ResolveIndexName(name)` | 7226–7246 | a listing number to its file name |
-| `LOAD_TPI(name, only_tap=False, fresh=False)` | 7249–7308 | `LOAD "tpi:<name>"`: find the file, mount it, say how it went |
-| `FORGET_MOUNT()` | 7472–7488 | nothing mounted: clear the fields, delete the flash copies |
-| `AUTO_MOUNT(name)` | 7491–7520 | `config.ini`'s `AUTOMOUNT`, mounted at boot, sending nothing |
+| `COPY_FILE(src_file, dst_file)` | 1450–1507 | copy a file 512 bytes at a time, after a bounded wait for core1 |
+| `DCK_IMAGE()` | 1510–1579 | expand `/TMP/temp.bin` from a `.DCK` into a full 64 KB cartridge image |
+| `DIRINFO_ROWS(listing)` | 1943–1958 | `dirinfo.tap`'s rows, one at a time (a generator) |
+| `DIRINFO_WRITE()` | 2020–2066 | write `dirinfo.tap` for the current folder, row by row |
+| `DIR_FILES()` | 1823–1881 | `LIST_DIR_FILES` with the card-error and out-of-memory handling; returns True/False |
+| `DIR_ROW(name)` | 1961–1962 | a folder's 32-character row (`dirinfo.tap`, `x:` dir) |
+| `FILE_ROW(i, name, size)` | 1965–1967 | a file's 32-character row: index, name, size |
+| `XDirText` | 1970–2017 | the answer to `dir` on an `x:` channel, made as it is read (#404) |
+| `LIST_DIR_FILES()` | 1884–1940 | read the current folder: `files`, `dirs`, `lista`, `sd_space` |
+| `LOG(msg, level)` | 2069–2109 | queue a log line, filtered by `TSP.LOG_LEVEL` |
+| `MOUNT_FILE(f_name, remounting=False)` | 2112–2284 | make a `.tap`, `.rom`, `.bin` or `.dck` the mounted file |
+| `NEW_HDR(type_hdr, fname, long)` | 2287–2315 | a TAP header block |
+| `OFF_TABLE()` | 2318–2330 | the mounted file's block table, rewound |
+| `PARAMS(pre)` | 2333–2339 | the two `CODE` parameters from the pre-header |
+| `SAVE_LOG()` | 2342–2385 | write `log_entries` to `/activity.log`; clears `busy` on every path |
+| `WAIT_CORE1(limit_ms, who)` | 2388–2413 | bounded wait for a `SAVE_LOG` on core1 |
+| `CLEAR_LOG()` | 2416–2434 | truncate `/activity.log` |
+| `WALK(top)` | 2781–2794 | recursive folder walk (generator) |
+| `GET_DIRS(path='/sd/TAP')` | 2797–2812 | every folder on the card, sorted, as public paths |
+| `isTapMounted()` | 4974–4978 | is the mounted file a `.tap`? |
+| `dir_exists(filename)` | 5084–5088 | `os.stat` says directory |
+| `file_exists(filename)` | 5091–5095 | `os.stat` says not a directory |
+| `public_path(n=0)` | 5112–5124 | `TSP.cur_path` without `/sd`, optionally shortened |
+| `public_fname(n=0)` | 5127–5142 | `TSP.f_name` without `/sd`, optionally shortened |
+| `ChangeDir(potential_new_path, SDactive=False)` | 5414–5501 | the rules of `tpi:cd` / `MOVE TO` |
+| `getArgs(cmd)` | 5655–5662 | the text after the command word |
+| `getBoot()` | 6499–6507 | (memory, slot) the 2068 boots from |
+| `getDock()` | 6510–6518 | (memory, slot) in the DOCK |
+| `SYSTEM_SLOT_LOCK(mem, page)` | 6521–6532 | is it flash slot 0, the Spectrum ROM, which `tpi:blkrcv` never writes? |
+| `BOOT_SLOT_CLASH(mem, page, f_name)` | 6535–6555 | would the updater erase the booted slot? |
+| `REMOVE_DIR(d)` | 7140–7154 | delete a tree (`/TMP` at boot) |
+| `ResolveIndexName(name)` | 7236–7256 | a listing number to its file name |
+| `LOAD_TPI(name, only_tap=False, fresh=False)` | 7259–7318 | `LOAD "tpi:<name>"`: find the file, mount it, say how it went |
+| `FORGET_MOUNT()` | 7482–7498 | nothing mounted: clear the fields, delete the flash copies |
+| `AUTO_MOUNT(name)` | 7501–7530 | `config.ini`'s `AUTOMOUNT`, mounted at boot, sending nothing |
 
 ### `COPY_FILE(src_file, dst_file)`
 
@@ -598,7 +598,7 @@ Names and listing numbers are resolved before the call (`LOAD_TPI`,
 
 **Why it is written this way.** The copy to flash is the bus-sharing
 constraint under `COPY_FILE`. For a ROM or cartridge the trick is in the
-comment at line 2161: the updater tape goes to `temp.tap` but `TSP.f_name`
+comment at line 2163: the updater tape goes to `temp.tap` but `TSP.f_name`
 keeps the image's name, so the next plain `LOAD ""` runs the updater's BASIC
 program from `temp.tap`
 ([`LOAD_TS`](tspico_io.md)), and that program's `SAVE "tpi:blkrcv"` streams
@@ -636,8 +636,8 @@ Callers: `LOAD_TPI` (every `LOAD "tpi:…"`, in both modes), `IDIR`,
 [`DISK_FORMAT`](tspico-disk.md), itself (the remount), and the
 dispatcher after a SAVE — the re-mount of an appended file, the mount of
 a newly saved file when nothing was mounted, and the re-mount of a mounted
-TAP the SAVE replaced ([part 3](tspico-dispatch.md), lines 8799, 8816 and
-8828, inside a `try` because the card may have gone).
+TAP the SAVE replaced ([part 3](tspico-dispatch.md), lines 8812, 8829 and
+8841, inside a `try` because the card may have gone).
 
 Beware:
 
@@ -1058,7 +1058,7 @@ locks the slot), `BLKRCV` (after `SYSTEM_SLOT_LOCK`).
 spans slots 0 and 1, so with the usual boot from flash 1 the rule above
 refuses it, yet `BLKRCV` never writes there (`SYSTEM_SLOT_LOCK`), so
 nothing is protected. And 2,0 is the default `dckupdate.bas` puts the DOCK
-back to (lines 650 and 680): when its `tpi:close` at line 600 had failed
+back to (lines 652 and 682): when its `tpi:close` at line 602 had failed
 (on v2, because `BLKRCV` was still blocked behind the write loop; see
 [`BLKRCV`](tspico-commands.md#blkrcvpre-cmd), "Why pieces"), the `.DCK` was
 still mounted, both restores came back Report Q, and the
