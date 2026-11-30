@@ -3173,6 +3173,15 @@ The file can hold more settings than these; the TS-Pico 2.x doesn't use them.
 | `KEMPSTON` | The joystick socket answers port 31 as a Kempston joystick (9.4) | `true` |
 <!-- /v3 -->
 
+**Which commands change this file.** A command that chooses what happens at switch-on saves
+its choice here: `tpi:boot` (for one start), `tpi:dock CODE 0,3` and `tpi:automount`.
+<!-- v3 -->
+So do `tpi:modem` (the mode) and `tpi:greet`.
+<!-- /v3 -->
+Everyday settings don't: `tpi:verbose`, `tpi:loglevel`, the DOCK slot from `tpi:dock`, and the
+printer's `tpi:prnsz`, `tpi:bmp`, `tpi:autolf` and `tpi:autopg` last until the TS-Pico is
+switched off. This file decides what they start as.
+
 <!-- v2 -->
 You'd normally leave this file alone. To change it, connect the Pico to a computer and use a
 <!-- /v2 -->
