@@ -25,7 +25,14 @@ then you enter: LOAD ""
 to invoke the TS-Pico DCK loader
 program which asks where to load
 the data: SRAM or flash and 
-which slot.
+which slot. 
+
+When a DOCK cart is active, when
+the 2068 starts up, you can
+bypass the starting of the
+cartridge by holding the "D" 
+key down at boot. It will start
+up in BASIC instead.
 
 The TS-Pico does not handle 
 the bank specification in the

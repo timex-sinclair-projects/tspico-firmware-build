@@ -2,15 +2,18 @@ TS-Pico Command             BOOT
 --------------------------------
 SAVE "tpi:boot"[CODE mem,n]
 
-Shows or sets the SRAM or flash
-slot the 2068 boots its ROM from
-(the default is 2,1).
+Shows or sets the SRAM (mem=1)
+or flash (mem=2) slot the 2068
+boots its ROM from (the default
+is 2,1).
+
 No CODE: Shows the setting
 CODE 1,n: SRAM slot n (0-15)
 CODE 2,n: Flash slot n (0-15)
 CODE 3,n: SD card slot n (v3
   card): /slots/Fnn.bin on the
   SD card, else flash slot n
+
 The change is immediate: reset
 the 2068 (or NEW) to boot it.
 It is also saved in config.ini
