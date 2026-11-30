@@ -1,5 +1,44 @@
 TS-Pico Topic: Printing
 --------------------------------
+The TS-Pico defaults to sending
+print output to the TS2040 hard-
+ware printer, but it can be set
+to the TS-Pico as a virtual
+printer to capture text and COPY
+images.
 
+SAVE "tpi:ts2040"   Real printer
+SAVE "tpi:picopt"   Pico printer
 
-See also: picopt
+TS-Pico picopt mode
+-------------------
+In picopt mode, printing from
+LPRINT, LLIST, or to stream #3
+will go to text files on the SD
+card in the /VLPRINT folder.
+Screens printed in picopt mode
+with COPY go into the /VSCREEN
+folder as separate .bmp files.
+
+SAVE "tpi:opprint"
+  Close current print text file
+  and start a new one.
+SAVE "tpi:clprint"
+  Close the current print file
+  (Make sure everything saved).
+SAVE "tpi:prnsz"[CODE cols,lins]
+  Show or set the picopt page
+  size. The default is 80,72.
+SAVE "tpi:autolf"
+SAVE "tpi:noautolf"
+  Set the line ending style to
+  CRLF or LF (default).
+SAVE "tpi:autopg"
+SAVE "tpi:noautopg"
+  Use a form-feed between pages.
+SAVE "tpi:bmp"[CODE xsize,ysize]
+  Set picopt COPY .bmp size.
+
+See also: ts2040, picopt, bmp,
+autolf, noautolf, prnsz, autopg,
+noautopg, opprint, clprint, COPY

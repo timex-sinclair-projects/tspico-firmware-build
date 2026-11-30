@@ -9,15 +9,36 @@ printer. Text goes to files
 /VLPRINT/PRNnnnn.TXT on
 the SD card.
 
-Everything PRINTed goes into
+Everything printed with LPRINT,
+LLIST, or to stream #3 goes into
 the same text file until you
-close it with SAVE "tpi:clprint"
-or close it and immediately
-start a new one with
+restart the TS-Pico, close it
+with SAVE "tpi:clprint" or close
+it and start a new one with
 SAVE "tpi:opprint". If you don't
 close the print file before
 removing th SD card, it may lack
 the last item printed.
+
+Some of the 2068's characters
+can't be represented as a single
+character in the print text
+file, so the block graphics,
+user-defined graphics and color
+codes are written in the popular
+zmakebas tool's backslash
+notation. For example, "\::" for
+a solid block graphic, "\A" for
+user-defined graphic A, and
+"\{INK 2}" for an embedded color
+change.
+
+Print positions are written the
+same way: \{COMMA} for a comma
+between items, \{AT 5,10} and
+\{TAB 8}. Copyright \* is
+written as \\*, and a backslash
+itself as \\\\.
 
 COPY sends the screen to bitmap
 files: /VSCREEN/SCRnnnn.BMP, one

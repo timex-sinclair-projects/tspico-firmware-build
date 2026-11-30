@@ -40,11 +40,12 @@ Some help file notations:
 Getting Started
 ---------------
 Check out these help topics:
-- LOAD      - topics
+- LOAD      - ts-pico
 - SAVE      - printing
 - CAT       - sdcard
 - MOVE      - native-files
+- BASIC
 
 See also: LOAD, SAVE, CAT, MOVE,
-topics, printing, sdcard,
-native-files
+printing, sdcard, native-files,
+BASIC

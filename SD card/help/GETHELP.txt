@@ -1,29 +1,63 @@
-LOAD: mount a file
-================================
+TS-Pico Quick Help
+------------------
+SAVE "tpi:help command"
+  More info on command or topic,
+  including BASIC keywords. Try:
+    SAVE "tpi:help basic"
+SAVE "tpi:help ?"
+  List topics in /sd/help/*.txt
+
+If no file is mounted, LOAD ""
+will load the No File menu. This
+lets you easily explore the help
+system, quickly pick a directory
+and a file to mount and load
+using the TS-Pico's interactive
+cd and directory.
+
+At a "scroll? (Y/n)" prompt, you
+can press 1-9 or 0 to scroll
+only 1-10 lines at a time.
+
+Navigate
+--------
+MOVE TO "fname"  Change to dir.
+MOVE TO ""       Pick a dir.
+MOVE TO "-"      Previous dir.
+SAVE "tpi:path"  Show cur. dir.
+An fname can use ? and * to
+match a single file.
+
+Catalog
+-------
+CAT              See the dir.
+CAT ""           Pick a file
+CAT "fspec"      List some files
+An fspec can use ? and * to
+match multiple files:
+  "foo.tap", "*.tap", "fo?.tap"
+
+Mount
+-----
 LOAD "tpi:fname"  Mount by name
 LOAD "tpi:nn"     Mount by index
-Only .tap .dck .rom .bin types.
-An fname can use ? and * to
- match a single file.
-Use LOAD as with tape for .tap,
-use LOAD "" for others to start
-the DCK or ROM loader.
-SAVE "tpi:close"  Unmount (If no
- file mounted, LOAD "" will load
- the nofile menu)
+Mount a .tap, .dck, .rom, or
+.bin type to work with.
+Unmount with: SAVE "tpi:close"
 
-BASIC "DISK" commands activated:
---------------------------------
-CAT         Current dir. catalog
-CAT "fspec"  List files
-An fspec can use ? and * to
- match multiple files:"foo.tap",
- "*.tap", "fo?.tap"
-CAT ""      Pick a file to mount
-CAT ">"     Current tape catalog
-MOVE TO "fname"   Change dir.
-MOVE TO "-"       Previous dir.
-MOVE TO ""        Pick a dir.
+LOAD from the mounted file
+--------------------------
+Use LOAD as with tape for .tap:
+  LOAD ""  or LOAD "name"
+Use SAVE/VERIFY/MERGE also.
+List the files inside: CAT ">"
+List in other: CAT "fname.tap" 
+
+For .dck/.rom/.bin, use LOAD ""
+to start the DCK or ROM loader.
+
+Other disk commands
+-------------------
 MOVE "fname" TO "new"    Rename
 MOVE "fspec" TO "dir"    Move
 COPY "fspec" TO "dest"   Copy
@@ -31,82 +65,34 @@ FORMAT "name"     New .tap file
 FORMAT "dir/"     New directory
 FORMAT ":label"   Label SD card
 ERASE fspec       Erase file(s)
-Direct file operation:
-LOAD/SAVE/MERGE/VERIFY "f:fname"
 LIST "fname"      Display a file
 
-Streams with Files:
--------------------
-OPEN #s,"f:name"[,"mode"[,recl]]
- Mode: r,w,a,u,rb,wb,ab,ub
-RESTORE #s  Move #s(f:) to start
-Redirect output to stream #s:
- COPY #s        CAT #s[;"fspec"]
- PRINT #s;...   LIST #s[;line]
-Get input from stream #s:
- INKEY$ #s   INPUT #s;...
-
-Mounted .tap file:
-------------------
-SAVE "tpi:append [on/off]"
-SAVE "tpi:ffw"[CODE 0/1/2/3,n]
-SAVE "tpi:rew"[CODE 0/1/2/3,n]
-SAVE "tpi:path"[CODE 1,0]
-SAVE "tpi:tapdir"[CODE 0/1,n]
-
-SAVE "tpi:" disk commands:
---------------------------
-SAVE "tpi:cd fname"
-SAVE "tpi:cd -"    Previous dir.
-SAVE "tpi:cd"      Pick a dir.
-SAVE "tpi:copy src dst"
-SAVE "tpi:dir [fspec]"  Like CAT
-SAVE "tpi:idir"      Like CAT ""
-SAVE "tpi:erase fspec"
-SAVE "tpi:format name"
-SAVE "tpi:format dir/"   
-SAVE "tpi:label [name or -]"
-SAVE "tpi:list fname"
-SAVE "tpi:md dir"[CODE 1,0/1]
-SAVE "tpi:ren old new"
-SAVE "tpi:rm fname"[CODE 255,0]
-
-Printing:
----------
-SAVE "tpi:autolf/noautolf"
-SAVE "tpi:autopg/noautopg"
-SAVE "tpi:opprint/clprint"
-SAVE "tpi:bmp"[CODE wid,height]
-SAVE "tpi:prnsz"[CODE col,lin]
-SAVE "tpi:ts2040/picopt"
-
-System commands:
----------------------
-SAVE "tpi:automount [name.tap]"
-SAVE "tpi:automount off"
-SAVE "tpi:boot"[CODE loc,slot]
-SAVE "tpi:dock"[CODE loc,slot]
-SAVE "tpi:dock"[CODE 0,1/2/3]
-SAVE "tpi:info"
-SAVE "tpi:log"[CODE 0,n]
-SAVE "tpi:log clear"[CODE 255,0]
-SAVE "tpi:loglevel"[CODE 1,n]
-SAVE "tpi:loglevel n"
-SAVE "tpi:nop"
-SAVE "tpi:sdcard"   SAVE to card
-SAVE "tpi:tape"     SAVE to tape
-SAVE "tpi:verbose"[CODE 1,0/1]
-SAVE "tpi:verbose on/off"
-SAVE "tpi:zx48"[CODE 0/1,*]
-SAVE "tpi:zx48"[CODE *,0/1/2/n]
+Other
+-----
+SAVE "tpi:sdcard"
+  SAVE/LOAD using the SD card
+SAVE "tpi:tape"
+  SAVE/LOAD using the tape ports
+SAVE "tpi:zx48"
   Start Spectrum mode
+SAVE "tpi:verbose on/off"
+  Show verbose command results.
+SAVE "tpi:info"
+  System info summary
 
-SAVE "tpi:help command"
- More info on command, including
- BASIC keywords or topics.
-SAVE "tpi:help ?"
-  Lists all help topics from the
-  /help folder on the SD card.
+Topics for more
+---------------
+- boot      - Printing
+- dock      - Streams
+- log       - native-files
+- config    - BASIC
+- ts-pico
 
-See also: topics, printing,
-streams, BASIC,
+Also command help for any
+mentioned here for more detail.
+
+See also: BASIC, LOAD, SAVE,
+VERIFY, MERGE, CAT, MOVE, ERASE,
+FORMAT, LIST, close, dock, boot,
+log, zx48, printing, streams,
+native-files, ts-pico

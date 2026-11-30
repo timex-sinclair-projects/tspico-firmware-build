@@ -12,7 +12,7 @@ TS-Pico (ROM 2.4) adds a file
 channel "f:", directory channel
 "d:", a query channel "x:", and 
 (for the v3 card) a voice "v:"
-channel:
+channel.
 
 File Channel "f:name"
 ---------------------
