@@ -1,11 +1,11 @@
 # TS/tspico.py (part 6) — the `tpi:` commands
 
 Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py): the handlers at
-2813–2897 (`DIR`), 4716–5078 (`IDIR` … `SA_NOT_IMP`), 5143–5410
-(`APPEND`, `BLKRCV`), 5502–6121 (`CDIR` … `GETLOG`), 6246–6690
-(`LOGLEVEL` … `MEMDOCK`), 6693–6801 (`MODEM` … `GREET`), 6804–7085 (`WIFI` … `NET_UPDATE`), 7147–7223 (`REW`), 7386–7653 (`BAD_CODE` …
-`NOP`) and 7765–7846 (the printer settings); the dispatch table
-`SA_funct` at 8291–8354, inside `TS2068_IO`.
+2815–2899 (`DIR`), 4718–5080 (`IDIR` … `SA_NOT_IMP`), 5145–5412
+(`APPEND`, `BLKRCV`), 5504–6123 (`CDIR` … `GETLOG`), 6256–6700
+(`LOGLEVEL` … `MEMDOCK`), 6703–6811 (`MODEM` … `GREET`), 6814–7095 (`WIFI` … `NET_UPDATE`), 7157–7233 (`REW`), 7396–7663 (`BAD_CODE` …
+`NOP`) and 7775–7856 (the printer settings); the dispatch table
+`SA_funct` at 8304–8367, inside `TS2068_IO`.
 
 `SAVE "tpi:word args" CODE a,b` sends the text `tpi:word args` and the two
 numbers to the Pico; `PROCESS_CMD` looks the word up in `SA_funct` and
@@ -27,61 +27,61 @@ where the manual and the code differ, the entries below say so.
 
 | Symbol | Line | Command(s) |
 |---|---|---|
-| `DIR(pre, cmd)` | 2813 | `tpi:dir` |
-| `IDIR(pre, cmd)` | 4716 | `tpi:idir` |
-| `PATH(pre, cmd)` | 4947 | `tpi:path` |
-| `TAPDIR(pre, cmd)` | 4979 | `tpi:tapdir` |
-| `TAPDIR_TEXT(par1, par2)` | 5004 | `TAPDIR`'s text; `tpi:chcat` (`CAT #n;">"`) |
-| `SA_NOT_IMP(pre, cmd)` | 5075 | the five reserved words |
-| `APPEND(pre, cmd)` | 5143 | `tpi:append` |
-| `BLKRCV(pre, cmd)` | 5208 | `tpi:blkrcv` |
-| `CDIR(pre, cmd)` | 5502 | `tpi:cd` |
-| `FWD(pre, cmd)` | 5568 | `tpi:ffw` |
-| `GETHELP(pre, cmd)` | 5663 | `tpi:help` |
-| `GETINFO(pre, cmd)` | 5832 | `tpi:info` |
-| `MEM_STEP` | 5922 | `LARGEST_BLOCK`'s precision |
-| `LARGEST_BLOCK()` | 5925 | `tpi:meminfo`'s largest block |
-| `MEMINFO(pre, cmd)` | 5949 | `tpi:meminfo` |
-| `GETLOG(pre, cmd)` | 5994 | `tpi:log` |
-| `LOGLEVEL(pre, cmd)` | 6246 | `tpi:loglevel` |
-| `MDIR(pre, cmd)` | 6305 | `tpi:md` |
-| `MEMBOOT(pre, cmd)` | 6427 | `tpi:boot`, `tpi:memboot` |
-| `DOCK_CART_MSG` | 6550 | what `ZX48` and `BLKRCV` say in cartridge dock mode |
-| `SET_DOCK_CART(on)` | 6553 | cartridge dock mode on or off, kept in `config.ini` |
-| `MEMDOCK(pre, cmd)` | 6572 | `tpi:dock`, `tpi:memdock` |
-| `MODEM(pre, cmd)` | 6693 | `tpi:modem` |
-| `SAY(pre, cmd)` | 6735 | `tpi:say` |
-| `GREET(pre, cmd)` | 6765 | `tpi:greet` |
-| `WIFI_HINT` | 6804 | how to join, in `WIFI`'s and `NET`'s answers |
-| `WIFI(pre, cmd)` | 6807 | `tpi:wifi` |
-| `NET(pre, cmd)` | 6845 | `tpi:net` |
-| `NET_SHOW(net, title, rows, foot)` | 6905 | `tpi:net`'s numbered list |
-| `NET_LIST(net, folder, part)` | 6916 | a folder's index part, fetched and listed |
-| `NET_OPEN(net, k, par1)` | 6929 | `tpi:net <number>` |
-| `NET_GET(net, e, par1)` | 6946 | a tape downloaded to `/TAP/NET` |
-| `NET_EXISTS(dest)` | 6980 | is it on the card, before the fetch |
-| `NET_WRITE(dest, buf, n)` | 6985 | a download's buffer to a file on the card |
-| `NET_FETCH_FULL(net)` | 7003 | the full index, fetched |
-| `NET_INFLATE(net, n)` | 7009 | the full index, gunzipped onto the card |
-| `NET_FIND_MS` | 7039 | how long a first `find` may spend on the index and still search |
-| `NET_FIND(net, words)` | 7042 | `tpi:net find` |
-| `NET_SEARCH(net, words)` | 7076 | `NET_FIND`'s search, with the card |
-| `NET_UPDATE(net)` | 7082 | `tpi:net update` |
-| `AUTOMOUNT(pre, cmd)` | 7088 | `tpi:automount` |
-| `REW(pre, cmd)` | 7147 | `tpi:rew` |
-| `BAD_CODE(command, par1, par2)` | 7386 | the "Bad CODE" message |
-| `BAD_ARG(command, arg)` | 7391 | the "Bad argument" message |
-| `RM(pre, cmd)` | 7396 | `tpi:rm` |
-| `RM_CHECK(name)` | 7442 | `RM`'s checks, with the card |
-| `UNMOUNT(pre, cmd)` | 7463 | `tpi:close` |
-| `VERB_TOGGLE(pre, cmd)` | 7523 | `tpi:verbose` |
-| `ZX48(pre, cmd)` | 7577 | `tpi:zx48` |
-| `NOP(pre, cmd)` | 7636 | `tpi:nop` |
-| `PRN_OPEN(pre, cmd)` | 7765 | `tpi:opprint` |
-| `PRN_CLOSE(pre, cmd)` | 7786 | `tpi:clprint` |
-| `PRN_FLAG(pre, cmd)` | 7797 | `tpi:autolf`, `tpi:noautolf`, `tpi:autopg`, `tpi:noautopg` |
-| `PRN_SIZE(pre, cmd)` | 7810 | `tpi:prnsz` |
-| `PRN_BMP(pre, cmd)` | 7833 | `tpi:bmp` |
+| `DIR(pre, cmd)` | 2815 | `tpi:dir` |
+| `IDIR(pre, cmd)` | 4718 | `tpi:idir` |
+| `PATH(pre, cmd)` | 4949 | `tpi:path` |
+| `TAPDIR(pre, cmd)` | 4981 | `tpi:tapdir` |
+| `TAPDIR_TEXT(par1, par2)` | 5006 | `TAPDIR`'s text; `tpi:chcat` (`CAT #n;">"`) |
+| `SA_NOT_IMP(pre, cmd)` | 5077 | the five reserved words |
+| `APPEND(pre, cmd)` | 5145 | `tpi:append` |
+| `BLKRCV(pre, cmd)` | 5210 | `tpi:blkrcv` |
+| `CDIR(pre, cmd)` | 5504 | `tpi:cd` |
+| `FWD(pre, cmd)` | 5570 | `tpi:ffw` |
+| `GETHELP(pre, cmd)` | 5665 | `tpi:help` |
+| `GETINFO(pre, cmd)` | 5834 | `tpi:info` |
+| `MEM_STEP` | 5924 | `LARGEST_BLOCK`'s precision |
+| `LARGEST_BLOCK()` | 5927 | `tpi:meminfo`'s largest block |
+| `MEMINFO(pre, cmd)` | 5951 | `tpi:meminfo` |
+| `GETLOG(pre, cmd)` | 5996 | `tpi:log` |
+| `LOGLEVEL(pre, cmd)` | 6256 | `tpi:loglevel` |
+| `MDIR(pre, cmd)` | 6315 | `tpi:md` |
+| `MEMBOOT(pre, cmd)` | 6437 | `tpi:boot`, `tpi:memboot` |
+| `DOCK_CART_MSG` | 6560 | what `ZX48` and `BLKRCV` say in cartridge dock mode |
+| `SET_DOCK_CART(on)` | 6563 | cartridge dock mode on or off, kept in `config.ini` |
+| `MEMDOCK(pre, cmd)` | 6582 | `tpi:dock`, `tpi:memdock` |
+| `MODEM(pre, cmd)` | 6703 | `tpi:modem` |
+| `SAY(pre, cmd)` | 6745 | `tpi:say` |
+| `GREET(pre, cmd)` | 6775 | `tpi:greet` |
+| `WIFI_HINT` | 6814 | how to join, in `WIFI`'s and `NET`'s answers |
+| `WIFI(pre, cmd)` | 6817 | `tpi:wifi` |
+| `NET(pre, cmd)` | 6855 | `tpi:net` |
+| `NET_SHOW(net, title, rows, foot)` | 6915 | `tpi:net`'s numbered list |
+| `NET_LIST(net, folder, part)` | 6926 | a folder's index part, fetched and listed |
+| `NET_OPEN(net, k, par1)` | 6939 | `tpi:net <number>` |
+| `NET_GET(net, e, par1)` | 6956 | a tape downloaded to `/TAP/NET` |
+| `NET_EXISTS(dest)` | 6990 | is it on the card, before the fetch |
+| `NET_WRITE(dest, buf, n)` | 6995 | a download's buffer to a file on the card |
+| `NET_FETCH_FULL(net)` | 7013 | the full index, fetched |
+| `NET_INFLATE(net, n)` | 7019 | the full index, gunzipped onto the card |
+| `NET_FIND_MS` | 7049 | how long a first `find` may spend on the index and still search |
+| `NET_FIND(net, words)` | 7052 | `tpi:net find` |
+| `NET_SEARCH(net, words)` | 7086 | `NET_FIND`'s search, with the card |
+| `NET_UPDATE(net)` | 7092 | `tpi:net update` |
+| `AUTOMOUNT(pre, cmd)` | 7098 | `tpi:automount` |
+| `REW(pre, cmd)` | 7157 | `tpi:rew` |
+| `BAD_CODE(command, par1, par2)` | 7396 | the "Bad CODE" message |
+| `BAD_ARG(command, arg)` | 7401 | the "Bad argument" message |
+| `RM(pre, cmd)` | 7406 | `tpi:rm` |
+| `RM_CHECK(name)` | 7452 | `RM`'s checks, with the card |
+| `UNMOUNT(pre, cmd)` | 7473 | `tpi:close` |
+| `VERB_TOGGLE(pre, cmd)` | 7533 | `tpi:verbose` |
+| `ZX48(pre, cmd)` | 7587 | `tpi:zx48` |
+| `NOP(pre, cmd)` | 7646 | `tpi:nop` |
+| `PRN_OPEN(pre, cmd)` | 7775 | `tpi:opprint` |
+| `PRN_CLOSE(pre, cmd)` | 7796 | `tpi:clprint` |
+| `PRN_FLAG(pre, cmd)` | 7807 | `tpi:autolf`, `tpi:noautolf`, `tpi:autopg`, `tpi:noautopg` |
+| `PRN_SIZE(pre, cmd)` | 7820 | `tpi:prnsz` |
+| `PRN_BMP(pre, cmd)` | 7843 | `tpi:bmp` |
 
 Between these, in the same stretch of the file, are functions other
 chapters own: `ListMenu` ([tspico-messages.md](tspico-messages.md)),
@@ -104,7 +104,7 @@ Then:
    `getArgs`, the text after the first space past `cmd[7:]`.
 2. The command word is the text up to its first space, upper-cased, with
    `TPI:`: `"TPI:DIR"`. The keys of `SA_funct` are such words, with no
-   trailing space, as the comment above it (8288–8289) says (until #181 it
+   trailing space, as the comment above it (8301–8302) says (until #181 it
    said commands taking a name needed one).
 3. **The card gate.** If the command needs the card (`SD_NEEDED`: every
    word of `SA_funct` not in `SD_FREE` but `tpi:dir >`, `tpi:chopen` of `v:` or `x:`, `tpi:chwr` and `tpi:chrd` on a stream with no file, and `tpi:help` with a topic) and
@@ -157,7 +157,7 @@ themselves are in [tspico-state.md](tspico-state.md#the-status-codes).
 
 ## The dispatch table, `SA_funct`
 
-Built in `TS2068_IO` (8291) as a literal dictionary; `PROCESS_CMD`
+Built in `TS2068_IO` (8304) as a literal dictionary; `PROCESS_CMD`
 receives it as an argument. 52 words, 32 handlers here and 9 in
 [tspico-disk.md](tspico-disk.md). "Card" says whether the card gate
 applies (the word is not in `SD_FREE`).
@@ -482,7 +482,7 @@ Z80's loop is running and will read to the end; from there the fast
 `put()` is kept, because `CMD_PUT`'s check on every byte would eat into
 the 33 µs. A 2068 reset in the middle of the write loop still leaves the
 Pico in `put()` on the non-DMA paths — and a half-written slot, which
-needs a power cycle anyway (the comment at 5255–5280).
+needs a power cycle anyway (the comment at 5257–5282).
 
 Beware:
 
@@ -589,7 +589,7 @@ says), `expandKeywords` off.
   then every `SAVE` command with its `CODE` options, 32-column lines,
   three pages with their own headings — and, if external commands are
   loaded, a list of their words. Status 1. The summary is a literal in
-  the code (5746–5801); it must be kept in step with this table by hand.
+  the code (5748–5803); it must be kept in step with this table by hand.
 - **`?`**: the topics: every `*.txt` in `/sd/help` (sorted, without the
   extension, names starting with `.` skipped), packed into 32-column
   lines.
@@ -607,7 +607,7 @@ in a `try`) and gives it back before answering; the card gate has already
 probed for a card, since a topic needs one (`SD_NEEDED`'s special case).
 An error in `os.ilistdir` or `ACTIVATE_SD` reaches `FAIL_CMD`, Report J.
 The help files are written for the 2068's screen: short lines, CR, LF or
-CR LF line ends (the comment at 5668–5670). Error statuses are logged.
+CR LF line ends (the comment at 5670–5672). Error statuses are logged.
 
 ### `GETINFO(pre, cmd)`
 
@@ -753,7 +753,7 @@ middle of a UTF-8 sequence) "Couldn't read the log file", Report Q,
 logged. The buffer is dropped before `SEND_MSG2` builds its pages. LED on,
 off in a `finally`.
 
-Why the `try` covers only the read (the comment at 6075–6093; 2026-09-30
+Why the `try` covers only the read (the comment at 6077–6095; 2026-09-30
 audit): it was a bare `except:` around the read **and** `SEND_MSG2`. A
 BREAK at the "Scroll?" prompt raises `CmdAbort`, a `BaseException`, which
 a bare `except:` catches: `GETLOG` ate the BREAK and then sent "Log file
@@ -1472,7 +1472,7 @@ becomes CR LF instead of LF), otherwise `PRT.autopg` (a form feed every
 `PRT.lines` lines). "Printer: CR+LF line ends on/off" or "Printer: paging
 every n lines on/off", 0 OK, shown only with VERBOSE on. Until the next
 power-on: `config.ini`'s `PRINTER_AUTOLF` and `PRINTER_AUTOPG` set them at
-boot ([tspico-dispatch.md](tspico-dispatch.md#the-rom-and-bank-state-machines)).
+boot, and nothing here writes the file ([tspico-dispatch.md](tspico-dispatch.md#the-rom-and-bank-state-machines)).
 With `PRT.lines` 0, AUTOPG adds no form feeds, the same as NOAUTOPG.
 
 ### `PRN_SIZE(pre, cmd)`
@@ -1487,16 +1487,21 @@ on/off, paging on/off" (paging shows off when AUTOPG is on but `lines` is
 0), 0 OK. Asked with no parameters, the message is forced, so it shows with
 VERBOSE off; a setting is VERBOSE-only, like other settings (#335). Note
 that `CODE 0,0` cannot set "never wrap" with 0 lines; `CODE 0,n` can.
+Until the next power-on: `config.ini`'s `PRINTER_SIZE` sets both at boot
+(where `[0, 0]` is allowed), and nothing here writes the file (#457).
 
 ### `PRN_BMP(pre, cmd)`
 
 `tpi:bmp`: the size of the picture `COPY` saves, `bmp_size`
-([tspico-state.md](tspico-state.md#bmp_size)). `CODE x,y` with `x` one of
-256, 512, 1024, 2048, 4096 (the larger for hi-res screens, which are 512
-wide) and `y` one of 192, 382, 752, 1536; `y = 1596` is taken as 1536,
+([tspico-state.md](tspico-state.md#bmp_size)). `CODE x,y` with `x` in
+`BMP_WIDTHS`, 256, 512, 1024, 2048 or 4096 (the larger for hi-res screens,
+which are 512 wide), and `y` in `BMP_HEIGHTS`, 192, 384, 768 or 1536; `y = 1596` is taken as 1536,
 "as printed in the manual". Anything else: "BMP size: use 256-4096 x
 192-1536", Report Q. No parameters: report only, forced so it shows with
 VERBOSE off (#335). "COPY picture: WxH", 0 OK. `x` and `y` are independent, so a stretched picture is allowed.
+Until the next power-on: `config.ini`'s `PRINTER_BMP` sets `bmp_size` at
+boot, checked against the same two tuples, and nothing here writes the
+file (#457).
 
 ## Where the user manual and the code differ
 

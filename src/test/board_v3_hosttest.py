@@ -981,11 +981,22 @@ def main():
     check(cfg()["SPEECH_GREETING"] == "" and sent_g[-1][0] == "Greeting: off", "tpi:greet off: none")
     take()
     for key, bad, good in (("SPEECH_GREETING", 5, ""), ("AUTOMOUNT", None, ""),
-                           ("PRINTER_AUTOLF", "yes", False), ("PRINTER_AUTOPG", 1, False)):
+                           ("PRINTER_AUTOLF", "yes", False), ("PRINTER_AUTOPG", 1, False),
+                           ("PRINTER_SIZE", [80], [80, 72]), ("PRINTER_SIZE", [80, 300], [80, 72]),
+                           ("PRINTER_SIZE", "80,72", [80, 72]), ("PRINTER_SIZE", [80.0, 72], [80, 72]),
+                           ("PRINTER_SIZE", [0, 66], [0, 66]),
+                           ("PRINTER_BMP", [500, 384], [512, 384]), ("PRINTER_BMP", [1024], [512, 384]),
+                           ("PRINTER_BMP", [1024, 768], [1024, 768])):
         with open("config.ini", "w") as f:
             json.dump({"ROM_SLOT": 1, "ROM_SM": 10, key: bad}, f)
         got = t.LOAD_CONFIG()[key]
         check(got == good, "LOAD_CONFIG: %s %r replaced by %r" % (key, bad, got))
+    with open("config.ini", "w") as f:
+        json.dump({"ROM_SLOT": 1, "ROM_SM": 10}, f)
+    got = t.LOAD_CONFIG()
+    check(got["PRINTER_SIZE"] == [80, 72] and got["PRINTER_BMP"] == [512, 384],
+          "LOAD_CONFIG: PRINTER_SIZE / PRINTER_BMP missing: the defaults (%r %r)"
+          % (got["PRINTER_SIZE"], got["PRINTER_BMP"]))
 
     print("tpi:automount")
     tap_root = os.path.join(d, "TAP")

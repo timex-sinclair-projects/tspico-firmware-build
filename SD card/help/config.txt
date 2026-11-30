@@ -31,3 +31,7 @@ AUTOMOUNT: See automount
 SPEECH_GREETING: See greet (v3)
 PRINTER_AUTOLF, PRINTER_AUTOPG:
   See autolf, autopg
+PRINTER_SIZE: [cols, lines],
+  default [80, 72]. See prnsz
+PRINTER_BMP: [width, height],
+  default [512, 384]. See bmp

@@ -24,8 +24,8 @@ to the `TextCapture` held in `PRT` and hands each COPY body to `COPY_BMP`;
 `PRINT_FLUSH` writes `PRT.buf` to the capture file `prn_path`, opened with
 `next_name`, once the buffer passes `PRINT_FLUSH_AT` (4096 bytes), before
 any other command, and on `tpi:clprint` / `tpi:opprint`; `COPY_BMP` scales
-the picture to `bmp_size`, 512×384 by default ([tspico-dispatch.md](tspico-dispatch.md)
-for the three functions, [tspico-state.md](tspico-state.md) for the four
+the picture to `bmp_size`, 512×384 by default or `config.ini`'s `PRINTER_BMP` ([tspico-dispatch.md](tspico-dispatch.md)
+for the three functions, [tspico-state.md](tspico-state.md) for the
 globals, [tspico-commands.md](tspico-commands.md) for `PRN_OPEN`,
 `PRN_CLOSE`, `PRN_FLAG`, `PRN_SIZE` and `PRN_BMP`). The whole path from
 `LPRINT` to the file is [flows/printer.md](../flows/printer.md); the user's
@@ -116,8 +116,8 @@ in `tspico.py`, created at import. Its fields:
 
 | Field | Type, initial | Set by | Read by |
 |---|---|---|---|
-| `cols` | int, 80 | `__init__`; `PRN_SIZE` (`tpi:prnsz`, 0–255) | `feed`: wrap at this column; 0 = never |
-| `lines` | int, 72 | `__init__`; `PRN_SIZE` | `_newline`: lines per page for AUTOPG (0: no form feeds, as NOAUTOPG); `PRN_FLAG`'s and `PRN_SIZE`'s messages |
+| `cols` | int, 80 | `__init__`; `TS2068_IO` at boot (`config.ini`'s `PRINTER_SIZE`); `PRN_SIZE` (`tpi:prnsz`, 0–255) | `feed`: wrap at this column; 0 = never |
+| `lines` | int, 72 | `__init__`; `TS2068_IO` at boot (`PRINTER_SIZE`); `PRN_SIZE` | `_newline`: lines per page for AUTOPG (0: no form feeds, as NOAUTOPG); `PRN_FLAG`'s and `PRN_SIZE`'s messages |
 | `autolf` | bool, False | `__init__`; `TS2068_IO` at boot (`config.ini`'s `PRINTER_AUTOLF`); `PRN_FLAG` (`tpi:autolf` / `noautolf`) | `_newline`: ENTER becomes CR LF instead of LF |
 | `autopg` | bool, False | `__init__`; `TS2068_IO` at boot (`PRINTER_AUTOPG`); `PRN_FLAG` (`tpi:autopg` / `noautopg`) | `_newline`: a form feed every `lines` lines |
 | `buf` | `bytearray`, empty | `reset`; `feed`; `PRINT_FLUSH` replaces it with an empty one after writing, or when more than 32768 bytes have piled up with no card | `PRINT_IO` (`len(PRT.buf) >= PRINT_FLUSH_AT`), `PRINT_FLUSH`, the dispatcher's "flush before any other command" test |
@@ -291,7 +291,7 @@ whole-picture buffer exists ("2048x1536 would not fit": that picture is
 
 The default `bmp_size` of 512×384 makes `COPY_BMP` pass `sx = sy = 2` for a
 256-wide screen and `sx = 1, sy = 2` for the hi-res one, so both come out
-512 wide; `tpi:bmp` accepts widths of 256, 512, 1024, 2048 or 4096 and
+512 wide; `tpi:bmp` and `PRINTER_BMP` accept widths of 256, 512, 1024, 2048 or 4096 and
 heights of 192, 384, 768 or 1536, with 1596 read as 1536 as the manual
 misprints it (`PRN_BMP`). Pinned by `printer_hosttest.py`: a 512×384 file is
 14 + 40 + 64 + 256 × 384 = 98,422 bytes with a consistent header, 4 bpp and

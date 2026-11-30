@@ -379,7 +379,9 @@ from array import array
 # card only while the Z80 is parked in a READY wait: see PRINT_FLUSH.
 PRT = TextCapture()
 prn_path = None             # the open /sd/VLPRINT capture; None: next char opens one
-bmp_size = (512, 384)       # SAVE "tpi:bmp" CODE x,y
+bmp_size = (512, 384)       # SAVE "tpi:bmp" CODE x,y; PRINTER_BMP in config.ini at power-on
+BMP_WIDTHS = (256, 512, 1024, 2048, 4096)   # the sizes tpi:bmp and PRINTER_BMP accept
+BMP_HEIGHTS = (192, 384, 768, 1536)
 PRINT_FLUSH_AT = 4096       # buffered text that forces a flush mid-printout
 
 #####################
@@ -6159,6 +6161,8 @@ def LOAD_CONFIG():
     default_values["AUTOMOUNT"] = ""                           # a .tap mounted at power-on, from the card's top (tpi:automount); "": none
     default_values["PRINTER_AUTOLF"] = False                   # printer capture: CR+LF line ends at power-on (tpi:autolf changes it until the next)
     default_values["PRINTER_AUTOPG"] = False                   # ... a form feed every page length at power-on (tpi:autopg)
+    default_values["PRINTER_SIZE"] = [80, 72]                  # ... columns and lines per page at power-on (tpi:prnsz)
+    default_values["PRINTER_BMP"] = [512, 384]                 # ... COPY picture size at power-on (tpi:bmp)
     default_values["FW_VERSION"] = FW_VERSION
     default_values["ROM_VERSION"] = ROM_VERSION                # the ROM this firmware ships with
     # Fill any missing values with the default
@@ -6195,7 +6199,8 @@ def LOAD_CONFIG():
     # The modem's keys (the v3 card, docs/v3-modem-proposal.md): a mode it
     # knows, a pace from 0 (none) to the line's 115200, an idle time from a
     # minute to a day; the joystick's on/off; the cartridge dock's on/off; speech's volume, rate and ports,
-    # the greeting and the auto-mount; the printer's line ends and paging. Anything else is logged and replaced, as
+    # the greeting and the auto-mount; the printer's line ends, paging, page size
+    # and COPY picture size. Anything else is logged and replaced, as
     # above.
     for key, ok in (("MODEM_MODE", lambda v: v in ("2050", "hayes", "off")),
                     ("MODEM_BAUD", lambda v: type(v) is int and 0 <= v <= 115200),
@@ -6208,7 +6213,12 @@ def LOAD_CONFIG():
                     ("SPEECH_GREETING", lambda v: type(v) is str),
                     ("AUTOMOUNT", lambda v: type(v) is str),
                     ("PRINTER_AUTOLF", lambda v: type(v) is bool),
-                    ("PRINTER_AUTOPG", lambda v: type(v) is bool)):
+                    ("PRINTER_AUTOPG", lambda v: type(v) is bool),
+                    ("PRINTER_SIZE", lambda v: type(v) is list and len(v) == 2
+                     and all(type(n) is int and 0 <= n <= 255 for n in v)),
+                    ("PRINTER_BMP", lambda v: type(v) is list and len(v) == 2
+                     and v[0] in BMP_WIDTHS and v[1] in BMP_HEIGHTS
+                     and type(v[0]) is int and type(v[1]) is int)):
         if not ok(init_values[key]):
             LOG("Incorrect %s %r. Using default value of %r instead"
                 % (key, init_values[key], default_values[key]), 2)
@@ -7839,7 +7849,7 @@ def PRN_BMP(pre, cmd):
     if x or y:
         if y == 1596:                               # as printed in the manual
             y = 1536
-        if x not in (256, 512, 1024, 2048, 4096) or y not in (192, 384, 768, 1536):
+        if x not in BMP_WIDTHS or y not in BMP_HEIGHTS:
             SEND_MSG("BMP size: use 256-4096 x 192-1536", "", _4_Q_Parameter)
             return
         bmp_size = (x, y)
@@ -8202,6 +8212,7 @@ def TS2068_IO():                                                         # Main 
     global TSP
     
     global EXT_SA_FUNCT
+    global bmp_size
     
     busy = False
     dead = True
@@ -8239,6 +8250,8 @@ def TS2068_IO():                                                         # Main 
 
     PRT.autolf = init_values.get("PRINTER_AUTOLF", False)              # the printer's settings at power-on (#335)
     PRT.autopg = init_values.get("PRINTER_AUTOPG", False)
+    PRT.cols, PRT.lines = init_values.get("PRINTER_SIZE", (80, 72))       # page size and COPY picture size (#457)
+    bmp_size = tuple(init_values.get("PRINTER_BMP", (512, 384)))
 
     board.dock_cart(TSP.dock_cart)                                     # a cartridge in the 2068's dock: dock reads left to it
     need_sd = TSP.ROM_SM & 3 == 3 or (TSP.ROM_SM >> 2 == 3 and not TSP.dock_cart)  # v3: a boot or dock slot on the SD card
