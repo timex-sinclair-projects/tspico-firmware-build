@@ -13,4 +13,8 @@ Set verbose to off.
   SAVE "tpi:verbose on"
 Set verbose to on.
 
-See also: loglevel
+The default is off or the
+setting for VERBOSE in the
+config.ini file.
+
+See also: loglevel, config

@@ -16,6 +16,7 @@ it supplies:
 The v3 board adds:
 - Speech synthesis
 - Wi-Fi modem
+- Kempston joystick port
 - Audio jack
 
 SRAM and Flash RAM
@@ -115,4 +116,4 @@ send as much text as you like to
 be spoken.
 
 See also: boot dock, zx48, say,
-greet, modem, printing
+greet, modem, printing, config

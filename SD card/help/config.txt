@@ -7,15 +7,31 @@ Thonny Python development
 application. It is a JSON format
 file of key/value pairs:
 
-  {"ROM_VERSION": "2.0",
+  {"ROM_VERSION": "2.5",
    "LOG_LEVEL": 2,
-   "FW_VERSION": "2.0",
+   "FW_VERSION": "2.5",
    "ZX_TAPE_COMPAT": false,
    "DCK_SLOT": 0,
    "ROM_SM": 10,
    "ROM_SLOT": 1,
    "DOCK_CART": false,
-   "VERBOSE": false}
+   "PRINTER_AUTOLF": false,
+   "PRINTER_AUTOPG": false,
+   "AUTOMOUNT": "",
+   "TELEMETRY": false,
+   "VERBOSE": false,
+   "LED_BRIGHTNESS": 5,
+   "MODEM_MODE": "2050",
+   "MODEM_BAUD": 300,
+   "MODEM_IDLE_MIN": 10,
+   "SPEECH_VOLUME": 35,
+   "SPEECH_RATE": 100,
+   "SPEECH_PORTS": true,
+   "SPEECH_GREETING": "",
+   "KEMPSTON":true}
+
+Those after VERBOSE are for v3
+board features.
 
 LOG_LEVEL: See help for loglevel
 ZX_TAPE_COMPAT: See ZX48
@@ -33,3 +49,7 @@ AUTOMOUNT: See automount
 SPEECH_GREETING: See greet (v3)
 PRINTER_AUTOLF, PRINTER_AUTOPG:
   See autolf, autopg
+
+See also: loglevel, zx48, dock,
+boot, verbose, automount, modem,
+greet, autolf, autopg

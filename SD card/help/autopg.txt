@@ -6,9 +6,13 @@ SAVE "tpi:noautopg"
 Set the virtual printer to
 include a form feed (FF)
 character (ASCII 12) every page
-length or not (the default).
+length or not (noautopg, the
+default).
 
 This setting lasts until the
-TS-Pico is switched off.
+TS-Pico is switched off. The
+default at power-on is noautopg
+or the config setting for
+PRINTER_AUTOPG.
 
-See also: picopt
+See also: picopt, config, autolf

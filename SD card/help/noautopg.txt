@@ -1,0 +1,5 @@
+TS-Pico Command         NOAUTOPG
+--------------------------------
+SAVE "tpi:noautopg"
+
+See also: autopg

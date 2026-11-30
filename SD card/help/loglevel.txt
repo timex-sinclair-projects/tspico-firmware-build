@@ -16,4 +16,8 @@ Set the level to n:
   3 = Critical
   4 = Special messages only
 
+The default is 2 or the setting
+for LOG_LEVEL in the config.ini
+file.
+
 See also: config, log
