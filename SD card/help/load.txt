@@ -55,7 +55,8 @@ A file of bytes without a header
 can be loaded with:
   LOAD "f:..."CODE addr
 
-See also: close, dir, tapdir,   format, OPEN#
+See also: close, dir, tapdir,
+format, OPEN#, dck, roms
 
 BASIC Command               LOAD
 --------------------------------

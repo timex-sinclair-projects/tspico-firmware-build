@@ -1,0 +1,7 @@
+BASIC keyword               STEP
+--------------------------------
+This is an optional keyword used
+in a FOR command to specify the
+increment of the loop variable.
+
+See also: FOR, TO

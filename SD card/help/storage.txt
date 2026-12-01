@@ -70,4 +70,4 @@ Character array:
 - 2 bytes for each dim size.
 - Bytes of chars. (1 byte each)
 
-See also: arrays,numbers,memory
+See also: DIM, numbers, memory

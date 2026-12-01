@@ -1,4 +1,4 @@
-TS-Pico Topic: Printing
+TS-Pico Printing
 --------------------------------
 The TS-Pico defaults to sending
 print output to the TS2040 hard-

@@ -5,7 +5,7 @@ CHR$ x
 Character whose CODE is x
 rounded to the nearest integer.
 
-See also: CODE, strings
+See also: CODE
 
 Special Timex 2068 Characters
 ================================

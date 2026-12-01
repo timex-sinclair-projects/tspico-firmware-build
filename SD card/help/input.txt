@@ -42,4 +42,4 @@ will not appear.
 
   INPUT #4;a$
 
-See also: PRINT, expressions, streams
+See also: PRINT, streams

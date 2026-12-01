@@ -6,7 +6,8 @@ Define a bounded execution loop.
 Sets up the control variable x,
 overwriting an existing variable
 of that name. Must be in a
-program.
+program. The variable name can
+only be a single letter.
 
 The loop starts the control
 variable at the first value, a,
@@ -34,4 +35,5 @@ avoided.
   20 PRINT "x=";x
   30 NEXT x
 
-See also: NEXT, GOTO, numbers,  storage, aros
+See also: NEXT, GOTO, numbers,
+storage, aros, LET

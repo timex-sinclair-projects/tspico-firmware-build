@@ -37,8 +37,8 @@ Print positions are written the
 same way: \{COMMA} for a comma
 between items, \{AT 5,10} and
 \{TAB 8}. Copyright \* is
-written as \\*, and a backslash
-itself as \\\\.
+written as backslash followed by
+*, and a backslash itself as \\.
 
 COPY sends the screen to bitmap
 files: /VSCREEN/SCRnnnn.BMP, one
