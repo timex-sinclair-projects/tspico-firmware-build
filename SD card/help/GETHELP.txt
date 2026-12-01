@@ -1,9 +1,9 @@
 TS-Pico Quick Help
-------------------
+================================
 SAVE "tpi:help command"
   More info on command or topic,
-  including BASIC keywords. Try:
-    SAVE "tpi:help basic"
+  including BASIC keywords.
+  Try: SAVE "tpi:help basic"
 SAVE "tpi:help ?"
   List topics in /sd/help/*.txt
 
@@ -15,12 +15,11 @@ and a file to mount and load
 using the TS-Pico's interactive
 cd and directory.
 
-At a "scroll? (Y/n)" prompt, you
+At a "Scroll? (Y/n)" prompt, you
 can press 1-9 or 0 to scroll
 only 1-10 lines at a time.
 
-Navigate
---------
+----------- Navigate -----------
 MOVE TO "fname"  Change to dir.
 MOVE TO ""       Pick a dir.
 MOVE TO "-"      Previous dir.
@@ -28,8 +27,7 @@ SAVE "tpi:path"  Show cur. dir.
 An fname can use ? and * to
 match a single file.
 
-Catalog
--------
+----------- Catalog ------------
 CAT              See the dir.
 CAT ""           Pick a file
 CAT "fspec"      List some files
@@ -37,27 +35,24 @@ An fspec can use ? and * to
 match multiple files:
   "foo.tap", "*.tap", "fo?.tap"
 
-Mount
------
+-------- Mount a File ----------
 LOAD "tpi:fname"  Mount by name
 LOAD "tpi:nn"     Mount by index
 Mount a .tap, .dck, .rom, or
 .bin type to work with.
 Unmount with: SAVE "tpi:close"
 
-LOAD from the mounted file
---------------------------
+------ LOAD From Mounted -------
 Use LOAD as with tape for .tap:
   LOAD ""  or LOAD "name"
 Use SAVE/VERIFY/MERGE also.
 List the files inside: CAT ">"
-List in other: CAT "fname.tap" 
+Inside another: CAT "fname.tap" 
 
 For .dck/.rom/.bin, use LOAD ""
 to start the DCK or ROM loader.
 
-Other disk commands
--------------------
+------ More Disk Commands ------
 MOVE "fname" TO "new"    Rename
 MOVE "fspec" TO "dir"    Move
 COPY "fspec" TO "dest"   Copy
@@ -67,8 +62,7 @@ FORMAT ":label"   Label SD card
 ERASE fspec       Erase file(s)
 LIST "fname"      Display a file
 
-Other
------
+-------- Other Commands --------
 SAVE "tpi:sdcard"
   SAVE/LOAD using the SD card
 SAVE "tpi:tape"
@@ -80,19 +74,18 @@ SAVE "tpi:verbose on/off"
 SAVE "tpi:info"
   System info summary
 
-Topics for more
----------------
-- boot      - Printing
-- dock      - Streams
-- log       - native-files
-- config    - BASIC
-- ts-pico
+------- Topics for More --------
+  - boot        - Mounting
+  - dock        - Printing
+  - log         - Streams
+  - config      - native-files
+  - ts-pico     - BASIC
 
-Also command help for any
+Also use command help for any
 mentioned here for more detail.
 
 See also: BASIC, LOAD, SAVE,
 VERIFY, MERGE, CAT, MOVE, ERASE,
 FORMAT, LIST, close, dock, boot,
 log, zx48, printing, streams,
-native-files, ts-pico
+native-files, ts-pico, mounting
