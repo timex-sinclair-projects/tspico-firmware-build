@@ -53,8 +53,10 @@ AUTOMOUNT: See automount
 SPEECH_GREETING: See greet (v3)
 PRINTER_AUTOLF, PRINTER_AUTOPG:
   See autolf, autopg
-PRINTER_SIZE: See prnsz
-PRINTER_BMP: See bmp
+PRINTER_SIZE: [cols, lines]
+  See prnsz
+PRINTER_BMP: [width, height]
+  See bmp
 
 See also: loglevel, zx48, dock,
 boot, verbose, automount, modem,
