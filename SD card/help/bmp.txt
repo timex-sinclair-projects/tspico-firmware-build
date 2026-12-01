@@ -5,6 +5,8 @@ SAVE "tpi:bmp"[CODE w,h]
 Set the virtual printer bitmap
 pixel size wo width w and height
 h. The default is w=512, h=384
+or the values specified for
+PRINTER_BMP in config.ini.
 
 w can be: 256/512/1024/2048/4096
 h can be: 192/384/768/1536
@@ -12,4 +14,4 @@ h can be: 192/384/768/1536
 SAVE "tpi:bmp" alone shows the
 current size.
 
-See also: picopt, copy
+See also: picopt, copy, config

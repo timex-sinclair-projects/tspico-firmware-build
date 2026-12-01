@@ -12,7 +12,9 @@ is 80). Pages get a form-feed
 inserted after the set number of
 lines (0 to 255, default is 72),
 however, only if tpi:autopg is
-set.
+set. The defaults are 80 and 72
+or whatever is set for
+PRINTER_SIZE in config.ini.
 
 SAVE "tpi:prnsz" alone shows the
 current size. The values can be
@@ -20,4 +22,4 @@ given in the command string or
 as CODE arguments.
 
 See also: picopt, printing,
-autolf, autopg, bmp
+autolf, autopg, bmp, config

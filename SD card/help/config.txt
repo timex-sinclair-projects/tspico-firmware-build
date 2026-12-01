@@ -4,8 +4,10 @@ A file in the root folder of the
 TS-Pico's internal flash memory.
 This can be accessed with the 
 Thonny Python development 
-application. It is a JSON format
-file of key/value pairs:
+application and connecting the
+TS-Pico to your computer via
+it's USB port. It is a JSON
+format file of key/value pairs:
 
   {"ROM_VERSION": "2.5",
    "LOG_LEVEL": 2,
@@ -17,6 +19,8 @@ file of key/value pairs:
    "DOCK_CART": false,
    "PRINTER_AUTOLF": false,
    "PRINTER_AUTOPG": false,
+   "PRINTER_SIZE": [80, 72],
+   "PRINTER_BMP": [512, 384],
    "AUTOMOUNT": "",
    "TELEMETRY": false,
    "VERBOSE": false,
@@ -49,7 +53,10 @@ AUTOMOUNT: See automount
 SPEECH_GREETING: See greet (v3)
 PRINTER_AUTOLF, PRINTER_AUTOPG:
   See autolf, autopg
+PRINTER_SIZE: See prnsz
+PRINTER_BMP: See bmp
 
 See also: loglevel, zx48, dock,
 boot, verbose, automount, modem,
-greet, autolf, autopg
+greet, autolf, autopg, prnsz,
+bmp
