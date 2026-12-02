@@ -1,23 +1,22 @@
-# TS-Pico 2.4 guided tour (the release video's demo program)
+# TS-Pico 2.5 guided tour (the release video's demo program)
 
-`tour.bas` is a BASIC program for a real TS-2068 with a TS-Pico on release 2.4: ROM 2.4 and
-firmware 2.4 (it uses `COPY`/`MOVE`, `LIST "file"`, `RESTORE #`, `CAT #` and `x:`, from
-#349, #405 and #406, new in 2.4). It walks through what is new since version 1.1, one chapter per feature, for the
+`tour.bas` is a BASIC program for a real TS-2068 with a TS-Pico on release 2.5: ROM 2.5 and
+firmware 2.5 (it uses `COPY`/`MOVE`, `LIST "file"`, `RESTORE #`, `CAT #` and `x:`, from
+#349, #405 and #406, new in 2.4, and `CAT ">"` for the mounted tape, #444). It walks through
+what is new since version 1.1, one chapter per feature, for the
 release video aimed at 1.1 owners. Each chapter opens with a title card, then runs its
 commands a step at a time: the command about to run is shown on a yellow strip, a blue
 caption says what to look at, and the presenter presses a key to go on. Nothing moves until
 a key is pressed, so the narration sets the pace.
 
 The whole tour was run in the emulator (`tools/emu`: ZEsarUX running
-`src/rom/TSPICO-24.ROM`, `pico_host.py` running the real firmware), twice in a row from a
+`src/rom/TSPICO-25.ROM`, `pico_host.py` running the real firmware), twice in a row from a
 fresh copy of the card, with identical screens both times. See [Testing](#testing).
 
-The tour, its art and the [video script](../video-script.md) are release 2.4's. The tools now
-run ROM 2.5, the release ROM (`build.py` takes its letters from `src/rom/TSPICO-25.ROM`,
-and the emulator runs it), where chapter 1's `PRINT PEEK 101` gives 37, not the 36 its
-caption explains. They have not been revised for 2.5, except that chapters 4 and 9 show the
-tape with `CAT ">"` (#444: `CAT ""` is now the menu of files). That change was run twice on
-ROM 2.5 in the emulator, with identical screens, and pictures 09 and 12 come from that run.
+2.5's own additions (the TS-2068 Megabank and its RAM disk) and cartridge dock mode (#442:
+a real cartridge in the 2068's dock with the TS-Pico fitted) aren't in the tour: the
+Megabank needs its board, and cartridges restart the 2068. The video shows cartridges by
+hand, after the tour.
 
 ## Files
 
@@ -105,7 +104,7 @@ slower in the emulator than on the board.
 
 | # | Title | What it shows | Presenter presses | Steps | Time |
 |---|---|---|---|---|---|
-| 1 | Welcome to TS-Pico 2.4 | `PRINT PEEK 101` gives 36 (ROM 2.4); the keywords (`CAT COPY MOVE ERASE FORMAT LIST OPEN #`), the rest `SAVE "tpi:..."`, LOAD "tpi:..." only mounts; `SAVE "tpi:info"` | keys only | 1-3 | 14 s |
+| 1 | Welcome to TS-Pico 2.5 | `PRINT PEEK 101` gives 37 (ROM 2.5); the keywords (`CAT COPY MOVE ERASE FORMAT LIST OPEN #`), the rest `SAVE "tpi:..."`, LOAD "tpi:..." only mounts; `SAVE "tpi:info"` | keys only | 1-3 | 14 s |
 | 2 | Listings in color | `CAT`; `CAT "*.tap"`; `CAT "library"`, which stops at `(71%) Scroll? (Y/n)` | **Y** at Scroll? (N stops the list) | 4-7 | 15 s |
 | 3 | Folders | `FORMAT "tour/"`, `MOVE TO "tour"`, `SAVE "tpi:path"`, `MOVE TO "-"`, `tpi:path`; `CAT` with `<tour>` in it | keys only | 8-10 | 10 s |
 | 4 | Copies, renames and tapes | `COPY "multi.tap" TO "tour"`; `MOVE TO "tour"`; `COPY "/art.tap" TO "pics.tap"`; `FORMAT "songs.tap"`; `CAT`; `CAT "multi.tap"` (the blocks in a TAP, not mounted); `CAT ">"` (the new tape: empty, append on); `SAVE "tpi:close"`; `MOVE "songs.tap" TO "tunes.tap"` (a rename); `CAT "*.tap"` | keys only | 11-15 | 15 s |
@@ -175,6 +174,16 @@ on the screen within 3 s is pressed again, up to six times (finding 9). Later ru
 with `RUN`. It prints each step's time and compares the runs' screens, as text and pixel by
 pixel; each step's screen text and picture are kept (`runN/wNN.txt`, `wNN.bmp`). The tour POKEs a step counter at 64000 for it (and
 CLEARs 63999 to make room); that has no other effect.
+
+Results on 2026-12-01 (the 2.5 tour: `main` at 2bcab17, after v2.5, with `CAT ">"` and
+cartridge dock mode; `TSPICO-25.ROM`):
+
+- Two runs in a row from a fresh card: both ended with 0 OK, 9999:1 (276 s); 62/62 steps'
+  text the same and 50/50 step pictures the same pixel for pixel; no firmware traceback.
+  Chapter 1 shows `PRINT PEEK 101` as 37 and `tpi:info` as firmware 2.5, ROM 2.5. One Y at a
+  Scroll? was missed and pressed again (emulator only, as before). `screens/` comes from run 1.
+- A board on v2.5 itself can't run chapters 4 and 9: `CAT ">"` (#449) came after the tag.
+  Run the tour on the release after v2.5.
 
 Results on 2026-10-16 (this branch's firmware, `TSPICO-23.ROM`):
 
