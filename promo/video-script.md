@@ -11,7 +11,7 @@ the upgrade, no filler words, a plain close. The upgrade follows the updater as 
 tape (#444: `CAT ""` is now a menu of files). The by-hand section adds a real cartridge in
 the 2068's own dock slot (cartridge dock mode, #442).
 
-**Record on the release after v2.5.** The tour uses `COPY`/`MOVE`, `LIST "file"`,
+**Record on 2.5.1 or later** (released 2026-12-01). The tour uses `COPY`/`MOVE`, `LIST "file"`,
 `RESTORE #`, `CAT #` and `x:` (2.4: #349, #405, #406) and `CAT ">"` (#449), and the by-hand
 section uses cartridge dock mode (#442). `CAT ">"` and dock mode came after the v2.5 tag. The
 demo program is [`demo/`](demo/README.md); the flyer and web post say the same things, so
@@ -142,8 +142,9 @@ Hold the card for a beat, then cut to the steps.
 
 | Picture | Sound |
 |---|---|
-| **TV**: `SAVE "tpi:dock" CODE 0,3`; `DOCK is the cartridge slot`. | "A cartridge in the 2068's own dock slot works too, with the TS-Pico fitted. SAVE "tpi:dock" CODE 0,3 gives the dock to it." |
+| **TV**: `SAVE "tpi:dock" CODE 0,3`; `DOCK is the cartridge slot`. | "Until now, a cartridge plugged into the 2068's own dock slot clashed with the TS-Pico, because both answered the same memory reads. In 2.5.1, SAVE "tpi:dock" CODE 0,3 gives the dock to the cartridge." |
 | **CAM**: the 2068 switched off; the cartridge into the dock slot; switched on. **TV**: the cartridge running (black and white bars for a moment first are normal: trim them). | "Switch the 2068 off, plug the cartridge in, and switch on. The 2068 runs it as it would without the TS-Pico." |
+| **CAM**: hand on **D** at switch-on (optional). **TV**: `SAVE "tpi:info"`, the Dock line reading `cart`. | "Holding D skips it here too. The setting stays when we switch off, and SAVE "tpi:info" shows the dock as cart." |
 | **CAM**: switched off, the cartridge out, switched on. **TV**: `SAVE "tpi:dock" CODE 2,0`; `Take the cartridge out first`. | "When we're done, we switch off, take the cartridge out and switch on again. SAVE "tpi:dock" CODE 2,0 takes the dock back, with the Spectrum ROM in it." |
 
 **ZX Spectrum mode.** (Leave this until last: it ends the session. It needs the dock back, as above.)
