@@ -1,18 +1,18 @@
 ---
 layout: post
-title: "Still on 1.1? TS-Pico 2.4 Is a Free Upgrade"
+title: "Still on 1.1? TS-Pico 2.5 Is a Free Upgrade"
 lang: en
 date: 2026-10-16 00:00:00 -0400
 ---
 
 **CAT. COPY. MOVE. ERASE. FORMAT.** The disk keywords Timex built into the 2068 and never
-finished now work, on your TS-Pico's SD card. TS-Pico 2.4 replaces version 1.1 with new firmware and
+finished now work, on your TS-Pico's SD card. TS-Pico 2.5 replaces version 1.1 with new firmware and
 a new ROM, and installs from a web browser in about fifteen minutes. It's free.
 
 <img src="{{ '/assets/flyer/ts2068-line.svg' | relative_url }}" alt="A TS 2068 with a TS-Pico behind it"
      style="display: block; width: 100%; background: #b4b1ab; border-radius: 4px;">
 
-[Download the flyer (PDF, letter, front and back)]({{ '/assets/flyer/tspico-2.4-flyer.pdf' | relative_url }})
+[Download the flyer (PDF, letter, front and back)]({{ '/assets/flyer/tspico-2.5-flyer.pdf' | relative_url }})
 to print or pass on to your user group.
 
 ## What's new since 1.1
@@ -50,7 +50,7 @@ with the TS-Pico firmware, sorted into folders, with short names you can type an
 plus a guided tour of the TS-Pico itself. Free, from archive.org.
 
 **Also:** help pages for every command on the card, folders of up to 300 files, a better ZX
-Spectrum mode, a new [User Manual]({{ '/manual/user-manual.html' | relative_url }}) (as a PDF
+Spectrum mode, real cartridges in the 2068's own dock slot, a new [User Manual]({{ '/manual/user-manual.html' | relative_url }}) (as a PDF
 or a booklet to print), a [Quick Start Guide]({{ '/manual/quick-start.html' | relative_url }}),
 a Quick Reference Guide and a Programmer's Manual. The firmware is open source.
 
@@ -83,4 +83,4 @@ The full list is in [What's New in the TS-Pico Since 1.1]({{ '/updates/whats-new
    **TS-Pico-Updater.exe** from the
    [latest release](https://github.com/timex-sinclair-projects/tspico-firmware-build/releases/latest)
    instead.
-3. Follow the steps. The update always erases the Pico and updates the TS-2068 ROM. Afterwards `PRINT PEEK 101` gives **36**.
+3. Follow the steps. The update always erases the Pico and updates the TS-2068 ROM. Afterwards `PRINT PEEK 101` gives **37**.
