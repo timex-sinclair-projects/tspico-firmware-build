@@ -19,6 +19,12 @@
  *                raw REPL and, if missing or older, written through the
  *                card's relay (tsbus.esp_relay) with espflash.js.
  *
+ * Two pages share this file, each for one board (<body data-board>):
+ * index.html the TS-Pico 2.x (RP2040), v3/index.html the v3 card (RP2350B).
+ * A board that isn't the page's is refused, with a link to its page
+ * (#other-board). The v3 page sits one level down, so it fetches the
+ * channel from one level up (BASE).
+ *
  * Everything is fetched same-origin from the release/ channel directory,
  * built by build-payload.sh and published by pages.yml. ?channel=main loads
  * the main/ one instead (for testing a build before it's released); the page
@@ -58,6 +64,8 @@ setReporter((title, err) => log(`${title}: ${err && err.message ? err.message : 
 // ?via=drive: always write through the RPI-RP2 drive, never WebUSB -- to test
 // that route, or when WebUSB half-works on a machine.
 const DRIVE_ONLY = new URLSearchParams(location.search).get('via') === 'drive'
+const PAGE_BOARD = document.body.dataset.board === 'v3' ? 'v3' : 'v2'
+const BASE = PAGE_BOARD === 'v3' ? '../' : ''
 const PICO_VID = 0x2E8A
 const ROM_BLOCKS = { 1: 128, 0: 64 }        // updater.asm: slot 1 is 32K, slot 0 the low 16K
 const ROM_FAIL = {
@@ -73,7 +81,8 @@ let serial = null        // WebSerial transport, open
 let raw = null           // MpRawMode, while in the raw REPL
 let boot = null          // UsbBootsel | DriveBootsel, while the Pico is in BOOTSEL
 let installed = null     // { fw, ver, from1x, mp } once read
-let board = null         // 'v2' (RP2040: the TS-Pico 2.x) or 'v3' (RP2350B: the v3 card), once known
+let board = PAGE_BOARD   // 'v2' (RP2040: the TS-Pico 2.x) or 'v3' (RP2350B: the v3 card): the page's
+let otherBoard = false   // the connected board is the other kind: this page won't install it
 let running = false
 
 // ---------------------------------------------------------------------------
@@ -86,6 +95,7 @@ function stage(name) { return $('st-' + name) }
 
 function setStage(name, state, msg) {
     const el = stage(name)
+    if (!el) return                         // a stage this page doesn't have (v3: wipe, rom; v2: modem)
     el.dataset.state = state
     if (msg !== undefined) el.querySelector('.msg').textContent = msg
     if (state !== 'active') {
@@ -95,10 +105,12 @@ function setStage(name, state, msg) {
 }
 
 function stageMsg(name, msg) {
+    if (!stage(name)) return
     stage(name).querySelector('.msg').textContent = msg
 }
 
 function stageProgress(name, frac) {
+    if (!stage(name)) return
     const bar = stage(name).querySelector('.progress')
     show(bar, true)
     bar.firstElementChild.style.width = Math.round(Math.min(1, frac) * 100) + '%'
@@ -126,7 +138,7 @@ class Stop extends Error {}                 // the user chose to stop; not a fai
 // Channel + manifest
 // ---------------------------------------------------------------------------
 async function fetchManifest(ch) {
-    const resp = await fetch(`${ch}/manifest.json`, { cache: 'no-store' })
+    const resp = await fetch(`${BASE}${ch}/manifest.json`, { cache: 'no-store' })
     if (!resp.ok) throw new Error('HTTP ' + resp.status)
     return await resp.json()
 }
@@ -151,18 +163,21 @@ async function loadChannel(ch) {
     $('payload-summary').textContent = `${m.files.length} files, ${sizeFmt(total)}` +
         (m.uf2 ? '' : ' — no firmware image in this channel')
 
-    setLink('dl-uf2', m.uf2 && `${ch}/${m.uf2}`)
-    setLink('dl-uf2-zip', m.uf2_zip && `${ch}/${m.uf2_zip}`)
-    setLink('dl-upgrade', m.upgrade_uf2 && `${ch}/${m.upgrade_uf2}`)
-    setLink('sdcard-link', m.sdcard && m.sdcard.path && `${ch}/${m.sdcard.path}`)
+    setLink('dl-uf2', m.uf2 && `${BASE}${ch}/${m.uf2}`)
+    setLink('dl-uf2-zip', m.uf2_zip && `${BASE}${ch}/${m.uf2_zip}`)
+    setLink('dl-upgrade', m.upgrade_uf2 && `${BASE}${ch}/${m.upgrade_uf2}`)
+    setLink('dl-uf2-v3', m.v3 && m.v3.uf2 && `${BASE}${ch}/${m.v3.uf2}`)
+    setLink('sdcard-link', m.sdcard && m.sdcard.path && `${BASE}${ch}/${m.sdcard.path}`)
     $('sdcard-note').textContent = m.sdcard ? `(${m.sdcard.files} files, ${sizeFmt(m.sdcard.size)})` : ''
     log(`Loaded ${ch} channel: firmware ${m.fw_version || '?'} (${m.tag}), ${m.files.length} files` +
-        (m.upgrade_uf2 ? ', ROM updater included.' : ', no ROM updater.'))
+        (PAGE_BOARD === 'v3' ? (m.v3 ? ', v3 firmware included.' : ', nothing for the v3 card.')
+        : m.upgrade_uf2 ? ', ROM updater included.' : ', no ROM updater.'))
     refreshPlan()
 }
 
 function setLink(id, href) {
     const a = $(id)
+    if (!a) return                          // a link this page doesn't have
     if (href) { a.href = href; a.classList.remove('disabled') }
     else { a.removeAttribute('href'); a.classList.add('disabled') }
 }
@@ -191,7 +206,9 @@ function refreshPlan() {
     const v3 = isV3()
     const hint = $('plan-hint')
     let problem = ''
-    if (!m) problem = 'No payload loaded.'
+    if (otherBoard) problem = PAGE_BOARD === 'v2' ? 'This page doesn’t install the v3 card.'
+        : 'This page installs only the v3 card.'
+    else if (!m) problem = 'No payload loaded.'
     else if (v3 && !m.v3) problem = 'This release has nothing for the v3 card.'
     else if (!v3 && !m.uf2) problem = 'This release has no firmware image. Use “Do it by hand”.'
     else if (!v3 && !m.upgrade_uf2) problem = 'This release has no ROM updater (upgrade.uf2).'
@@ -206,15 +223,17 @@ function refreshPlan() {
     show(hint, true)
     // Only stages that haven't run yet follow the board and the modem option.
     const plan = (name, on, off) => {
-        if (['pending', 'skipped', undefined].includes(stage(name).dataset.state)) {
+        if (stage(name) && ['pending', 'skipped', undefined].includes(stage(name).dataset.state)) {
             setStage(name, on ? 'pending' : 'skipped', on ? '' : off)
         }
     }
     plan('rom', !v3, 'Not on the v3 card: its ROMs are slot files, copied with the files.')
     const zim = m && m.v3 && m.v3.zimodem
-    show($('opt-modem-row'), v3 && !!zim)
-    enable($('opt-modem'), !running)
-    plan('modem', v3 && !!zim && $('opt-modem').checked,
+    if ($('opt-modem')) {
+        show($('opt-modem-row'), v3 && !!zim)
+        enable($('opt-modem'), !running)
+    }
+    plan('modem', wantModem(),
         !v3 ? 'Only on the v3 card.' : !zim ? 'This release has no modem firmware.' : 'Not this time.')
     plan('wipe', !v3, 'Never on the v3 card: it would erase your ROM slots.')
 }
@@ -231,6 +250,20 @@ function planText() {
     const steps = ['erase the Pico', 'update the TS-2068 ROM (you’ll type two commands on the 2068)',
         `install firmware ${manifest.fw_version}`, 'copy its files']
     return 'Start will ' + steps.join(', then ') + '. Keep the USB cable connected throughout.'
+}
+
+/** The board in front of us, from the REPL or the boot ROM. False when it
+ *  isn't the page's: the run is refused and #other-board links its page. */
+function foundBoard(b) {
+    otherBoard = b !== PAGE_BOARD
+    if ($('other-board')) show($('other-board'), otherBoard)
+    if (b === 'v3') log('This is a TS-Pico v3 card (RP2350B).')
+    if (otherBoard) {
+        log(PAGE_BOARD === 'v2' ? 'This page installs the TS-Pico 2.x. Use the v3 card’s updater (v3/).'
+            : 'This page installs the v3 card. Use the main updater (../) for a TS-Pico 2.x.', 'warn')
+    }
+    refreshPlan()
+    return !otherBoard
 }
 
 // ---------------------------------------------------------------------------
@@ -312,8 +345,7 @@ async function readInstalled() {
         log('Warning: this does not look like an RP2040/Pico.', 'warn')
     }
     // "TS-Pico v3 with RP2350" on the v3 card; "... with RP2040" on a Pico.
-    board = /RP2350/i.test(info.machine) ? 'v3' : 'v2'
-    if (board === 'v3') log('This is a TS-Pico v3 card (RP2350B).')
+    foundBoard(/RP2350/i.test(info.machine) ? 'v3' : 'v2')
     // The running firmware's own FW_VERSION (2.0 on) wins: Ctrl-C leaves its
     // module loaded, and config.ini can hold a stale one (a 2.0 board may
     // still say "1.00"). 1.x has no such constant, so fall back to
@@ -369,7 +401,9 @@ async function connect() {
         await enterRaw()
         installed = await readInstalled()
         $('installed-version').textContent = installed.fw
-        setStage('connect', 'done', `Connected. Installed: ${installed.fw}.`)
+        setStage('connect', otherBoard ? 'error' : 'done', otherBoard
+            ? `Connected, but this board isn’t one this page installs (installed: ${installed.fw}).`
+            : `Connected. Installed: ${installed.fw}.`)
         showConnected(true)
     } catch (err) {
         log('Connect failed: ' + err.message, 'error')
@@ -479,7 +513,7 @@ async function writeImage(name, path, label) {
 // The TS-2068 ROM update, driven from the 2068 and watched over serial
 // ---------------------------------------------------------------------------
 async function romUpdate() {
-    await writeImage('rom', `${channel}/${manifest.upgrade_uf2}`, 'the ROM updater')
+    await writeImage('rom', `${BASE}${channel}/${manifest.upgrade_uf2}`, 'the ROM updater')
     await boot.reboot()
     await reconnectSerial('rom')
 
@@ -621,7 +655,8 @@ async function restartFirmware() {
 // ---------------------------------------------------------------------------
 // The v3 card's modem: Zimodem on the ESP32-C3
 // ---------------------------------------------------------------------------
-const wantModem = () => isV3() && !!(manifest && manifest.v3 && manifest.v3.zimodem) && $('opt-modem').checked
+const wantModem = () => isV3() && !!(manifest && manifest.v3 && manifest.v3.zimodem) &&
+    !!$('opt-modem') && $('opt-modem').checked
 
 /** Python for the card: the modem off, the ESP32 restarted into Zimodem, and
  *  the version ATI reports ("4.0.3"), or "-" if nothing answers like Zimodem. */
@@ -674,7 +709,7 @@ async function installModem() {
         return
     }
     stageMsg('modem', `Downloading Zimodem ${z.version || ''}…`)
-    const image = new Uint8Array(await fetchBytes(`${channel}/${z.file}`))
+    const image = new Uint8Array(await fetchBytes(`${BASE}${channel}/${z.file}`))
 
     // Start the relay (it runs until the page goes quiet), then take the port
     // back raw: the usual transport decodes text, which would mangle the
@@ -746,7 +781,7 @@ async function uploadSlots(onDevice) {
     for (let i = 0; i < todo.length; i++) {
         const s = todo[i]
         stageMsg('files', `Writing ROM slot ${s.slot} (${i + 1}/${todo.length})…`)
-        const data = await fetchBytes(`${channel}/${s.file}`)
+        const data = await fetchBytes(`${BASE}${channel}/${s.file}`)
         await raw.writeFile('/' + s.path, data, 1024)        // 32K: bigger chunks than the default 128
         log(`  ✓ ${s.path} (${sizeFmt(data.byteLength)})`, 'ok')
     }
@@ -779,7 +814,7 @@ async function uploadFiles() {
     for (let i = 0; i < files.length; i++) {
         const f = files[i]
         stageMsg('files', `Writing ${f.path} (${i + 1}/${files.length})…`)
-        const data = await fetchBytes(`${channel}/pico/${f.path}`)
+        const data = await fetchBytes(`${BASE}${channel}/pico/${f.path}`)
         const [dir] = splitPath('/' + f.path)
         if (dir) await raw.makePath('/' + dir)
         await raw.writeFile('/' + f.path, data)
@@ -859,7 +894,7 @@ async function downgradeOk(wipe) {
     let target = isV3() ? manifest.v3.mp_version : manifest.mp_version
     if (!target) {
         const uf2 = isV3() ? manifest.v3.uf2 : manifest.uf2
-        try { target = uf2MicroPython(await fetchBytes(`${channel}/${uf2}`)) } catch (_e) { target = null }
+        try { target = uf2MicroPython(await fetchBytes(`${BASE}${channel}/${uf2}`)) } catch (_e) { target = null }
     }
     if (!target || verCmp(target, installed.mp) >= 0) return true
     log(`MicroPython downgrade: the Pico has v${installed.mp}, this firmware is built on v${target}.`, 'warn')
@@ -889,12 +924,9 @@ async function start() {
     try {
         await enterBootsel()
         // A board put in BOOTSEL by hand wasn't known until now.
-        if (boot.chip === 'RP2350' && !isV3()) {
-            board = 'v3'
-            log('This is a TS-Pico v3 card (RP2350B): no erase and no ROM update; its ROM slots are files.')
-            if (!manifest.v3) throw new Error('this release has nothing for the v3 card')
-            wipe = rom = false
-            refreshPlan()
+        if (!foundBoard(boot.chip === 'RP2350' ? 'v3' : 'v2')) {
+            throw new Error(PAGE_BOARD === 'v2' ? 'this is a v3 card: use the v3 card’s updater'
+                : 'this is a TS-Pico 2.x board: use the main updater')
         }
 
         if (wipe) {
@@ -916,9 +948,9 @@ async function start() {
 
         current = 'firmware'
         if (isV3()) {
-            await writeImage('firmware', `${channel}/${manifest.v3.uf2}`, `firmware ${manifest.fw_version} for the v3 card`)
+            await writeImage('firmware', `${BASE}${channel}/${manifest.v3.uf2}`, `firmware ${manifest.fw_version} for the v3 card`)
         } else {
-            await writeImage('firmware', `${channel}/${manifest.uf2}`, `firmware ${manifest.fw_version}`)
+            await writeImage('firmware', `${BASE}${channel}/${manifest.uf2}`, `firmware ${manifest.fw_version}`)
         }
         await boot.reboot()
         setStage('firmware', 'done', `Firmware ${manifest.fw_version} installed.`)
@@ -1028,10 +1060,10 @@ async function init() {
     } else {
         $('btn-connect').addEventListener('click', connect)
         $('btn-start').addEventListener('click', start)
-        $('opt-modem').addEventListener('change', refreshPlan)
+        if ($('opt-modem')) $('opt-modem').addEventListener('change', refreshPlan)
         const how = []
         if (UsbBootsel.supported() && !DRIVE_ONLY) how.push('USB (WebUSB)')
-        if (DriveBootsel.supported()) how.push('the RPI-RP2 drive')
+        if (DriveBootsel.supported()) how.push(PAGE_BOARD === 'v3' ? 'the RP2350 drive' : 'the RPI-RP2 drive')
         log(`This browser can write firmware via ${how.join(' or ') || 'nothing (use Do it by hand)'}.`)
     }
     await loadChannel(channel)
