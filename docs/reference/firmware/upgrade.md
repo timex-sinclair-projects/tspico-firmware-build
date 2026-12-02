@@ -994,7 +994,10 @@ next to the page: `release/` from the latest GitHub Release's `firmware.uf2`
 and `upgrade.uf2` assets and the Pico files at its tag, and `main/` from the
 latest green `build.yml` run's `tspico-firmware-uf2` and
 `tspico-upgrade-uf2` artifacts and the files at its commit, with the TAPs
-rebuilt by `build-basic.sh` for that commit. The page installs from `release/`;
+rebuilt by `build-basic.sh` for that commit. Two pages share `app.js`: `index.html` at `/updater/` installs the
+TS-Pico 2.x and `v3/index.html` at `/updater/v3/` the v3 card (`<body
+data-board>`); each refuses the other board and links its page. They
+install from `release/` (the v3 page from `../release/`);
 `?channel=main` (the Windows program's `--channel main`) loads `main/`
 instead, for testing a build before it is released, and neither offers a
 choice. A release from before `upgrade.uf2` existed has `upgrade_uf2: null`,
