@@ -6,8 +6,8 @@ date: 2026-10-05 06:00:00 -0400
 ---
 
 The last TS-Pico software most owners installed was version 1.1. The current release,
-**2.4**, replaces it. It updates both halves of the TS-Pico: the **firmware** on the Pico
-(firmware 2.4), and the **TS-2068 ROM** in its flash chip (ROM 2.4). The firmware and
+**2.5.1**, replaces it. It updates both halves of the TS-Pico: the **firmware** on the Pico
+(firmware 2.5.1), and the **TS-2068 ROM** in its flash chip (ROM 2.5). The firmware and
 the ROM are made to work together, so install both. The
 [web updater]({{ site.updater_url | relative_url }}) does it from Chrome or Edge in about
 fifteen minutes.
@@ -194,7 +194,8 @@ much room is left on the card:
 - **Help on the card.** The `help` folder on the SD card has a page for every TS-Pico
   command and for the BASIC keywords.
 - **Cartridges.** `SAVE "tpi:dock" CODE 0,2` swaps back to the cartridge you had in the dock
-  before.
+  before, and `SAVE "tpi:dock" CODE 0,3` gives the dock to a real cartridge plugged into the
+  2068's own dock slot (user manual, 8.3).
 - **Under the hood.** The firmware now runs on MicroPython 1.29, and moves data to and from
   the 2068 with the Pico's DMA hardware.
 - **Manuals.** A new [User Manual]({{ '/manual/user-manual.html' | relative_url }}) covers every command, with pictures of what you'll
@@ -295,18 +296,16 @@ fresh clone to a tested change. It covers the host tests that CI runs on every p
 tests in `tools/emu`. The scripts that built and tested the software library are in
 `tools/sd-archive`.
 
-## Getting 2.4
+## Getting 2.5.1
 
 1. Switch the TS-2068 off.
-2. Open the [web updater]({{ site.updater_url | relative_url }}) in Chrome or Edge, connect
-   the TS-Pico by USB, and follow the steps. The update always erases the Pico and updates
-   the TS-2068 ROM. On Windows, run
-   **TS-Pico-Updater.exe** from the
-   [latest release](https://github.com/timex-sinclair-projects/tspico-firmware-build/releases/latest)
-   instead: it works the same way.
+2. Open the [web updater]({{ site.updater_url | relative_url }}) in Chrome or Edge, choose
+   **Mac**, connect the TS-Pico by USB, and follow the steps. The update always erases the
+   Pico and updates the TS-2068 ROM. On Windows, choose **Windows** and run
+   **TS-Pico-Updater.exe** instead: it works the same way.
 3. Keep the **P10 jumper** fitted. Writing the ROM to the flash chip needs it.
 
-Afterwards, `PRINT PEEK 101` on the 2068 gives **36** (ROM 2.4), and `SAVE "tpi:info"` shows
-firmware 2.4 and ROM 2.4.
+Afterwards, `PRINT PEEK 101` on the 2068 gives **37** (ROM 2.5), and `SAVE "tpi:info"` shows
+firmware 2.5.1 and ROM 2.5.
 
 Thanks to everyone who tested along the way.

@@ -134,7 +134,7 @@ file back when it changed anything; `PICO_STATUS` is built from what
 | Key | Type | Shipped | Meaning | Read by | Written by |
 |---|---|---|---|---|---|
 | LOG_LEVEL | int 0–4 | 2 | lowest level `LOG` keeps (0 INFO … 3 CRITICAL, 4 SPECIAL) | `LOAD_CONFIG` → `TSP.LOG_LEVEL` | `LOAD_CONFIG` (default) |
-| FW_VERSION | str | `"2.5"` | the firmware's version, for tools: `PICO_STATUS` ignores it and takes the module's own `FW_VERSION` | the web updater, to tell what a board runs (`web-updater/app.js` `readInstalled`, ~343–379; 1.1's file has none) | `LOAD_CONFIG` (default); the release |
+| FW_VERSION | str | `"2.5.1"` | the firmware's version, for tools: `PICO_STATUS` ignores it and takes the module's own `FW_VERSION` | the web updater, to tell what a board runs (`web-updater/app.js` `readInstalled`, ~343–379; 1.1's file has none) | `LOAD_CONFIG` (default); the release |
 | DCK_SLOT | int 0–15 | 0 | DOCK slot at power-on | `LOAD_CONFIG` → `TSP.DCK_SLOT`, `bank_sm` | `LOAD_CONFIG` (default) |
 | DOCK_CART | bool | `false` | cartridge dock mode: the dock is a cartridge in the 2068's own dock slot, and the TS-Pico leaves dock reads alone | `LOAD_CONFIG` → `TSP.dock_cart` → `board.dock_cart` in `TS2068_IO` | `LOAD_CONFIG` (default, or a bad value replaced), `SET_DOCK_CART` (`tpi:dock CODE 0,3` and the codes that end it) |
 | ZX_TAPE_COMPAT | bool | `false` | ZX48 mode loads with `LOAD_ZX_C` (the whole tape in RAM) | → `TSP.ZX_TAPE_COMPAT` | `LOAD_CONFIG` (default) |
