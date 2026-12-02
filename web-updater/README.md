@@ -37,7 +37,16 @@ Every step can be rerun; a Pico left in BOOTSEL is always recoverable.
 
 ### The v3 card
 
-The page tells the boards apart: the REPL's machine name ("… with RP2350"), or in
+The v3 card has its own page, [v3/index.html](v3/index.html), served at
+`/updater/v3/` and not linked from the site until the card ships. The two
+pages share `app.js` and `updater.css`; each says which board it installs
+(`<body data-board="v2">` or `"v3"`) and carries only that board's stages,
+options and by-hand downloads. A board that isn't the page's is refused,
+whether found at Connect or in BOOTSEL, and `#other-board` links the right
+page. The v3 page is one level down, so it fetches the channel from
+`../release/`.
+
+The pages tell the boards apart: the REPL's machine name ("… with RP2350"), or in
 BOOTSEL the boot ROM's USB product ID (WebUSB) or its `INFO_UF2.TXT` (the
 **RP2350** drive). The v3 card (RP2350B) has no ROM chip: its ROMs and
 cartridges are files on the same flash as the firmware, in `/slots`
@@ -127,7 +136,9 @@ board.
 
 ```
 web-updater/
-├── index.html          page + styling
+├── index.html          the page for the TS-Pico 2.x (/updater/)
+├── v3/index.html       the page for the v3 card (/updater/v3/)
+├── updater.css         both pages' styling (the site's look)
 ├── app.js              the guided run (serial, stages, ROM-update monitor)
 ├── flasher.js          BOOTSEL writing: UsbBootsel (WebUSB) + DriveBootsel (drive)
 ├── espflash.js         the v3 card's modem: ESP32-C3 ROM-loader client (Zimodem)
@@ -146,7 +157,7 @@ web-updater/
 ## Windows
 
 On Windows neither route works without help: WebUSB needs Zadig, and the
-drive route fails. So the page opens with **Step 1: which computer** —
+drive route fails. So each page opens with **Step 1: which computer** —
 Windows or Mac (Linux and ChromeOS take the Mac path). It marks the computer
 it detects but shows nothing below until the user picks. Windows gets
 **TS-Pico-Updater.exe**, a native program that does the same run
@@ -154,10 +165,11 @@ it detects but shows nothing below until the user picks. Windows gets
 Windows machine can still take the browser path ("Use the browser updater
 anyway"). The by-hand downloads and the SD card files show on both paths.
 
-The page wears the site's look (palette, header, footer) by copying it from
-`site/assets/css/style.css` and `site/_includes/`: it is copied into the
+The pages wear the site's look (palette, header, footer, in `updater.css`) by copying it from
+`site/assets/css/style.css` and `site/_includes/`: they are copied into the
 built site at `/updater/`, not rendered by Jekyll, so a change to the site's
-header or colors has to be made here too.
+header or colors has to be made here too (`updater.css`, and the header in
+both pages).
 
 ## Browser support
 

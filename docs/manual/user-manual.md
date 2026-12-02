@@ -2960,12 +2960,12 @@ the card's memory, written like any other file.
 1. Leave the card plugged into the 2068, and **switch the 2068 off**.
 2. Connect the card's USB-C socket to your computer. Close Thonny or anything else that might be
    using it.
-3. Open the TS-Pico web updater,
-   <https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/>, and choose **Mac**
-   at Step 1 (on Linux and ChromeOS too). It installs the latest release.
-4. Press **Connect to TS-Pico** and choose the card in the list. The page sees that it's a v3
-   card.
-5. Leave **Modem firmware (v3 card)** ticked: it checks the modem's own software and installs
+3. Open the v3 card's updater,
+   <https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/v3/>, and choose
+   **Mac** at Step 1 (on Linux and ChromeOS too). It installs the latest release. (The main
+   updater is for the TS-Pico 2.x boards; it sends a v3 card here.)
+4. Press **Connect to TS-Pico** and choose the card in the list.
+5. Leave **Modem firmware** ticked: it checks the modem's own software and installs
    the release's if it's missing or older, in about a minute and a half. Your WiFi settings and
    phonebook are kept. Then press **Start**, and follow the page. It puts the card into its
    update mode by itself. If your browser asks you to pick a drive, choose **RP2350**.
@@ -2981,7 +2981,7 @@ button, press and release **RUN**, then let go. A drive called **RP2350** appear
 computer. Leave it alone and press **Start** without connecting.
 
 **On Windows**, the browser can't put the firmware onto the card. Choose **Windows** at Step 1
-on the updater page and download **TS-Pico-Updater.exe**, or get it from the
+on the v3 card's updater page and download **TS-Pico-Updater.exe**, or get it from the
 [latest release](https://github.com/timex-sinclair-projects/tspico-firmware-build/releases/latest)
 and run it. There's nothing to install. Windows may warn that it doesn't know the program:
 click **More info**, then **Run anyway**. The program works like the web page: press **Connect to

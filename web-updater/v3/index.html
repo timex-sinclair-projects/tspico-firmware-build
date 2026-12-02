@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TS-Pico v3 Updater</title>
+<link rel="stylesheet" href="../updater.css">
+</head>
+<body data-board="v3">
+<!-- The site's header (site/_includes/header.html). The page is served at
+     <site>/updater/v3/, so the site's pages are two levels up. Nothing on the
+     site links here yet: the v3 card hasn't shipped. -->
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../../">TS Pico Interface</a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="../../">Home</a>
+      <a href="../../updates/">Updates</a>
+      <a href="../../docs/">Docs</a>
+      <a href="../../the-team/">The Team</a>
+      <a href="../">Web Updater</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap text">
+  <section class="intro">
+    <div class="slash" aria-hidden="true"></div>
+    <h1>v3 Card Updater</h1>
+    <p>Install or upgrade the firmware of the TS-Pico v3 card from your computer, over the card’s
+       USB-C cable. For a TS-Pico 2.x board, use the <a href="../">Web Updater</a>.</p>
+  </section>
+
+  <!-- Step 1: the computer picks the path. The page marks the one it detects
+       (app.js), but nothing below shows until the user picks. -->
+  <div class="panel" id="os-panel">
+    <h2><span class="step-label">Step 1</span>Which computer are you using?</h2>
+    <p class="lead">Windows needs a small updater program. On a Mac the update runs right in
+       this page.</p>
+    <div class="os-choice" role="group" aria-label="Your computer">
+      <button type="button" id="os-windows" data-os="windows" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.1 10.4 4v7.1H3V5.1Zm8.4-1.2L21 2.5v8.6h-9.6V3.9ZM3 12.4h7.4v7.2L3 18.5v-6.1Zm8.4 0H21v9.1l-9.6-1.4v-7.7Z"/></svg>
+        <span><span class="name">Windows<span class="tag">This computer</span></span>
+        <span class="sub">Download the TS-Pico Updater program</span></span>
+      </button>
+      <button type="button" id="os-mac" data-os="browser" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h15A1.5 1.5 0 0 1 21 4.5V15a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15V4.5ZM5 5v9.5h14V5H5Zm-3 13.5h20V20a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-1.5Z"/></svg>
+        <span><span class="name">Mac<span class="tag">This computer</span></span>
+        <span class="sub">Update in the browser: Chrome, Edge or Opera. Linux and ChromeOS too.</span></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Windows: the browser can't write the firmware there (README) -->
+  <div id="path-windows" hidden>
+  <div class="panel" id="windows-note">
+    <h2><span class="step-label">Step 2</span>Download the TS-Pico Updater program</h2>
+    <p class="lead">On Windows the browser can't write the firmware onto the card, so this page can't do
+       the update. Download and run <strong>TS-Pico-Updater.exe</strong> instead. It knows the v3
+       card, does the same steps as this page, and there's nothing to install.</p>
+    <p><a class="btn primary" id="win-download"
+          href="https://github.com/timex-sinclair-projects/tspico-firmware-build/releases/latest/download/TS-Pico-Updater.exe">Download
+          TS-Pico-Updater.exe</a></p>
+    <ol class="steps">
+      <li>Run the file you downloaded. If Windows says it doesn't know the program, click
+          <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+      <li>Close Thonny or anything else using the card, leave the 2068 switched off, and plug in
+          the card's USB-C cable.</li>
+      <li>Click <strong>Connect to TS-Pico</strong>, then
+          <strong>Start</strong>. The program finds the card by itself and tells you what to do.</li>
+    </ol>
+    <p class="note">The SD card files and the “do it by hand” downloads below still work on Windows.
+       <a href="#" id="win-anyway">Use the browser updater anyway</a> (only if your browser can open
+       “RP2350 Boot”, for example after installing the WinUSB driver for it with Zadig).</p>
+  </div>
+  </div>
+
+  <!-- Mac, Linux, ChromeOS: the guided run in the browser -->
+  <div id="path-browser" hidden>
+    <!-- Shown only when the browser lacks WebSerial -->
+  <div class="panel" id="unsupported" hidden>
+    <h2 class="danger">Unsupported browser</h2>
+    <p>This tool needs the <strong>WebSerial API</strong>, which is only available in
+       Chromium-based browsers — <strong>Chrome, Edge, or Opera</strong> on
+       Windows, macOS, Linux, or ChromeOS. Safari and Firefox are not supported,
+       and there is no iOS option.</p>
+    <p class="note">Open this page in Chrome, Edge, or Opera and try again.</p>
+  </div>
+
+    <div id="main">
+      <!-- What's being installed -->
+      <div class="panel">
+        <h2><span class="step-label">Step 2</span>What you’re installing</h2>
+        <p class="lead">The latest release.</p>
+        <dl class="kv">
+          <dt>Firmware</dt><dd><span id="latest-version">loading…</span> <a id="latest-source" target="_blank" rel="noopener"></a></dd>
+          <dt>Files for the card</dt><dd id="payload-summary">—</dd>
+          <dt>Installed on device</dt><dd id="installed-version">connect to read</dd>
+        </dl>
+      </div>
+
+
+      <div class="panel" id="upgrade-panel">
+        <h2><span class="step-label">Step 3</span>Upgrade your v3 card</h2>
+        <p class="lead">Leave the card plugged into the TS-2068 and connect its USB-C socket to
+           this computer. Close Thonny or anything else using the card.</p>
+        <p class="lead"><strong>Switch the TS-2068 off</strong> and keep it off: the USB cable
+           powers the card by itself, and the card should only be reflashed or restarted with
+           the 2068 off. There’s nothing to type on the 2068.</p>
+
+        <ol class="stages">
+          <li class="stage" id="st-connect" data-state="active">
+            <div class="title">Connect</div>
+            <div class="msg">Reads what’s installed.</div>
+            <div class="row" style="margin-top:8px;">
+              <button id="btn-connect" class="primary">Connect to TS-Pico</button>
+            </div>
+            <details>
+              <summary>It won’t connect / the card has no working firmware</summary>
+              <p class="note">Put it into BOOTSEL mode by hand, then press <strong>Start</strong>
+                 below without connecting:</p>
+              <ol class="steps">
+                <li>Switch the TS-2068 off.</li>
+                <li>Plug the USB-C cable into the card and your computer.</li>
+                <li>Press and hold the card’s <kbd>BOOTSEL</kbd> button.</li>
+                <li>While holding it, press and release <kbd>RUN</kbd>.</li>
+                <li>Release <kbd>BOOTSEL</kbd>. A drive named <strong>RP2350</strong> appears —
+                    leave it alone.</li>
+              </ol>
+            </details>
+            <div class="actions"></div>
+            <div class="progress" hidden><div></div></div>
+          </li>
+
+          <li class="stage" id="st-options" data-state="pending">
+            <div class="title">Start</div>
+            <div class="msg">The card is never erased: its ROMs and cartridges are files in its
+               slots. Slots 0 and 1 (the Spectrum and TS-Pico ROMs) are replaced every time; your
+               own ROMs and cartridges in the other slots are kept. There’s no ROM step.</div>
+            <!-- Shown when the board is a TS-Pico 2.x (app.js): it isn't installed here -->
+            <div class="hint warn" id="other-board" hidden>This is a <strong>TS-Pico 2.x
+               board</strong>, which installs differently. Use the
+               <a href="../">Web Updater</a> instead.</div>
+            <label class="choice" id="opt-modem-row" hidden><input type="checkbox" id="opt-modem" checked>
+              <span>Modem firmware
+                <small>Checks the Zimodem on the card’s WiFi modem module and installs this
+                   release’s if it’s missing or older. It goes through the card’s own USB and takes
+                   about a minute and a half. Your WiFi settings and phonebook are kept.</small></span></label>
+            <div class="hint" id="plan-hint" hidden></div>
+            <div class="row" style="margin-top:12px;">
+              <button id="btn-start" class="primary" disabled>Start</button>
+            </div>
+          </li>
+
+          <li class="stage" id="st-bootsel" data-state="pending">
+            <div class="title">Enter BOOTSEL mode</div>
+            <div class="msg"></div><div class="actions"></div>
+            <div class="progress" hidden><div></div></div>
+          </li>
+          <li class="stage" id="st-firmware" data-state="pending">
+            <div class="title">Install the firmware</div>
+            <div class="msg"></div><div class="actions"></div>
+            <div class="progress" hidden><div></div></div>
+          </li>
+          <li class="stage" id="st-files" data-state="pending">
+            <div class="title">Copy the files and ROM slots</div>
+            <div class="msg"></div><div class="actions"></div>
+            <div class="progress" hidden><div></div></div>
+          </li>
+          <li class="stage" id="st-modem" data-state="pending">
+            <div class="title">Modem firmware</div>
+            <div class="msg"></div><div class="actions"></div>
+            <div class="progress" hidden><div></div></div>
+          </li>
+        </ol>
+      </div>
+
+      <div class="panel" id="done" hidden>
+        <h2 style="color:var(--ok)">Done</h2>
+        <p>Unplug the USB cable (so the card and its SD card really lose power), then switch the
+           TS-2068 on. It should start with the new ROM and firmware — try
+           <code>SAVE "tpi:info"</code>, which shows the firmware and ROM versions.</p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Both paths -->
+  <div id="path-common" hidden>
+    <!-- Manual path -->
+    <div class="panel">
+      <details>
+        <summary>Do it by hand instead</summary>
+        <p class="note">With the TS-2068 off, put the card in BOOTSEL mode (see “It won’t
+           connect” above).</p>
+        <ol class="steps">
+          <li>Drag <a id="dl-uf2-v3" class="disabled" download="firmware-v3.uf2">firmware-v3.uf2</a>
+              onto the <strong>RP2350</strong> drive. The card restarts by itself.</li>
+          <li>A card being set up for the first time also needs its ROM slots:
+              <a href="https://github.com/timex-sinclair-projects/tspico-firmware-build/releases/latest/download/v3-slots.zip">v3-slots.zip</a>
+              holds them, for copying into <code>/slots</code> on the card with Thonny or
+              <code>mpremote</code> (the card’s memory isn’t a USB drive).</li>
+          <li>The firmware’s files still have to go onto the card, and only the guided run
+              copies them: press <strong>Connect</strong> above and <strong>Start</strong>.</li>
+        </ol>
+      </details>
+    </div>
+
+
+    <!-- SD card files: the starter card (testers) and the software library (archive.org) -->
+    <div class="panel">
+      <h2><span class="step-label">Optional</span>SD card files</h2>
+      <p class="lead">The TS-Pico reads TAP programs and <code>tpi:help</code> text from a
+         FAT-formatted SD card. Testers: unzip this to the root of the card, keeping the
+         <code>TAP/</code> and <code>help/</code> folders. Everyone else can skip it and use the
+         software library below.</p>
+      <div class="row">
+        <a id="sdcard-link" class="btn primary disabled" download="sdcard.zip">Download SD card files (.zip)</a>
+        <span class="note" id="sdcard-note"></span>
+      </div>
+      <p class="lead">The TS-2068 software library: 1,300+ programs from the
+         <a href="https://archive.org/details/timex-sinclair-software-archive">Timex Sinclair
+         Software Archive</a>, each one tested on a TS-Pico, in category folders under
+         <code>TAP/</code>. Unzip it to the root of the card the same way. Its catalog says what
+         each program is and how to load it.</p>
+      <div class="row">
+        <a id="library-link" class="btn" href="https://archive.org/download/timex-sinclair-software-archive/TS-Pico%20SD%20Card%20-%20TS-2068%20Software%20Library%20(2026)(TS2068)(US)(Collection).zip">Download the software library (.zip, archive.org)</a>
+        <a id="library-catalog" href="https://archive.org/download/timex-sinclair-software-archive/TS-Pico%20SD%20Card%20-%20TS-2068%20Software%20Library%20(2026)(TS2068)(US)(Collection).csv">catalog (.csv)</a>
+        <span class="note" id="library-note"></span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="panel" id="log-panel" hidden>
+    <h2>Log</h2>
+    <div id="log"></div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap text">
+    <p><strong>TS Pico Interface</strong> — an open-source expansion platform for the
+       Timex/Sinclair&nbsp;2068.</p>
+    <p class="muted">Firmware writing uses <a href="https://github.com/piersfinlayson/picoflash">Pico⚡Flash</a>
+       and file transfer uses <a href="https://github.com/vshymanskyy/ViperIDE">ViperIDE</a> code (both MIT).
+       <a href="https://github.com/timex-sinclair-projects/tspico-firmware-build/tree/main/web-updater">Source</a>.</p>
+  </div>
+</footer>
+
+<script type="module" src="../app.js"></script>
+</body>
+</html>
