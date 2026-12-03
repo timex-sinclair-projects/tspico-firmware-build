@@ -4,16 +4,16 @@ SAVE "tpi:help command"
   More info on command or topic,
   including BASIC keywords.
   Try: SAVE "tpi:help basic"
+  Also use command help for any
+  command listed here for more.
 SAVE "tpi:help ?"
   List topics in /sd/help/*.txt
 
 If no file is mounted, LOAD ""
 will load the No File menu. This
-lets you easily explore the help
-system, quickly pick a directory
-and a file to mount and load
-using the TS-Pico's interactive
-cd and directory.
+lets you explore the help files,
+quickly pick a directory, and a
+file to mount and load.
 
 At a "Scroll? (Y/n)" prompt, you
 can press 1-9 or 0 to scroll
@@ -26,32 +26,27 @@ MOVE TO "-"      Previous dir.
 SAVE "tpi:path"  Show cur. dir.
 An fname can use ? and * to
 match a single file.
-
------------ Catalog ------------
+------ Directory Catalog -------
 CAT              See the dir.
 CAT ""           Pick a file
 CAT "fspec"      List some files
 An fspec can use ? and * to
 match multiple files:
   "foo.tap", "*.tap", "fo?.tap"
-
 -------- Mount a File ----------
 LOAD "tpi:fname"  Mount by name
 LOAD "tpi:nn"     Mount by index
 Mount a .tap, .dck, .rom, or
 .bin type to work with.
 Unmount with: SAVE "tpi:close"
-
 ------ LOAD From Mounted -------
 Use LOAD as with tape for .tap:
   LOAD ""  or LOAD "name"
 Use SAVE/VERIFY/MERGE also.
 List the files inside: CAT ">"
 Inside another: CAT "fname.tap" 
-
 For .dck/.rom/.bin, use LOAD ""
 to start the DCK or ROM loader.
-
 ------ More Disk Commands ------
 MOVE "fname" TO "new"    Rename
 MOVE "fspec" TO "dir"    Move
@@ -61,7 +56,6 @@ FORMAT "dir/"     New directory
 FORMAT ":label"   Label SD card
 ERASE fspec       Erase file(s)
 LIST "fname"      Display a file
-
 -------- Other Commands --------
 SAVE "tpi:sdcard"
   SAVE/LOAD using the SD card
@@ -73,16 +67,12 @@ SAVE "tpi:verbose on/off"
   Show verbose command results.
 SAVE "tpi:info"
   System info summary
-
 ------- Topics for More --------
   - boot        - Mounting
   - dock        - Printing
   - log         - Streams
   - config      - native-files
   - ts-pico     - BASIC
-
-Also use command help for any
-mentioned here for more detail.
 
 See also: BASIC, LOAD, SAVE,
 VERIFY, MERGE, CAT, MOVE, ERASE,

@@ -107,13 +107,14 @@ TS-Pico commands.
 The tpi:say command lets you
 send short phrases composed of
 words and also allophones to be
-spoken. The tpi:greet command
-lets you set a phrase to greet
-you when the TS-Pico starts up.
-There is also a voice channel
-that you can open as a stream to
-send as much text as you like to
-be spoken.
+spoken. There is also a voice
+channel "v:" that you can open
+as a stream to send as much text
+as you like to be spoken.
+
+The tpi:greet command lets you
+set a phrase to greet you when
+the TS-Pico starts up.
 
 See also: boot dock, zx48, say,
 greet, modem, printing, config
