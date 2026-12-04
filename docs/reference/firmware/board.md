@@ -295,15 +295,39 @@ state machine takes them back (`ACTIVATE_MQ`, straight after). Kept as
 harmless. Whether the clamp is needed at all needs a scope (audit §4): U6
 has kept the 2068 off these pins during SD use since #61.
 
+### `LED_PWM_HZ`, `LED_BRIGHTNESS`
+
+1000 Hz, the dimmer's PWM frequency (no visible flicker), and 5, the default
+duty in percent, the v3 card's default. The Pico's LED lit at full current
+was too bright (David, 2026-12-04, a new v2.6 board). `config.ini`'s
+`LED_BRIGHTNESS` overrides it (`led_brightness`).
+
+### `PwmLED`
+
+GPIO 25 with `Pin`'s `value`, `on`, `off` and `toggle`, so the firmware's
+callers don't change, dimmed by the RP2040's PWM: GPIO 25 is slice 4,
+channel B. Only GPIO 25's pin function is switched to PWM, so channel A
+(GPIO 8 and 24) is untouched; nothing else on v2 uses PWM. The hardware does
+the dimming: lighting or darkening it is one write to the duty register, so
+it costs nothing while lit and is safe from core 1 (`BLINK_LED`).
+
+| Method | What |
+|---|---|
+| `PwmLED.__init__()` | `machine.PWM(Pin(25))` at `LED_PWM_HZ`, duty 0 (dark); the duty for lit from `LED_BRIGHTNESS`. `PWM` is imported here, not at the top: the host tests' `machine` stand-ins have none |
+| `PwmLED.brightness(pct)` | the duty for lit, `pct` % of 65535; written at once if lit |
+| `PwmLED.value(v=None)` | no argument: the logical state (0/1). Else that duty, or 0 |
+| `PwmLED.on()`, `PwmLED.off()`, `PwmLED.toggle()` | `value(1)`, `value(0)`, `value(not v)` |
+
 ### `make_led()`
 
-`Pin(25, OUT)`, the Pico's LED. `TS2068_IO` keeps it as the global `led`
+A `PwmLED`. `TS2068_IO` keeps it as the global `led`
 ([tspico-state.md](tspico-state.md#led)).
 
 ### `led_brightness(led, pct)`
 
-Does nothing: `config.ini`'s `LED_BRIGHTNESS` is for the v3 card, and the
-Pico's own LED is lit at full brightness as before.
+`led.brightness(pct)`. `TS2068_IO` calls it with `config.ini`'s
+`LED_BRIGHTNESS`, which `LOAD_CONFIG` has checked is 1–100
+([tspico-dispatch.md](tspico-dispatch.md#load_config)).
 
 ### `background(fn, args)`
 

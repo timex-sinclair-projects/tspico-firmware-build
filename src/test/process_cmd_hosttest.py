@@ -52,6 +52,7 @@ def install_fakes():
     machine.Pin.PULL_DOWN = 3
     machine.SPI = lambda *a, **k: None
     machine.freq = lambda *a, **k: None
+    machine.PWM = lambda *a, **k: types.SimpleNamespace(duty_u16=lambda d: None)   # board_v2.PwmLED
     sys.modules["machine"] = machine
 
     rp2 = types.ModuleType("rp2")

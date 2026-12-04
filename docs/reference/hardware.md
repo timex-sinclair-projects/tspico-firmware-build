@@ -361,7 +361,9 @@ counts and what they imply are in
 
 ## The LED
 
-GPIO 25, the Pico's own LED, is the only indicator. Its patterns, from the
+GPIO 25, the Pico's own LED, is the only indicator. It is dimmed: lit means
+PWM at `LED_BRIGHTNESS` % duty, 5 % by default
+([firmware/board.md](firmware/board.md#pwmled)). Its patterns, from the
 code; the user manual's table (ch. 2.3) describes the same ones:
 
 | Pattern | Code | When |

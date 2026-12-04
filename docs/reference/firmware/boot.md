@@ -143,7 +143,7 @@ file back when it changed anything; `PICO_STATUS` is built from what
 | ROM_SLOT | int 0–15 | 1 | BOOT slot at power-on | → `TSP.ROM_SLOT`, `bank_sm` | `LOAD_CONFIG` (the one-shot back to 1), `MEMBOOT` |
 | VERBOSE | bool | `false` | `SEND_MSG` prints messages | → `TSP.VERBOSE` | `LOAD_CONFIG` (default) |
 | TELEMETRY | bool | `false` | the `TLM` trace on USB serial | `_telemetry()` only | `LOAD_CONFIG` (default) |
-| LED_BRIGHTNESS | int 1–100 | 5 | the v3 card's LED brightness, % (the v2 Pico's LED isn't dimmed) | `LOAD_CONFIG` → `board.led_brightness` in `TS2068_IO` | `LOAD_CONFIG` (default, or a bad value replaced) |
+| LED_BRIGHTNESS | int 1–100 | 5 | the LED's brightness, % | `LOAD_CONFIG` → `board.led_brightness` in `TS2068_IO` | `LOAD_CONFIG` (default, or a bad value replaced) |
 | MODEM_MODE | `"2050"`, `"hayes"`, `"off"` | `"2050"` | the v3 card's TS2050 modem (v2 ignores it) | `LOAD_CONFIG` → `board.modem_start` in `TS2068_IO` | `LOAD_CONFIG` (default, or a bad value replaced), `MODEM` (`tpi:modem`) |
 | MODEM_BAUD | int 0–115200 | 300 | the modem's received characters paced to this; 0, none | as `MODEM_MODE` | `LOAD_CONFIG` (default, or a bad value replaced) |
 | MODEM_IDLE_MIN | int 1–1440 | 10 | the ESP32 off after this many minutes unused and on-hook | as `MODEM_MODE` | `LOAD_CONFIG` (default, or a bad value replaced) |
