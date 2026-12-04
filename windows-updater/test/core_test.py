@@ -503,7 +503,7 @@ def main():
                          blank == "-" and blank_bytes > 100000))
     results.append(check("probe: Zimodem's version read after its boot banner",
                          probe(blank_esp=False)[0] == "4.0.3.1"))
-    with open(os.path.join(HERE, "..", "..", "web-updater", "app.js")) as f:
+    with open(os.path.join(HERE, "..", "..", "web-updater", "app.js"), encoding="utf-8") as f:
         js = f.read().split("const ESP_PROBE = `", 1)[1].split("`", 1)[0]
     results.append(check("probe: app.js sends the same Python as core.py",
                          js.replace("\\\\", "\\") == core.ESP_PROBE))
