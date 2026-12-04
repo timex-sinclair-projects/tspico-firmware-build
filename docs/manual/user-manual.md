@@ -282,7 +282,7 @@ takes its power from the 2068.
   being written.
 - **NMI** isn't used by the standard ROM.
 
-**The light.** The Pico's green LED tells you what it's doing:
+**The light.** The Pico's green LED (dimmed, set by `LED_BRIGHTNESS`, Appendix D) tells you what it's doing:
 
 | What you see | What it means |
 |---|---|
@@ -3158,11 +3158,8 @@ The file can hold more settings than these; the TS-Pico 2.x doesn't use them.
 | `PRINTER_AUTOPG` | The virtual printer starts a new page every page length from switch-on, as `tpi:autopg` (7.3) | `false` |
 | `PRINTER_SIZE` | The virtual printer's columns and lines per page at switch-on, as `tpi:prnsz` (7.3) | `[80, 72]` |
 | `PRINTER_BMP` | The size of COPY pictures at switch-on, as `tpi:bmp` (7.3) | `[512, 384]` |
-<!-- v2 -->
-| `LED_BRIGHTNESS` | Not used on the TS-Pico 2.x | `5` |
-<!-- /v2 -->
-<!-- v3 -->
 | `LED_BRIGHTNESS` | How bright the LED is, 1-100 (%) | `5` |
+<!-- v3 -->
 | `MODEM_MODE` | The modem: `"2050"`, `"hayes"` or `"off"` (Appendix F) | `"2050"` |
 | `MODEM_BAUD` | How fast the modem passes received text to programs; 0 is as fast as they read | `300` |
 | `MODEM_IDLE_MIN` | Minutes unused before the modem's WiFi part switches off | `10` |

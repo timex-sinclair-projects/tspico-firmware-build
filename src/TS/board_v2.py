@@ -161,14 +161,59 @@ def sd_release_bus():
         Pin(p, Pin.OUT).value(0)
 
 
+# The LED dimmer: the Pico's LED on GPIO 25 is bright at full current, so
+# while it is on it is driven by the RP2040's own PWM (slice 4, channel B) at
+# LED_BRIGHTNESS % duty. config.ini's LED_BRIGHTNESS sets it (led_brightness).
+LED_PWM_HZ = 1000
+LED_BRIGHTNESS = 5
+
+
+class PwmLED:
+    """GPIO 25 with Pin's value, on, off and toggle, dimmed to LED_BRIGHTNESS %.
+
+    The PWM hardware does the dimming: value() only writes the duty register,
+    so it costs nothing while the LED is lit and is safe from either core
+    (BLINK_LED runs on core 1). At 100 % the duty is full, so it is simply lit.
+    Slice 4's channel A (GPIO 8 and 24) is not touched: only GPIO 25's pin
+    function is PWM."""
+
+    def __init__(self):
+        from machine import PWM                    # here: the host tests' machine stub has none
+        self._v = 0
+        self._duty = 65535 * LED_BRIGHTNESS // 100
+        self._pwm = PWM(Pin(25), freq=LED_PWM_HZ, duty_u16=0)
+
+    def brightness(self, pct):
+        """The duty as a percentage, 1-100."""
+        self._duty = 65535 * pct // 100
+        if self._v:
+            self._pwm.duty_u16(self._duty)
+
+    def value(self, v=None):
+        if v is None:
+            return self._v
+        self._v = 1 if v else 0
+        self._pwm.duty_u16(self._duty if self._v else 0)
+        return None
+
+    def on(self):
+        self.value(1)
+
+    def off(self):
+        self.value(0)
+
+    def toggle(self):
+        self.value(not self._v)
+
+
 def make_led():
-    """The LED: GPIO 25."""
-    return Pin(25, Pin.OUT)
+    """The LED: GPIO 25, dimmed by PWM."""
+    return PwmLED()
 
 
 def led_brightness(led, pct):
-    """config.ini's LED_BRIGHTNESS: the Pico's own LED is not dimmed."""
-    pass
+    """config.ini's LED_BRIGHTNESS (1-100, %) for the LED make_led gave."""
+    led.brightness(pct)
 
 
 def background(fn, args):

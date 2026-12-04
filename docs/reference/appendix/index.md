@@ -805,9 +805,18 @@ regenerate it when a line number moves (the test checks that it is current).
 | `sd_cs` | function | [145](../../../src/TS/board_v2.py#L145) | [firmware/board.md](../firmware/board.md) |
 | `sd_spi` | function | [150](../../../src/TS/board_v2.py#L150) | [firmware/board.md](../firmware/board.md) |
 | `sd_release_bus` | function | [155](../../../src/TS/board_v2.py#L155) | [firmware/board.md](../firmware/board.md) |
-| `make_led` | function | [164](../../../src/TS/board_v2.py#L164) | [firmware/board.md](../firmware/board.md) |
-| `led_brightness` | function | [169](../../../src/TS/board_v2.py#L169) | [firmware/board.md](../firmware/board.md) |
-| `background` | function | [174](../../../src/TS/board_v2.py#L174) | [firmware/board.md](../firmware/board.md) |
+| `LED_PWM_HZ` | variable | [167](../../../src/TS/board_v2.py#L167) | [firmware/board.md](../firmware/board.md) |
+| `LED_BRIGHTNESS` | variable | [168](../../../src/TS/board_v2.py#L168) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED` | class | [171](../../../src/TS/board_v2.py#L171) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED.__init__` | method | [180](../../../src/TS/board_v2.py#L180) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED.brightness` | method | [186](../../../src/TS/board_v2.py#L186) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED.value` | method | [192](../../../src/TS/board_v2.py#L192) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED.on` | method | [199](../../../src/TS/board_v2.py#L199) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED.off` | method | [202](../../../src/TS/board_v2.py#L202) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED.toggle` | method | [205](../../../src/TS/board_v2.py#L205) | [firmware/board.md](../firmware/board.md) |
+| `make_led` | function | [209](../../../src/TS/board_v2.py#L209) | [firmware/board.md](../firmware/board.md) |
+| `led_brightness` | function | [214](../../../src/TS/board_v2.py#L214) | [firmware/board.md](../firmware/board.md) |
+| `background` | function | [219](../../../src/TS/board_v2.py#L219) | [firmware/board.md](../firmware/board.md) |
 
 ## `src/TS/board_v3.py`
 

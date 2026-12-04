@@ -78,7 +78,7 @@ What it does:
    | VERBOSE | `False` | `SEND_MSG` prints its text only when true or forced |
    | ZX_TAPE_COMPAT | `False` | ZX48 mode: `LOAD_ZX_C` (the whole tape in RAM) instead of `LOAD_ZX` |
    | TELEMETRY | `False` | `main.py` reads this for `TLM_ENABLED`; `LOAD_CONFIG` only writes the default |
-   | LED_BRIGHTNESS | `5` | the v3 card's LED, % of full; `TS2068_IO` passes it to `board.led_brightness`, which v2 ignores |
+   | LED_BRIGHTNESS | `5` | the LED, % of full; `TS2068_IO` passes it to `board.led_brightness` |
    | MODEM_MODE | `"2050"` | the v3 card's TS2050 modem: `"2050"`, `"hayes"` or `"off"` (`board.modem_start`, `tpi:modem`); v2 ignores it |
    | MODEM_BAUD | `300` | the modem's received characters paced to this; 0, none |
    | MODEM_IDLE_MIN | `10` | the ESP32 off after this many minutes unused and on-hook |
@@ -525,14 +525,13 @@ All are in [tspico-state.md](tspico-state.md).
 
 ### Configuration and the log file
 
-`led = board.make_led()` (on v2 `Pin(25, Pin.OUT)`, on v3 the dimmed
+`led = board.make_led()` (on v2 GPIO 25 dimmed by PWM, on v3 the dimmed
 expander LED, [board.md](board.md)), and
 `tspico_io.LED = led`: `LOAD_TS` and the ZX loads light the same LED
 ([tspico_io.md](tspico_io.md#the-v3-card)) instead of claiming GPIO 25
 themselves.
 `init_values = LOAD_CONFIG()`;
-`board.led_brightness(led, init_values.get("LED_BRIGHTNESS", 5))` (a no-op
-on v2; `.get` for the host tests' stand-in `LOAD_CONFIG`s);
+`board.led_brightness(led, init_values.get("LED_BRIGHTNESS", 5))` (`.get` for the host tests' stand-in `LOAD_CONFIG`s);
 `TSP = PICO_STATUS(init_values)` — from here `LOG` filters by `TSP.LOG_LEVEL`. If
 `/activity.log` is 64 000 bytes or more it becomes `/activity.old` (the old
 one removed first) and a level-3 "Starting new log file" opens the new one.
