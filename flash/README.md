@@ -12,8 +12,7 @@ cartridge slot numbers step by 2.
 | 1 | `0x008000` | ROM | TS-Pico TS-2068 ROM 2.5 | [`src/rom/TSPICO-25.ROM`](../src/rom/TSPICO-25.ROM): `tools/build-rom.py --megabank` output (ROM 2.0, [`src/rom/TSPICO-SYNC.ROM`](../src/rom/TSPICO-SYNC.ROM), plus the disk-command module `src/rom/fdd/` with its TS-2068 Megabank code, and its patches). CI checks the committed file matches a fresh build. |
 | 2 | `0x010000` | ROM/DCK | ZX Diagnostics v0.37 | base image |
 | 3 | `0x018000` | ROM | Rodolfo Guerra's TK90/95 ROM | base image |
-| 4–7 | `0x020000` | — | spare | — |
-| 8 | `0x040000` | DCK | Pinball (LROS) | base image — **absent from Pico-v15w.rom** |
+| 4–9 | `0x020000` | — | spare | — |
 | 10 | `0x050000` | DCK | Flight Simulator (AROS) | base image |
 | 12 | `0x060000` | DCK | Crazy Bugs (AROS) | base image |
 | 14 | `0x070000` | DCK | Casino (AROS) | base image |
@@ -38,7 +37,7 @@ Without `--base` the build reports the missing third-party slots and exits
 non-zero, so a partial image can't be mistaken for a shippable one.
 
 `--slot N=FILE` replaces a slot's contents for one build without touching the
-manifest. It works on the spare slots 4–7 too, which is the easy way to put a
+manifest. It works on the spare slots 4–9 too, which is the easy way to put a
 test ROM on a board alongside the shipping ones:
 
 ```bash
@@ -56,8 +55,8 @@ ignores whatever you put in a spare one.
 
 ## Why a base image instead of vendoring everything
 
-Six of the eight populated slots are other people's work: ZX Diagnostics
-(Brendan Alford, GPL), Rodolfo Guerra's TK90/95 ROM, and four DCK cartridges.
+Five of the seven populated slots are other people's work: ZX Diagnostics
+(Brendan Alford, GPL), Rodolfo Guerra's TK90/95 ROM, and three DCK cartridges.
 Rather than commit them to a public repo, the build copies them out of a
 known-good 512K image supplied at build time.
 
@@ -67,7 +66,8 @@ gets that image from, in order:
 1. **The `FLASH_BASE_URL` repo variable**, if set. It's an override and is
    normally left unset.
 2. **The draft release tagged `flash-base`** in this repo, whose one asset is
-   `Pico-v15w.rom`. A draft's assets aren't public, but the release job's
+   the base image (`Pico-flash-base-2026-12.rom` since v2.5.2; `Pico-v15w.rom`
+   before). A draft's assets aren't public, but the release job's
    `GITHUB_TOKEN` can read them. Leave it a draft: publishing it would expose
    the base image on its own and make it the "latest" release. To replace the
    base, delete the old asset from the draft and upload the new one.
@@ -82,10 +82,11 @@ reach the release only inside the assembled image. If we ever want to vendor
 them instead, the manifest supports it: give a slot a `file` instead of
 `from_base`.
 
-**Also open:** Pinball is listed at slot 8 but the whole 64K is `0x00` in
-`Pico-v15w.rom`, so the current image ships three cartridges, not four. Its
-manifest entry has `crc32: null` and `verify` skips it until we decide whether
-to restore it.
+**Pinball** was listed at slot 8 until v2.5.2, but it was all `0x00` in
+`Pico-v15w.rom`, so no image ever shipped it. It won't be restored (decided
+2026-12-04): slots 8–9 are spare now. The 2026-12 base image does hold Pinball
+there, and data in slots 5–7; the build leaves spare slots `0x00`, so none of
+it ships.
 
 ## Deploying
 

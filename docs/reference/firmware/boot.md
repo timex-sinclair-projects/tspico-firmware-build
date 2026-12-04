@@ -670,16 +670,17 @@ and DOCK slots by the `bank_sm` word, a nibble each
 | 1 | 32K | TS-Pico TS-2068 ROM 2.5 | `src/rom/TSPICO-25.ROM` | `24DF0AA6` |
 | 2 | 32K | ZX Diagnostics v0.37 | base image | `FA54FB1D` |
 | 3 | 32K | Rodolfo Guerra's TK90/95 ROM | base image | `9554B434` |
-| 4–7 | — | spare | — | — |
-| 8 | 64K | Pinball (LROS) | base image | none: all `00h` in the base |
+| 4–9 | — | spare | — | — |
 | 10 | 64K | Flight Simulator (AROS) | base image | `377A9681` |
-| 12 | 64K | Crazy Bugs (AROS) | base image | `AD7E5D44` |
-| 14 | 64K | Casino (AROS) | base image | `BADC1E9D` |
+| 12 | 64K | Crazy Bugs (AROS) | base image | `4F5ABB9C` |
+| 14 | 64K | Casino (AROS) | base image | `0E25CD27` |
 
 `ROM_SLOT` 1 and `DCK_SLOT` 0 are the defaults: a stock board boots the
-2068 ROM with the Spectrum ROM in the dock. Six of the eight are other
+2068 ROM with the Spectrum ROM in the dock. Five of the seven are other
 people's work, which the repository does not vendor; they come from a
-**base image**, a known-good 512K dump (`Pico-v15w.rom`) kept as the one
+**base image**, a known-good 512K dump (`Pico-flash-base-2026-12.rom` since
+v2.5.2, when Crazy Bugs and Casino changed; `Pico-v15w.rom` before) kept as
+the one
 asset of a *draft* release tagged `flash-base` (a draft's assets are not
 public, but the release job's token can read them), or from the
 `FLASH_BASE_URL` repository variable if set
@@ -693,7 +694,7 @@ may contain the third-party slots (decided 2026-09-28).
   image; every `from_base` slot copied from `B` (which must be exactly
   512K), every `file` slot from the repo, padded with `00h` if short.
   `--slot` replaces a slot for one build without touching the manifest,
-  including a spare slot (4–7: one 32K image), which is how a test ROM goes
+  including a spare slot (4–9: one 32K image), which is how a test ROM goes
   on a board beside the shipping ones. Refused, writing nothing: a file
   bigger than its slot, a slot outside 0–15, a slot given twice, the second
   half of a 64K cartridge (9, 11, 13, 15), an unreadable file. Prints each
@@ -701,7 +702,7 @@ may contain the third-party slots (decided 2026-09-28).
   manifest ("CHANGED"). Without `--base` the missing slots are listed,
   "INCOMPLETE … not shippable", exit 2.
 - **`verify manifest image`**: each listed slot's crc32 against the
-  manifest (a `null` crc is skipped, so Pinball's slot is not checked).
+  manifest (a `null` crc is skipped; no slot has one since v2.5.2).
   Spare slots are not looked at.
 - **`check manifest`**: each `file` slot in the repo, padded, against the
   manifest's crc32. CI runs it on every push, so a ROM that changes without
