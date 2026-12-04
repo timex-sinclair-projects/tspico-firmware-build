@@ -3,7 +3,8 @@
    title in light capitals over a rule and "QUICK REFERENCE GUIDE" in bold;
    inside, white panels of small sans text under heavy red capital headings,
    centered, with the terms in red bold italic. One letter sheet, landscape,
-   both sides, three panels a side (quick.py lays them out). */
+   both sides, folded in half: two half-letter pages a side, the text in two
+   columns on each (quick.py lays them out). */
 @font-face { font-family: "Inter"; font-weight: 700; font-style: normal; src: url("{{FONTS}}/Inter-Bold.ttf"); }
 @font-face { font-family: "Inter Display"; font-weight: 800; font-style: italic;
   src: url("{{FONTS}}/InterDisplay-ExtraBoldItalic.ttf"); }
@@ -22,7 +23,11 @@ body { font: 6.6pt/1.3 var(--sans); color: var(--ink); background: #fff;
   -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .side { display: flex; width: 11in; height: 8.5in; overflow: hidden; break-after: page; }
 .side:last-child { break-after: auto; }
-.panel { box-sizing: border-box; height: 8.5in; padding: .3in .27in .28in; overflow: hidden; }
+.panel { box-sizing: border-box; width: 5.5in; height: 8.5in; padding: .3in .3in .28in; overflow: hidden;
+  column-count: 2; column-gap: .2in; column-fill: auto; }
+/* Headings and short blocks don't split across the columns */
+h2 { break-after: avoid-column; }
+li, tr, pre { break-inside: avoid-column; }
 
 /* Headings: heavy red capitals, centered */
 h2 { font-family: "Inter", var(--sans); font-weight: 700; font-size: 9.6pt; line-height: 1.05;
@@ -50,7 +55,7 @@ td code { white-space: nowrap; }
 a { color: inherit; text-decoration: none; }
 
 /* The cover: warm grey, lighter at the top right */
-.panel.cover { position: relative; color: #fff; padding: .55in .38in;
+.panel.cover { position: relative; color: #fff; padding: .55in .38in; column-count: auto;
   background: linear-gradient(200deg, #d4d2cd 0%, #b4b1ab 45%, #8e8b85 100%); }
 .cover-title { text-align: right; font-family: "Poppins", var(--sans); }
 .cover .c1, .cover .c2 { font-weight: 300; text-transform: uppercase; line-height: .98; letter-spacing: -.01em; }

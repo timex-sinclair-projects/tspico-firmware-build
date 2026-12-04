@@ -420,7 +420,7 @@ jobs:
       # The user manual as PDFs (tools/manual-pdf/make.sh, also built by
       # manual.yml on pushes that touch the manual): the half-letter one-up for reading and the
       # saddle-stitch booklet imposed on letter, both from the manual at the tag; and the same
-      # two of the Quick Start Guide, and the Quick Reference Guide's tri-fold card.
+      # two of the Quick Start Guide, and the Quick Reference Guide's folded card.
       - name: Install pandoc, the PDF fonts and pypdf
         timeout-minutes: 10
         run: tools/manual-pdf/ci-setup.sh
@@ -446,7 +446,7 @@ jobs:
                     "${RUNNER_TEMP}/manual-pdf/user-manual-saddle-stitch-letter.pdf#user-manual-saddle-stitch-letter.pdf (the user manual as a booklet: print on letter, double-sided, flip on the short edge; fold and staple)"
                     "${RUNNER_TEMP}/manual-pdf/quick-start-half-letter.pdf#quick-start-half-letter.pdf (the Quick Start Guide, 5.5 x 8.5 in, for reading)"
                     "${RUNNER_TEMP}/manual-pdf/quick-start-saddle-stitch-letter.pdf#quick-start-saddle-stitch-letter.pdf (the Quick Start Guide as a booklet: two letter sheets, double-sided, flip on the short edge; fold and staple)"
-                    "${RUNNER_TEMP}/manual-pdf/quick-reference-card-letter.pdf#quick-reference-card-letter.pdf (the Quick Reference Guide: one letter sheet, double-sided, flip on the short edge; fold in three)" )
+                    "${RUNNER_TEMP}/manual-pdf/quick-reference-card-letter.pdf#quick-reference-card-letter.pdf (the Quick Reference Guide: one letter sheet, double-sided, flip on the short edge; fold in half)" )
           if [ -f "${RUNNER_TEMP}/zimodem-v3.bin" ]; then
             ASSETS+=( "${RUNNER_TEMP}/zimodem-v3.bin#zimodem-v3.bin (Zimodem for the v3 card's modem, the ESP32-C3: one image for address 0)" )
           fi

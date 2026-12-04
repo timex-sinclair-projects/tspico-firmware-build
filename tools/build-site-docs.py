@@ -63,7 +63,7 @@ EXTRA = {
         "print</a> (two letter sheets, double-sided, flip on the short edge; fold and staple).</p>",
     "docs/manual/quick-reference.md":
         "<p class=\"doc-pdf\">As a PDF: <a href=\"quick-reference-card-letter.pdf\">the card to "
-        "print</a> (one letter sheet, double-sided, flip on the short edge; fold in three, the "
+        "print</a> (one letter sheet, double-sided, flip on the short edge; fold in half, the "
         "cover on the outside).</p>",
 }
 

@@ -237,4 +237,4 @@ behavior, and the caveat and the issue link go.
 | `tools/speech-rules.py` | `b58417ce8921` | [firmware/speech.md](firmware/speech.md) | — |
 | `.github/workflows/build.yml` | `67baddd391df` | [firmware/boot.md](firmware/boot.md) | — |
 | `.github/workflows/manual.yml` | `59765d93ecdb` | [firmware/boot.md](firmware/boot.md) | — |
-| `.github/workflows/release.yml` | `d7a0fa2ce38a` | [firmware/boot.md](firmware/boot.md) | — |
+| `.github/workflows/release.yml` | `2e85a8e11d02` | [firmware/boot.md](firmware/boot.md) | — |

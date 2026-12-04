@@ -61,8 +61,12 @@ The scripts stop with a sentence that names the problem. The common ones:
   each `##` section of `quick-start.md` must fit one half-letter page, and
   there are exactly six. Shorten that section; don't change the layout to make
   room.
-- **A Quick Reference panel runs over**: the same for a `<!-- panel: NAME -->`
-  panel of `quick-reference.md`.
+- **"the Quick Reference Guide runs over: PAGE by Npx"**: the card is one
+  letter sheet folded in half, three pages of text in two columns each
+  (`inside-left`, `inside-right`, `back`, each started by a
+  `<!-- panel: NAME -->` comment in `quick-reference.md`). Move a `##`
+  section to a page with room before cutting words; the rendered card shows
+  which page has space at the foot of its second column.
 - **"<chapter> moved: page N, expected M"**: the two-pass build (book.py)
   put a chapter somewhere other than where pass 1 measured it. Usually a
   picture or table near a chapter start changed height between passes; rerun
