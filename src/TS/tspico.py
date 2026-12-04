@@ -560,7 +560,7 @@ except ImportError:
 # 25h), the disk commands with the TS-2068 Megabank's, which this firmware needs. tpi:info
 # reports FW_VERSION, and the ROM's own version when it sends one (rom_id);
 # ROM_VERSION is what config.ini and the updaters say the release ROM is.
-FW_VERSION = "2.5.1"
+FW_VERSION = "2.5.2"
 ROM_VERSION = "2.5"
 # Self-labeling: when loaded as the frozen module __name__ == "TS.tspico";
 # when loaded via the dev override __name__ == "dev_tspico". This file is
