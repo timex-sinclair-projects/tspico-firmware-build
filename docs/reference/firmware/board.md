@@ -150,9 +150,17 @@ once and never rebuilt; [pio.md](pio.md) has the programs. They were the
 `False` until `dock_cart` sets it: cartridge dock mode, the dock is a
 cartridge in the 2068's own dock slot. `map_slots` reads it.
 
+### `_VREG`, `_VSEL_1V20`
+
+`_VREG` is the RP2040's core-regulator register (VREG_AND_CHIP_RESET's
+VREG, 0x40064000), whose bits 7:4 (VSEL) pick the core voltage in 0.05 V
+steps; `_VSEL_1V20` is 13, 1.20 V, against the power-up value 11, 1.10 V
+(RP2040 datasheet). `early_init` writes them; nothing else reads them.
+
 ### `early_init()`
 
-What: the bus-control pins at their idle levels, then the clock. `main.py`
+What: the bus-control pins at their idle levels, then the core voltage and
+the clock. `main.py`
 calls it once, after the firmware is imported and before `TS2068_IO`.
 
 | Pin | GPIO | Set to | Meaning |
@@ -165,7 +173,21 @@ calls it once, after the firmware is imported and before `TS2068_IO`.
 | ROSCS | 26 | in, pull-down | the ROM-area select, read by the slot state machines as their jump pin |
 | `U10_WE` | 27 | out, pull-up, 1 | the flash's write enable, held inactive; never written again by the firmware (the Z80 programs the flash) |
 
-Then `freq(270_000_000)`.
+Then the core voltage to 1.20 V (VSEL `_VSEL_1V20` into `_VREG`, the other
+bits kept), 1 ms for the regulator to settle, and `freq(270_000_000)`.
+
+Why the voltage: 270 MHz is about twice the RP2040's rated 133 MHz, and at
+the default 1.10 V a v2.6 board (2026-12-03) ran there but hung on its first
+flash write, `LOAD_CONFIG`'s `SAVE_LOG`, at every power-up: USB enumerated
+and then went dead, no REPL, no log. Measured at the REPL on that board:
+writes passed at 125, 200, 230, 250 and 260 MHz at 1.10 V, and at 270 MHz
+once the core had 1.20 V, where the whole of `TS2068_IO`'s startup then ran.
+Reads and frozen imports at 270 MHz were always fine, which is why only a
+write showed it. The register is reset by a power-up and not by a soft
+reset, so a board that runs after Ctrl-D can still fail from cold; a test
+of this needs the USB cable out. Why a write fails and the voltage cures it
+is not established *(the flash timing margin is the guess)*; the clock was
+left at 270 MHz because every board's bus timing was measured there.
 
 Why: between power-on and `TS2068_IO` building its state machines, the Pico
 drives nothing onto the 2068's buses and enables no memory. The meanings of
