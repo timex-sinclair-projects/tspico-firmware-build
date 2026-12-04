@@ -48,7 +48,9 @@ finally:
 print('RELAY', r)
 """
 
-# After the install: Zimodem's banner, read with the modem off.
+# After the install: Zimodem's banner, read with the modem off. Only what
+# the UART holds is read: an ESP32 left blank prints without a pause, and a
+# bare u.read() would never end.
 CHECK = """
 import tsbus, time
 from machine import UART, Pin
@@ -57,9 +59,10 @@ tsbus.modem(False)
 u = UART(0, 115200, tx=Pin(44), rx=Pin(45), timeout=50)
 board.esp_boot(False)
 time.sleep_ms(2500)
+u.read(u.any())
 u.write(b'\\rATI\\r')
 time.sleep_ms(800)
-b = u.read() or b''
+b = u.read(u.any()) or b''
 print('CHECK', b'Zimodem' in b, repr(b[-160:]))
 u.deinit()
 """
