@@ -17,14 +17,11 @@ that runs over its page fails the build, as does a seventh section.
 
 The Quick Reference Guide (docs/manual/quick-reference.md) is a card after
 the one that came with the 2068: one letter sheet, landscape, printed on both
-sides (flip on the short edge) and folded in three, each side three tall
-panels. The Markdown's "<!-- panel: NAME -->" comments start the panels;
-the cover is drawn here. Side 1, the outside, is flap | back | cover; side 2,
-the inside, is inside-left | inside-middle | inside-right. Folded, the cover
-is in front, the back behind it; open the cover and you see inside-left
-beside the flap, open the flap and you see the whole inside. The flap folds
-in first, so it and the panel behind it (inside-right) are a little narrower.
-A panel that runs over fails the build.
+sides (flip on the short edge) and folded in half, so it opens like a
+four-page booklet of half-letter pages. The Markdown's "<!-- panel: NAME -->"
+comments start the pages; the cover is drawn here. Side 1, the outside, is
+back | cover; side 2, the inside, is inside-left | inside-right. Each page's
+text runs in two columns. A panel that runs over fails the build.
 """
 import html, os, re, subprocess, sys
 import pypdf
@@ -127,12 +124,11 @@ def start():
     print("quick start: %d pages; booklet on 2 letter sheets" % (PAGES + 2))
 
 
-# The card: panel widths in inches. The flap and the panel behind it fold in
-# first, so they are 1/16 in narrower than the others.
-NARROW = 3.62
-WIDE = (11 - NARROW) / 2
-SIDES = [("outside", ["flap", "back", "cover"]),
-         ("inside", ["inside-left", "inside-middle", "inside-right"])]
+# The card: one letter sheet folded once, so each side is two half-letter
+# pages, laid out like a four-page booklet (flip on the short edge): the
+# outside is back | cover, the inside is inside-left | inside-right.
+SIDES = [("outside", ["back", "cover"]),
+         ("inside", ["inside-left", "inside-right"])]
 
 
 def card():
@@ -152,17 +148,33 @@ def card():
 <div class="cover-foot"><div class="slash"></div>
   <div class="by">by the TS-Pico team<br><span>Version %s · %s</span></div></div>
 """ % (ROM, DATE)
-    narrow = {"flap", "inside-right"}
     sides = []
     for name, ps in SIDES:
-        cells = "".join('<div class="panel %s" data-panel="%s" style="width: %.4fin">%s</div>'
-                        % (p, p, NARROW if p in narrow else WIDE, panels[p]) for p in ps)
+        cells = "".join('<div class="panel %s" data-panel="%s">%s</div>' % (p, p, panels[p]) for p in ps)
         sides.append('<div class="side %s">%s</div>' % (name, cells))
     # Marks each panel that runs over (once the fonts are in), for the check below.
+    # A page's text is in two columns, so text that runs over goes on in a
+    # third column right of the text's edge: look for any text there or
+    # below the page. (scrollWidth won't do: Chrome can leave an empty third
+    # column behind a page that fits.)
     check = """<script>
 document.fonts.ready.then(() => {
-  const over = [...document.querySelectorAll('.panel')].filter(p => p.scrollHeight > p.clientHeight + 1)
-    .map(p => p.dataset.panel + ' by ' + Math.round(p.scrollHeight - p.clientHeight) + 'px');
+  const over = [];
+  for (const p of document.querySelectorAll('.panel')) {
+    const box = p.getBoundingClientRect(), cs = getComputedStyle(p);
+    const right = box.right - parseFloat(cs.paddingRight);   // the text's right edge
+    let by = 0;
+    const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    for (let t; (t = walk.nextNode()); ) {
+      if (!t.textContent.trim()) continue;
+      const r = document.createRange();
+      r.selectNodeContents(t);
+      for (const b of r.getClientRects())
+        if (b.width && (b.left >= right - 1 || b.bottom > box.bottom + 1))
+          by = Math.max(by, b.left >= right - 1 ? b.bottom - box.top : b.bottom - box.bottom);
+    }
+    if (by) over.push(p.dataset.panel + ' by ' + Math.round(by) + 'px');
+  }
   document.body.setAttribute('data-overflow', over.join(', ') || 'none');
 });
 </script>"""
@@ -184,7 +196,7 @@ document.fonts.ready.then(() => {
         "the card is %d pages of %.2f x %.2f in, not 2 of 11 x 8.5" % (len(r.pages), got[0], got[1])
     w = pypdf.PdfWriter()
     w.append("card.pdf")
-    w.add_metadata({"/Author": "The TS-Pico team", "/Title": TITLE + " (letter, both sides, folded in three)"})
+    w.add_metadata({"/Author": "The TS-Pico team", "/Title": TITLE + " (letter, both sides, folded in half)"})
     w.write(out)
     print("quick reference: 2 letter pages (outside, inside)")
 

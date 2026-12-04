@@ -448,10 +448,13 @@ it, six pages (one per `##` section, styled by `quick.css` over the
 manual's `print.css`) and a back cover (`quick-back.html`), as a half-letter
 one-up and a booklet on two letter sheets; and the Quick Reference Guide, a
 card after the 2068's (`card.css`), one landscape letter sheet printed on
-both sides and folded in three, its panels started by `<!-- panel: NAME -->`
-comments in the Markdown and its cover drawn by the script. The script
-fails if a guide's section or a card panel runs over (for the card, a
-script in the page measures each panel in Chrome's `--dump-dom`). The five
+both sides and folded in half, so it opens like a four-page booklet of
+half-letter pages (outside: back and cover; inside: two pages), each page's
+text in two columns. Its pages are started by `<!-- panel: NAME -->`
+comments in the Markdown and its cover is drawn by the script. The script
+fails if a guide's section or a card page runs over (for the card, a script
+in the page looks, in Chrome's `--dump-dom`, for text past a page's foot or
+in a third column right of its text). The five
 PDFs are uploaded as `tspico-manual-pdf`. Then `BOARD=v3` makes the v3 card's manual
 (`user-manual-v3-*.pdf`, with "V3 CARD USER MANUAL" on the cover, and
 `quick-start-v3-*.pdf` and `quick-reference-card-v3-letter.pdf`), uploaded
