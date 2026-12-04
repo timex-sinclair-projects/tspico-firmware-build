@@ -80,8 +80,8 @@ What it does, in order:
    module, with a message; before this a leftover override stopped
    `main.py` before the TS-Pico started.
 4. `board.early_init()` (66–67, [board.md](board.md#early_init)): on v2
-   the seven bus-control pins to their idle levels, then
-   `machine.freq(270_000_000)`, the RP2040 at 270 MHz, which `main.py`
+   the seven bus-control pins to their idle levels, the core to 1.20 V,
+   then `machine.freq(270_000_000)`, the RP2040 at 270 MHz, which `main.py`
    prints. The PIO clock dividers are computed from it when `TS2068_IO`
    builds its state machines. (Until the board layer, step 4.1, the pins
    and the clock were set here; the pin table is now in

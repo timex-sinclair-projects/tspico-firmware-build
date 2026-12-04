@@ -3,7 +3,8 @@
 # Board setup as in src/main.py and TS2068_IO, with the default mapping (the
 # TS-2068 ROM in flash slot 1, the dock on flash page 0), then upgrade.serve.
 # See src/upgrade/upgrade.py.
-from machine import Pin, freq
+from machine import Pin, freq, mem32
+import utime
 from rp2 import StateMachine
 from TS.tspico_io import TS_IO_DUAL, set_ctrl, sel_bank
 import upgrade
@@ -24,6 +25,10 @@ U13_ENA.value(1)
 BE.value(1)
 U10_WE.value(1)
 U3_CS.value(1)
+# The core to 1.20 V before 270 MHz, as board_v2.early_init: a v2.6 board hung
+# on its first flash write at 270 MHz and 1.10 V, and the ROM step writes flash.
+mem32[0x40064000] = (mem32[0x40064000] & ~0xF0) | (13 << 4)
+utime.sleep_ms(1)
 freq(270_000_000)
 
 ROM = StateMachine(4, set_ctrl, freq=150_000_000, in_base=Pin(0, Pin.IN), jmp_pin=Pin(26),

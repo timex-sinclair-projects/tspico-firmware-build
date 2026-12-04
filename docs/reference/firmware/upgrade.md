@@ -161,8 +161,12 @@ the #82 import failure showed itself (`manifest.py`'s comment).
 | `U10_WE` | 27 | output, pull-up, driven 1 | the flash's write enable from the Pico, idle. The upgrade firmware never lowers it: the Z80's writes reach the chip through the P10 jumper, not through this pin *(inferred; see [How the Z80 reaches the flash](#how-the-z80-reaches-the-flash))* |
 | `U3_CS` | 28 | output, pull-up, driven 1 | the SD card's chip select, deselected; "not used here" |
 
-`freq(270_000_000)` follows, as in the firmware, so the PIO clocks below
-are the ones the firmware runs.
+The core voltage to 1.20 V follows (VSEL 13 into the VREG register at
+0x40064000, 1 ms to settle), then `freq(270_000_000)`, both as in the
+firmware's `board_v2.early_init` ([board.md](board.md#early_init)), so the PIO
+clocks below are the ones the firmware runs. The voltage matters here more
+than anywhere: the ROM step writes the Pico's flash, and a v2.6 board hung on
+a flash write at 270 MHz and the default 1.10 V.
 
 ### `ROM`
 

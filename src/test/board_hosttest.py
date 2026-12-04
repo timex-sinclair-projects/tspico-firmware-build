@@ -60,6 +60,15 @@ def install_fakes():
     machine.SPI = lambda bus, **k: CALLS.append(("SPI", bus) + tuple(
         sorted((key, v.n) for key, v in k.items()))) or "spi"
     machine.freq = lambda hz=None: CALLS.append(("freq", hz))
+
+    class FakeMem32:                           # the VREG register: power-up 0xB1 (VSEL 11 = 1.10 V, EN)
+        regs = {0x40064000: 0xB1}
+        def __getitem__(self, a):
+            return self.regs.get(a, 0)
+        def __setitem__(self, a, v):
+            self.regs[a] = v
+            CALLS.append(("mem32", a, v))
+    machine.mem32 = FakeMem32()
     sys.modules["machine"] = machine
     rp2 = types.ModuleType("rp2")
     rp2.StateMachine = FakeSM
@@ -69,6 +78,7 @@ def install_fakes():
     sys.modules["rp2"] = rp2
     utime = types.ModuleType("utime")
     utime.sleep = lambda s: CALLS.append(("sleep", s))
+    utime.sleep_ms = lambda ms: CALLS.append(("sleep_ms", ms))
     sys.modules["utime"] = utime
     micropython = types.ModuleType("micropython")
     micropython.const = lambda x: x
@@ -106,6 +116,9 @@ def main():
           "WAIT out with pull-down, ROSCS in with pull-down")
     check([c[1] for c in got if c[0] == "value" and c[2] == 1] == [12, 14, 19, 20, 21, 27],
           "six outputs driven high (ROSCS is an input)")
+    check(("mem32", 0x40064000, 0xD1) in got, "the core to 1.20 V (VSEL 13), EN kept")
+    check(got.index(("mem32", 0x40064000, 0xD1)) < got.index(("freq", 270_000_000)),
+          "the voltage before the clock")
     check(got[-1] == ("freq", 270_000_000), "then 270 MHz")
 
     print("start_memory / map_slots: the slot state machines")

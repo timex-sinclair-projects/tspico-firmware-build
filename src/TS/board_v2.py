@@ -39,6 +39,8 @@ def NULL_SM():
 _rom = None         # set_ctrl on SM4: /BE, A14_L and the flash/SRAM chip enables
 _bank = None        # sel_bank on SM5: the A15-A18 slot lines
 _cart = False       # dock_cart: the dock is the 2068's own dock slot, not a slot here
+_VREG = 0x40064000  # VREG_AND_CHIP_RESET: the core regulator, VSEL in bits 7:4
+_VSEL_1V20 = 13     # 1.20 V (11, the power-up value, is 1.10 V; RP2040 datasheet, VREG)
 
 
 def early_init():
@@ -59,6 +61,15 @@ def early_init():
     BE.value(1)
     U10_WE.value(1)
 
+    # The core up from 1.10 V to 1.20 V before the clock goes to 270 MHz, twice
+    # the RP2040's rated 133. At 1.10 V a v2.6 board ran at 270 MHz but hung on
+    # its first flash write (LOAD_CONFIG's SAVE_LOG), with USB dead, at every
+    # power-up; writes passed there up to 260 MHz, and at 270 MHz once the core
+    # had 1.20 V (2026-12-03). VREG is reset by a power-up only, not by a soft
+    # reset, so a board that boots after Ctrl-D can still fail from cold.
+    from machine import mem32                  # here: the host tests' machine stub has none
+    mem32[_VREG] = (mem32[_VREG] & ~0xF0) | (_VSEL_1V20 << 4)
+    utime.sleep_ms(1)                          # let the regulator settle
     freq(270_000_000)
 
 
