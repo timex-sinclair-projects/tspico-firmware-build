@@ -350,6 +350,13 @@ def micropython_env(fs):
         def __init__(self, *a, **k):
             pass
 
+    class PWM:                         # board_v2.PwmLED: the LED's dimmer
+        def __init__(self, *a, **k):
+            pass
+
+        def duty_u16(self, *a):
+            return 0
+
     builtins.const = lambda x: x                       # a MicroPython builtin
     t = _time
     ticks = dict(ticks_ms=lambda: int(t.monotonic() * 1000),
@@ -365,7 +372,7 @@ def micropython_env(fs):
          mem_info=lambda *a: None, alloc_emergency_exception_buf=lambda n: None,
          schedule=lambda fn, arg: fn(arg))
     _mod("rp2", StateMachine=StateMachine, asm_pio=ident, PIO=PIO)   # no DMA: the firmware's polling paths
-    _mod("machine", Pin=Pin, SPI=SPI, freq=lambda *a: 270_000_000, reset=lambda: _os._exit(3))
+    _mod("machine", Pin=Pin, SPI=SPI, PWM=PWM, freq=lambda *a: 270_000_000, reset=lambda: _os._exit(3))
     import gc
     if not hasattr(gc, "mem_free"):
         gc.mem_free = lambda: 180_000
