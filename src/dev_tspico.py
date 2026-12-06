@@ -5842,9 +5842,6 @@ def GETHELP(pre, cmd):                                                 # Shows T
             M.append('')
         msg = chr(13).join(M)
         
-    if st != _1_OK:
-        LOG(msg, lv)
-    SEND_MSG2(msg, st, False)
     if msg:
         LOG(msg,lv)
         SEND_MSG2(msg, st, False)
