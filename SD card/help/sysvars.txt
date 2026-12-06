@@ -111,8 +111,9 @@ Timex 2068 specific variables:
 23747 1 -Not used-
 23748 2 ARSBUF: AROS buffer addr
 23750 1 ARSFLG: AROS flags
+23750    Bit 7: 1=AROS,0=BASIC
 23751 2 ADATLN: AROS data line
 23753 2 DTLNLN: AROS line length
-22755 1 STRMNM: Current stream #
+23755 1 STRMNM: Current stream #
 
-See also: pokes, memory
+See also: memory

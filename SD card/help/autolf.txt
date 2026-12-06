@@ -1,0 +1,18 @@
+TS-Pico Command           AUTOLF
+--------------------------------
+SAVE "tpi:autolf"
+SAVE "tpi:noautolf"
+
+Set the virtual printer line
+ending style:
+
+  autolf   - Windows CR+LF style
+  noautolf - Linux/Mac LF style
+
+This setting lasts until the
+TS-Pico is switched off. The
+default at power-on is noautolf
+or the config setting for
+PRINTER_AUTOLF.
+
+See also: picopt, config, autopg

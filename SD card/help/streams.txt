@@ -13,13 +13,14 @@ Similarly, LPRINT sends its
 characters to stream #3 which is
 opened to channel "p" for the 
 printer. Device "k" is for the
-keyboard. The default stream and
+keyboard input in the lower
+screen. The default stream and
 channel setup is:
 
 # Ch Dir Purpose
 - -- --- ---------- 
 0  k Out Print to lower screen
-1  k In  Input (lower screen)
+1  k In  Input from lower screen
 2  s Out Print to the screen
 3  p Out Print to the printer
 
@@ -31,11 +32,12 @@ the Microdrives. The Timex 2060
 Bus Expansion Unit was to do the
 same, but it never shipped. Some
 software added channels for 
-special purposes.
+special purposes. The TS-Pico
+adds some channels you can use.
 
-You can use OPEN# to open a 
+You can use OPEN # to open 
 stream s on channel c as:
-  OPEN#s,"c"
+  OPEN # s,"c"
 The PRINT command can be given a
 stream number like any other
 print item to send the following
@@ -56,4 +58,30 @@ screen lines:
 The empty INPUT statement will 
 clear the text you printed.
 
-See also: PRINT, OPEN#, CLOSE#
+You use CLOSE # to close a
+stream when done with it, but
+you shouldn't close the system
+streams 0-3. 
+
+After NEW or a reset, open
+streams are forgotten; OPEN them
+again. CLEAR and RUN keep them
+open.
+
+Other commands that can use
+streams are: PRINT, LIST, INPUT,
+INKEY$.
+
+The TS-Pico (v2.3) has extended
+channels to include a file
+channel, a directory channel, a
+TS-Pico info channel, and a
+voice channel (v3 board only).
+See OPEN# for more detail.
+
+It also extends streams to more
+commands: CAT, RESTORE
+
+See also: PRINT, OPEN#, CLOSE#,
+native-files, CAT, LIST, INPUT,
+INKEY$, RESTORE

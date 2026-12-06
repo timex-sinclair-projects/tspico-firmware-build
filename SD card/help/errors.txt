@@ -37,4 +37,4 @@ P FN without DEF
 Q Parameter error
 R Tape loading error
 
-See also: sysvars, pokes
+See also: sysvars

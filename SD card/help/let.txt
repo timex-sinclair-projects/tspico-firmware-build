@@ -2,16 +2,86 @@ BASIC Command                LET
 --------------------------------
 LET var=expression
 
-Assign a value to a variable. If
-the variable is a subscripted
-string, the string expression is
-truncated or padded with spaces
-to fit the subscript length.
+Assign a value to a variable.
+The variable var can be numeric
+or a string variable.
 
-For string arrays, a multi-char 
-assignment can only be in the
-last dimension of the array.
-Numeric arrays can only assign a
-single value at a time.
+Numeric variables
+-----------------
+  LET x=3+a
 
-See also: expressions, arrays,  subscripts, strings
+You can also create numeric
+variables with a FOR statement.
+A FOR variable must be a single
+letter name, but it does share
+the name space with LET created
+variables. 
+
+Numeric Arrays
+--------------
+  LET n(2)=5
+You can assign single values
+into a numeric array with LET,
+but you have to create the array
+first with the DIM command.
+
+Strings
+-------
+  LET a$="Hello"
+You can create string variables
+with LET. They can have names of
+a single letter followed by a $.
+These names are separate from
+numeric varaible names.
+
+Substrings (String Slicing)
+---------------------------
+  LET b$(1 TO 5)="Hello"
+You can assign characters to
+part of an existing string by
+using a string slicing
+expression to subscript the
+string on the left-hand side of
+the assignment. This is a range
+in parentheses after the string
+name. The range is (a TO b)
+where a is the starting location
+(starts at 1) and b is the
+ending location. You can leave
+out the starting value ( TO b)
+which implies starting at 1. You
+can also leave out the ending
+value (a TO ) to imply the last
+position as the end.
+
+You can also use string slicing
+on the right-hand side string
+expression to make the string
+expression be the right length
+to match the left-hand slice.
+If the string expression on the
+righ-hand side is not the same
+length as the left-hand slice,
+the string is truncated or
+padded with spaces to fit the
+subscript length. This is known
+as Procrustean assignment.
+
+Character Arrays
+----------------
+  LET c$(5,2)="X"
+  LET a$(2,a TO b)=c$
+For character arrays, a multi-
+character assignment can only be
+in the last dimension of the
+array where you use a string
+slicing expression (see
+Substrings above) on the left-
+hand side to create a slice of
+the required size to assign the
+right-hand size into. The
+Procrustean assignment rules of
+string slicing described above
+apply here too.
+
+See also: DIM, FOR

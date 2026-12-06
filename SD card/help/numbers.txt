@@ -30,4 +30,4 @@ systems using it starting in
 Sinclair ZX Spectrum format
 from 1982.
 
-See also: strings, arrays,      storage
+See also: storage, LET, DIM

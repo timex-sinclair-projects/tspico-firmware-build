@@ -8,21 +8,37 @@ existing var or array with that
 name.
 
 Numeric
+-------
   DIM a(n1,...,nk)
 Create an array of numbers with
 k dimensions of sizes n1 through
 nk with all values initialized
-to 0.
+to 0. Numeric array names must
+be only one letter, but an array
+can have the same single-letter
+name as a numeric variable - the
+array variable always requires a
+subscript.
 
 Character
+---------
   DIM a$(n1,...,nk)
 Similar to a numeric array, but
 each element is one character
-initialized to a space. It can
-also be treated as an array of
-strings of fixed length nk with
-k-1 dimensions. You can use 
-string slicing on the last
-dimension.
+initialized to a space. This is
+different from regular strings
+that are one-dimensionial but
+variable length. String names
+are limited to a single letter,
+but since they have a $, they
+can have the same letters as a
+numeric variable or array.
 
-See also: numbers, strings
+A character array can also be
+treated as an array of strings
+of fixed length nk with k-1
+dimensions. You can use string
+slicing on the last dimension of
+the subscript.
+
+See also: numbers, LET, FOR

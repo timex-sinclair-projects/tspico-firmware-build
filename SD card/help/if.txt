@@ -16,4 +16,4 @@ The first one evaluates both a
 and b, but the second one does
 not evaluate b unless a is true.
 
-See also: GOTO, expressions
+See also: GOTO

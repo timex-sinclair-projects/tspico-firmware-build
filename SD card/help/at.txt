@@ -1,0 +1,11 @@
+BASIC PRINT item              AT
+--------------------------------
+The keyword AT (symbol shift+I)
+is used for cursor positioning
+in a PRINT statement.
+  PRINT AT 3,4;"Hello"
+moves the print position to row
+3 and column 4 to print the text
+"Hello" there.
+
+See also: PRINT, TAB

@@ -1,0 +1,120 @@
+TS-Pico Hardware
+================================
+The TS-Pico has several features
+it supplies:
+
+- SD card storage
+- SRAM and Flash RAM to store
+  data presented to the Home,
+  EXROM, and DOCK memory banks. 
+- Virtual printer
+- ZX Spectrum mode
+- A Pico reset button
+- A TS-Reset button for the 2068
+- An NMI button
+
+The v3 board adds:
+- Speech synthesis
+- Wi-Fi modem
+- Kempston joystick port
+- Audio jack
+
+SRAM and Flash RAM
+------------------
+The Flash RAM and SRAM are 512KB
+each and each divided into 16
+slots, numbered 0-15, of 32KB
+each. The Flash RAM retains its
+info between power-ons, whereas
+the SRAM does not. The SRAM is
+known as location 1 and the
+Flash as location 2 by the dock
+and boot commands.
+
+The Flash RAM stores the
+modified Spectrum ROM in slot 0,
+and the modified TS2068 Home ROM
+and EXROM in slot 1, which is
+why the default setting for
+tpi:dock is 2,0 and 2,1 for
+tpi:boot.
+
+When loading ROM files, you can
+choose any slot other than Flash
+0 and 1 or what tpi:boot is
+using. When loading DCK files,
+they have to be loaded into even
+numbered slots as a full 64KB
+image is loaded to present to
+the DOCK bank regardless of the
+.dck file image size, so it will
+also occupy the adjacent odd
+32KB slot.
+
+The Flash RAM comes supplied
+with a default set of ROMs in
+slots 2 through 15. See the
+manual for a list of them.
+
+The SD Card
+-----------
+The TS-Pico comes with an SD
+card loaded with the topic help
+files, some test programs, and
+some sample programs. You can
+use your own cards as well, they
+just need to be formatted as
+FAT32, and should contain a copy
+of the /help folder from the
+original card. See the manual
+for more detail.
+
+ZX Spectrum Mode
+----------------
+This is invoked with:
+  SAVE "tpi:zx48"
+which will also give you more
+instructions since it has some
+additional steps getting there
+and back.
+
+It uses a customized Spectrum
+ROM in the TS-Pico Flash slot 0
+that supports a few TS-Pico
+commands to list a directory,
+mount a .tap file and use LOAD
+and SAVE with it.
+See the zx48 command help for
+more detail and options.
+
+Wi-Fi Modem
+-----------
+It is designed to be compatible
+with software designed for the
+original Timex/Westridge 2050
+modem. Being connected to Wi-Fi
+rather than a phone jack, it
+lets you dial bulletin boards
+over WiFi with TS2050 terminal
+programs such as MTERM.
+
+Speech Synthesis
+----------------
+It has hardware to support
+speech synthesis driven by
+TS-Pico commands.
+
+The tpi:say command lets you
+send short phrases composed of
+words and also allophones to be
+spoken. There is also a voice
+channel "v:" that you can open
+as a stream to send as much text
+as you like to be spoken.
+
+The tpi:greet command lets you
+set a phrase to greet you when
+the TS-Pico starts up.
+
+See also: boot dock, zx48, say,
+greet, modem, printing, config

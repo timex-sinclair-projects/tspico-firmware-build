@@ -1,0 +1,26 @@
+BASIC PRINT item             TAB
+--------------------------------
+The keyword TAB (E mode,P)
+is used for cursor positioning
+in a PRINT statement.
+  PRINT TAB 4;"Hello"
+moves the print position to
+column 4 in the current line (or
+the next line if the current
+column is greater than 4) to
+print the text "Hello" there. A
+difference from AT is that it
+will print spaces to get to the
+specified column, so it will
+overwrite things to get there as
+well as the spaces appearing
+with whatever color attribute is
+in effect.
+
+TAB is also used for file record
+number selection when printing
+to (PRINT) or reading from
+(INPUT) a file of records in f:
+mode. See OPEN# for more detail.
+
+See also: PRINT, TAB, OPEN#, AT

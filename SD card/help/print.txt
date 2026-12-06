@@ -9,14 +9,14 @@ the screen.
 Multiple items are separated by
 a <sep> character which is a
 semicolon, comma, or apostrophe.
-The semicolon prints no space
+The semicolon prints nothing
 between items, the comma prints
 the next item at column 16 or
 the start of the next line, and
 the apostrophe (') prints the
 next item at the start of the
 next line. If the print
-statement doen't end with a
+statement doesn't end with a
 comma or semicolon, the next
 printing will be at the start of
 the next line.
@@ -37,6 +37,11 @@ there. 'AT r,c' moved the print
 position to row r and column c.
   PRINT a;TAB 12;b
   PRINT AT 3,4;"Hello"
+TAB is also used for file record
+number selection when printing
+to or reading from (INPUT) a
+file of records in f: mode. See
+OPEN# for more detail.
 
 The color attribute keywords
 INK, PAPER, BRIGHT, FLASH, OVER,
@@ -51,7 +56,7 @@ string expression. An example:
   PRINT INK 3;"Hi";CHR$ 8;"ey"
 
 By default, print characters are
-sent to stream 2, but that can
+sent to stream #2, but that can
 be altered by simply specifying
 a stream number with #n and a 
 <sep> character if needed:
@@ -59,4 +64,30 @@ a stream number with #n and a
 Stream 3 output will go to the
 printer by default.
 
-See also: PRINT, LPRINT, picopt,ts2040, streams, attributes
+The display screen is divided
+into two areas: the upper (main)
+screen of, usually, lines 0-21,
+and the lower screen of usually
+two lines. The upper screen is
+where stream #2 printing goes,
+and the lower screen is where
+stream #0 printing goes. It is
+also where keyboard input
+(stream #1) comes from. The
+lower screen also increases in
+size as more is printed to it,
+causing the upper screen to
+scroll up and get smaller. If
+you use PRINT #0 to print there,
+you can use INPUT "" to clear
+it and return it to two lines.
+The lower screen uses the BORDER
+color for its PAPER color and
+INK 9 to contrast, but when you
+use PRINT #0 to print there (or
+even INPUT), you can specify any
+color attributes to use.
+
+See also: INPUT, LPRINT, picopt,
+ts2040, streams, attributes,
+native-files

@@ -1,0 +1,25 @@
+TS-Pico Command            PRNSZ
+--------------------------------
+SAVE "tpi:prnsz"
+SAVE "tpi:prnsz"CODE cols,lines
+SAVE "tpi:prnsz cols lines"
+
+Set the virtual printer page
+size in columns and lines per
+page. Lines will be wrapped at
+cols colunms (0 = never, default
+is 80). Pages get a form-feed
+inserted after the set number of
+lines (0 to 255, default is 72),
+however, only if tpi:autopg is
+set. The defaults are 80 and 72
+or whatever is set for
+PRINTER_SIZE in config.ini.
+
+SAVE "tpi:prnsz" alone shows the
+current size. The values can be
+given in the command string or
+as CODE arguments.
+
+See also: picopt, printing,
+autolf, autopg, bmp, config

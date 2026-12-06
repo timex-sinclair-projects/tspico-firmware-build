@@ -20,4 +20,7 @@ the printer, otherwise, in
 "picopt" (software print) mode,
 printing is sent to the TS-Pico.
 
-See also: PRINT, picopt, ts2040, streams
+LPRINT is the same as PRINT #3;
+
+See also: PRINT, picopt, ts2040,
+streams

@@ -1,0 +1,25 @@
+BASIC keyword                 TO
+--------------------------------
+This keyword it used in several
+contexts to indicate a range of
+values, be between a source (or
+implied source) and a
+destination name, and in string
+slicing. This is the TO keyword
+and not the " TO" part of the
+"GO TO" keyword.
+
+Commands:
+  FOR x=a TO b
+  COPY "source" TO "dest"
+  MOVE "old" TO "new"
+  MOVE TO "directory"
+
+String slicing:
+  X$(3 TO 5)
+  X$(TO 4)
+  X$(6 TO)
+  A$(3,2 TO)
+
+See also: FOR, COPY, MOVE, DIM,
+LET

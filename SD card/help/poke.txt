@@ -7,4 +7,4 @@ the byte given.
 
   POKE 23658,8
 
-See also: PEEK, pokes, USR, udg
+See also: PEEK, USR, udg

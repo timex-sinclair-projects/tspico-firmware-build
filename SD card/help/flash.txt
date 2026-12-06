@@ -1,3 +1,6 @@
+BASIC Command and Attribute
+================================
+
 BASIC Command              FLASH
 --------------------------------
 FLASH b
@@ -21,4 +24,6 @@ or CIRCLE commands. Does not
 affect printed output.
   PRINT INK 1; FLASH 1;"Flash"
 
-See also: ATTR, PRINT, DRAW,    CIRCLE, INK, PAPER, BRIGHT,     OVER, INVERSE, attributes
+See also: ATTR, PRINT, DRAW,
+CIRCLE, INK, PAPER, BRIGHT,
+OVER, INVERSE, attributes

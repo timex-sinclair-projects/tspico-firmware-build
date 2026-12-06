@@ -6,7 +6,24 @@ Switch LOAD and SAVE (names
 without a "tpi:" prefix) to the
 TS-Pico: the mounted .tap file,
 or a new file on the SD card.
-This is the setting at
-switch-on.
+This is the setting at power-on.
+
+TS-Pico Topic: SD card
+----------------------
+The TS-Pico uses the /TAP folder
+on the SD card to read and store
+files for the virtual tape and
+disk storage commands. It uses
+the /help folder to store these
+tpi:help topic text files. You
+can add your own too.
+
+Don't worry if you remove the SD
+card, even with a file mounted,
+as long as it is not actively
+writing to the card (solid on
+LED). The TS-Pico keeps track of
+things, including if the card is
+changed.
 
 See also: tape

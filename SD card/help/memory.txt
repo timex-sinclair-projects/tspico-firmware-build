@@ -36,4 +36,4 @@ UDG:63423    UDGs
 63936:P_RAMT Function Dispatcher
              Bank switching code
 --------------------------------
-See also: sysvars, pokes
+See also: sysvars

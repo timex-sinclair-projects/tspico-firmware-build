@@ -1,21 +1,38 @@
 TS-Pico Command            MODEM
 --------------------------------
-SAVE "tpi:modem"[ mode]
+SAVE "tpi:modem[ mode]"
 
 The v3 card's TS2050 modem, the
 8251 at ports 115/119, through
 the card's WiFi (Zimodem).
-No mode: shows the state
-2050:  as a real 2050: programs
+
+Modes
+-----
+No mode: Shows the state.
+off:   Ports 115/119 unanswered.
+2050:  As a real 2050. Programs
   like MTERM dial (a phonebook
   number, ATP on Zimodem) and
-  see the carrier
-hayes: talk to Zimodem directly
-  (AT commands, WiFi setup)
-off:   ports 115/119 unanswered
+  see the carrier.
+hayes: Talk to Zimodem directly
+  (AT commands, WiFi setup).
+flow on: For Hayes mode, pause
+  the modem when the card falls
+  behind.
+flow off: For Hayes mode, no
+  pausing (the default).
+
 The mode is saved in config.ini
-(MODEM_MODE). The WiFi part is
-switched on when a program uses
-the modem, and off when unused.
+(MODEM_MODE). The baud rate
+defaults to the 2050's 300 but
+can be set in the config.ini
+file with MODEM_BAUD. Also in
+the config.ini is MODEM_IDLE_MIN
+that sets the minutes unused
+before the modem's WiFi part
+switches off (default is 10).
+The WiFi part is switched on
+when a program uses the modem,
+and off when unused.
 
 See also: config
