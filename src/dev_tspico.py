@@ -5739,12 +5739,13 @@ def GETHELP(pre, cmd):                                                 # Shows T
                         st = _2_R_Tape_load
                 else:
                     lv = 1 # warning
-                    if par2 < 2:
+                    if par2 < 2: # Show msg
                         msg = 'Help for "%s" not found' % arg
-                        LOG(msg,lv)
-                    else:
+                        if par2 == 1: # Log here since it won't at exit
+                            LOG(msg,lv)
+                    else: # No msg
                         msg = ""
-                    if par2 == 0:
+                    if par2 == 0: # Error unless par2 > 0
                         st = _3_F_Invalid_file
 
         # ─── DUAL-PORT MIGRATION: pair with DEACTIVATE_SD ─────────────────
