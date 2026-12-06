@@ -17,4 +17,4 @@ the C register, but the whole
 16-bit port number is put on the
 address bus for the read.
 
-See also: OUT, ports
+See also: OUT

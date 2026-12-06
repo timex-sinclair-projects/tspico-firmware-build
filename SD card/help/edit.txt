@@ -18,4 +18,4 @@ remove both quotes, allowing you
 to enter the STOP keyword or
 enter a string expression.
 
-See also: caps, cursor, delete, graphics, enter, INPUT
+See also: delete, INPUT

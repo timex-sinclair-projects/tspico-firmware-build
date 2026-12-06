@@ -1,0 +1,36 @@
+TS-Pico Command              NET
+--------------------------------
+SAVE "tpi:net[ word]"
+
+v3 card only. Programs from the
+online archive, over the card's
+WiFi (see: wifi).
+
+No word: The archive's
+  categories, numbered.
+n:      Open number n. A folder
+  is listed; a program is
+  downloaded to /TAP/NET.
+  Add CODE 255,0 to replace a
+  file of that name without
+  asking.
+more:   The rest of a big
+  folder's list.
+..:     The folder above.
+find word: Programs whose name
+  or title has the word (or
+  every word, if several).
+update: Download the archive's
+  index again.
+
+Errors
+------
+J: Not on WiFi, or the download
+  failed.
+6: A number not in the list, or
+  a program over 48K.
+Q: No list yet, or no more in
+  this folder.
+A: Any other word.
+
+See also: wifi, mounting

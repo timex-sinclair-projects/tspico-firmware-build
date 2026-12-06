@@ -1,0 +1,24 @@
+TS-Pico Command             WIFI
+--------------------------------
+SAVE "tpi:wifi[ name,password]"
+
+v3 card only. The card's WiFi,
+used by the modem and by
+tpi:net.
+
+No name: Shows whether it is on
+  a network, and its address.
+name,password: Join that
+  network and keep it for next
+  time. Name and password
+  together: 22 characters at
+  most. For a longer one, use
+  ATW in the modem's Hayes mode.
+
+Errors
+------
+J: Can't join the network.
+A: No comma between the name
+  and the password.
+
+See also: net, modem

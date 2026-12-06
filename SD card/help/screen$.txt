@@ -18,4 +18,4 @@ shorthand for "CODE 16384,6912"
 to save and load the bytes of 
 the display pixels and colors.
 
-See also: LOAD, SAVE, fonts
+See also: LOAD, SAVE

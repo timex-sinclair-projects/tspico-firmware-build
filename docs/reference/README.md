@@ -235,6 +235,6 @@ behavior, and the caveat and the issue link go.
 | `tools/check-core1-ram.py` | `c512cd36652b` | [firmware/boot.md](firmware/boot.md) | — |
 | `tools/sp0256-port.py` | `c6ee937adb2b` | [firmware/speech.md](firmware/speech.md) | — |
 | `tools/speech-rules.py` | `b58417ce8921` | [firmware/speech.md](firmware/speech.md) | — |
-| `.github/workflows/build.yml` | `67baddd391df` | [firmware/boot.md](firmware/boot.md) | — |
-| `.github/workflows/manual.yml` | `59765d93ecdb` | [firmware/boot.md](firmware/boot.md) | — |
+| `.github/workflows/build.yml` | `b5fcdc1105be` | [firmware/boot.md](firmware/boot.md) | — |
+| `.github/workflows/manual.yml` | `581f2fdcc1d8` | [firmware/boot.md](firmware/boot.md) | — |
 | `.github/workflows/release.yml` | `2e85a8e11d02` | [firmware/boot.md](firmware/boot.md) | — |
