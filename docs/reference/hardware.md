@@ -201,8 +201,8 @@ Each chip is addressed as **16 slots of 32K**: A15–A18 come from the Pico
 select within it. The flash's slots are laid out in
 [`flash/README.md`](../../flash/README.md) and
 [`flash/manifest.json`](../../flash/manifest.json): slot 0 the ZX Spectrum
-ROM v4, slot 1 the TS-2068 ROM 2.5, slots 2 and 3 third-party ROMs, 4–7
-spare, and DCK cartridges at 8, 10, 12 and 14. The SRAM has sixteen slots
+ROM v4, slot 1 the TS-2068 ROM 2.5, slots 2 and 3 third-party ROMs, 4–9
+spare, and DCK cartridges at 10, 12 and 14. The SRAM has sixteen slots
 of its own (user manual 8.1).
 
 A **ROM** slot holds a HOME ROM at offset 0 and an EXROM at offset 4000h,
@@ -293,7 +293,7 @@ its own ROMs.
 
 | Clock | Value | Set by | Why |
 |---|---|---|---|
-| CPU (both cores) | 270 MHz | `freq(270_000_000)` in both `main.py`s; printed at boot | not stated beyond the PIO rate below. The RP2040's rated maximum is 133 MHz (datasheet); the audit lists "270 MHz" with the PIO settle delays as "bus timing, logic analyzer only; leave them" (§4) |
+| CPU (both cores) | 270 MHz, core at 1.20 V | `freq(270_000_000)` after the core voltage in `board_v2.early_init` and the upgrade `main.py`; printed at boot | not stated beyond the PIO rate below. The RP2040's rated maximum is 133 MHz (datasheet); at the default 1.10 V a v2.6 board hung on every flash write at 270 MHz, hence the 1.20 V ([firmware/board.md](firmware/board.md#early_init)); the audit lists "270 MHz" with the PIO settle delays as "bus timing, logic analyzer only; leave them" (§4) |
 | the bus state machine (MQ, running TS_IO_DUAL) | 30 MHz | `StateMachine(0, …, freq=30_000_000)` | the dual-port decode added ~7 cycles to the read path over the single-port program's 15 MHz; 30 MHz "keeps the total under the Z80's data setup window with margin" (`TS_IO_DUAL`'s docstring, `ACTIVATE_MQ`'s comment). A cycle is 33 ns; a read is answered in 9 cycles *(computed, unverified)* |
 | the memory state machines (ROM and BANK) | 150 MHz | `StateMachine(4/5, …, freq=150_000_000)` | not stated. A cycle is 6.7 ns; the ROM path's enables follow the strobe by up to 22 cycles *(computed, unverified)*. This exceeds the "half the system clock" the `TS_IO_DUAL` docstring gives as the PIO's limit; the datasheet's divider goes down to 1, so the code, not the comment, is right |
 | the parked bus state machine (NULL_SM) | 15 MHz | `ACTIVATE_SD` | the old single-port rate; irrelevant for a `nop` |
@@ -361,7 +361,9 @@ counts and what they imply are in
 
 ## The LED
 
-GPIO 25, the Pico's own LED, is the only indicator. Its patterns, from the
+GPIO 25, the Pico's own LED, is the only indicator. It is dimmed: lit means
+PWM at `LED_BRIGHTNESS` % duty, 5 % by default
+([firmware/board.md](firmware/board.md#pwmled)). Its patterns, from the
 code; the user manual's table (ch. 2.3) describes the same ones:
 
 | Pattern | Code | When |

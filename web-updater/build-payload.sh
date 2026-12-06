@@ -24,7 +24,10 @@
 #   V3_SLOTS     a folder of the v3 card's slot files, F00.bin ... F15.bin
 #                (tools/build-flash.py build --slots)
 #   V3_ZIMODEM   zimodem-v3.bin, Zimodem for the v3 card's modem (esp32/zimodem),
-#                for the page's "Install the modem firmware" step
+#                for the page's "Install the modem firmware" step. Its version
+#                ("4.0.3.2", what ATI reports) is read from zimodem-v3.version
+#                beside it (esp32/zimodem/build.sh writes one; pages.yml writes
+#                one for the release's), else from SRC_DIR/../esp32/zimodem/build.sh.
 #
 # Output (gitignored): OUT_DIR/{manifest.json, pico/, firmware.uf2,
 # firmware-uf2.zip, upgrade.uf2, sdcard.zip, firmware-v3.uf2, slots/,
@@ -44,6 +47,7 @@ SOURCE_URL="${SOURCE_URL:-}"
 V3_UF2="${V3_UF2:-}"
 V3_SLOTS="${V3_SLOTS:-}"
 V3_ZIMODEM="${V3_ZIMODEM:-}"
+V3_ZIMODEM_VERSION=""
 
 rm -rf "$OUT"
 mkdir -p "$OUT/pico/assets"
@@ -121,7 +125,11 @@ if [ -n "$V3_UF2" ] && [ -f "$V3_UF2" ]; then
   V3_FIELD='"firmware-v3.uf2"'
   if [ -n "$V3_ZIMODEM" ] && [ -f "$V3_ZIMODEM" ]; then
     cp "$V3_ZIMODEM" "$OUT/zimodem-v3.bin"
-    echo "Included zimodem-v3.bin ($(wc -c < "$OUT/zimodem-v3.bin" | tr -d ' ') bytes)"
+    ZV="${V3_ZIMODEM%.bin}.version"
+    if [ -s "$ZV" ]; then
+      V3_ZIMODEM_VERSION="$(tr -d '[:space:]' < "$ZV")"
+    fi
+    echo "Included zimodem-v3.bin ($(wc -c < "$OUT/zimodem-v3.bin" | tr -d ' ') bytes, version ${V3_ZIMODEM_VERSION:-unknown})"
   else
     echo "No zimodem-v3.bin -- the page will say this channel has no modem firmware"
   fi
@@ -150,9 +158,9 @@ fi
 # manifest.json. File paths are relative to pico/; UF2 and zip paths to the
 # channel directory. Versions come from config.ini, which carries both.
 python3 - "$OUT" "$TAG" "$CHANNEL" "$SOURCE_URL" "$UF2_FIELD" "$UF2_ZIP_FIELD" \
-          "$UPGRADE_FIELD" "$SDCARD_FIELD" "$V3_FIELD" "$SRC" > "$OUT/manifest.json" <<'PY'
+          "$UPGRADE_FIELD" "$SDCARD_FIELD" "$V3_FIELD" "$SRC" "$V3_ZIMODEM_VERSION" > "$OUT/manifest.json" <<'PY'
 import json, os, re, sys
-out, tag, channel, source_url, uf2, uf2_zip, upgrade, sdcard, v3, src = sys.argv[1:11]
+out, tag, channel, source_url, uf2, uf2_zip, upgrade, sdcard, v3, src, zim_version = sys.argv[1:12]
 cfg = json.load(open(os.path.join(out, 'pico', 'config.ini')))
 opt = lambda v: None if v == 'null' else json.loads(v)
 
@@ -189,12 +197,14 @@ if opt(v3):
     v3_info = {'uf2': opt(v3), 'mp_version': mp_version(opt(v3)), 'slots': slots, 'zimodem': None}
     zim = os.path.join(out, 'zimodem-v3.bin')
     if os.path.exists(zim):
-        # The version pinned in esp32/zimodem/build.sh, which built it; the
-        # page compares it with what ATI reports.
-        version = None
+        # The version beside the image (zimodem-v3.version), else the one
+        # pinned in esp32/zimodem/build.sh, which built it; the page compares
+        # it with what ATI reports, and without one rewrites Zimodem every run.
+        # pages.yml's trees are archives of src/ and a few more: no esp32/.
+        version = zim_version or None
         try:
             m = re.search(r'^ZIMODEM_VERSION=(\S+)', open(os.path.join(src, '..', 'esp32', 'zimodem', 'build.sh')).read(), re.M)
-            version = m.group(1) if m else None
+            version = version or (m.group(1) if m else None)
         except OSError:
             pass
         v3_info['zimodem'] = {'file': 'zimodem-v3.bin', 'size': os.path.getsize(zim), 'version': version}

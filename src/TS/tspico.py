@@ -560,7 +560,7 @@ except ImportError:
 # 25h), the disk commands with the TS-2068 Megabank's, which this firmware needs. tpi:info
 # reports FW_VERSION, and the ROM's own version when it sends one (rom_id);
 # ROM_VERSION is what config.ini and the updaters say the release ROM is.
-FW_VERSION = "2.5.1"
+FW_VERSION = "2.5.2"
 ROM_VERSION = "2.5"
 # Self-labeling: when loaded as the frozen module __name__ == "TS.tspico";
 # when loaded via the dev override __name__ == "dev_tspico". This file is
@@ -6185,7 +6185,7 @@ def LOAD_CONFIG():
     default_values["VERBOSE"] = False                          # Disable verbosity on commands
     default_values["ZX_TAPE_COMPAT"] = False                   # Use regular tape load routine in zx48 mode
     default_values["TELEMETRY"] = False                        # TLM over USB serial (main.py reads it; developers set true)
-    default_values["LED_BRIGHTNESS"] = 5                       # the v3 card's LED, % of full (board.led_brightness); v2 ignores it
+    default_values["LED_BRIGHTNESS"] = 5                       # the LED, % of full (board.led_brightness)
     default_values["MODEM_MODE"] = "2050"                      # the v3 card's TS2050 modem: "2050", "hayes" or "off" (tpi:modem); v2 ignores it
     default_values["MODEM_BAUD"] = 300                         # ... received characters paced to this (0: none)
     default_values["MODEM_IDLE_MIN"] = 10                      # ... the ESP32 off after this many minutes unused

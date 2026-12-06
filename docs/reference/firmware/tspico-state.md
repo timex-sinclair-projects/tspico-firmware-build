@@ -418,7 +418,7 @@ list it as a variable.
 
 ### `FW_VERSION`, `ROM_VERSION`
 
-`"2.5.1"` and `"2.5"`: the release number of this firmware and the ROM it
+`"2.5.2"` and `"2.5"`: the release number of this firmware and the ROM it
 ships with (and needs). The firmware and its ROM share one `major.minor`,
 and a third part marks a firmware-only release on the same ROM (the
 comment). `PICO_STATUS.__init__` copies `FW_VERSION` into `TSP` unconditionally
@@ -608,7 +608,7 @@ two such attempts, about 8.5 s. Pinned by
 ### `led`
 
 The LED, from `board.make_led()` ([board.md](board.md)): on v2
-`machine.Pin(25, Pin.OUT)`, the Pico's on-board LED. Created in
+a `PwmLED`, the Pico's on-board LED on GPIO 25, dimmed by PWM. Created in
 `TS2068_IO` (8225) and never replaced; it does not exist before that, and
 `BLINK_ERROR`, `BLINK_LED` and the other functions that name it with
 `global led` only read it. On during work the user should see as work:

@@ -171,9 +171,16 @@ jobs:
                     --jq '.workflow_runs[0].id // empty' 2>/dev/null)" || ZR=
             if [ -n "$ZR" ]; then
               gh run download "$ZR" -n tspico-zimodem -D _zimodem || true
-              cp _zimodem/zimodem-v3.bin _rel/ 2>/dev/null || true
+              cp _zimodem/zimodem-v3.bin _zimodem/zimodem-v3.version _rel/ 2>/dev/null || true
             fi
+          elif [ -n "$TAG" ]; then
+            # The release's own: its version is the one its tag's build.sh pins
+            # (build-payload.sh reads it from zimodem-v3.version; the channel
+            # trees below are archives without esp32/).
+            git show "$TAG:esp32/zimodem/build.sh" 2>/dev/null \
+              | sed -n 's/^ZIMODEM_VERSION=\([^[:space:]]*\).*/\1/p' | head -n 1 > _rel/zimodem-v3.version || true
           fi
+          if [ -f _rel/zimodem-v3.version ]; then echo "Zimodem version: $(cat _rel/zimodem-v3.version)"; fi
           if [ -f _rel/v3-slots.zip ]; then
             mkdir -p _rel/v3-slots && unzip -q -o _rel/v3-slots.zip -d _rel/v3-slots
           fi

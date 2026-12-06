@@ -426,6 +426,59 @@ def run(fw, wipe, rom, v3=False, by_hand=False, setup=None, zimodem=None, modem=
         shutil.rmtree(root)
 
 
+def probe(blank_esp):
+    """core.ESP_PROBE run with CPython: a fake clock and a fake UART on the
+    ESP32-C3. blank_esp: nothing flashed, so its ROM prints "invalid header"
+    for ever, as a new card's does; else Zimodem's banner, then its ATI
+    answer. A bare u.read() fails the test: on a blank ESP32 it never ends.
+    Returns (what the probe printed, the bytes the UART handed over)."""
+    now = [0]
+    sent = [0]
+
+    class Uart:
+        def __init__(self, *a, **k):
+            self.q = bytearray(b"" if blank_esp else b"ESP-ROM:esp32c3\r\nZimodem boot\r\n" * 20)
+
+        def readinto(self, b):
+            now[0] += 1
+            if blank_esp:
+                self.q += b"invalid header: 0xffffffff\r\n" * 10
+            n = min(len(b), len(self.q))
+            b[:n] = self.q[:n]
+            del self.q[:n]
+            sent[0] += n
+            return n or None
+
+        def read(self, *a):
+            raise AssertionError("bare UART read")
+
+        def write(self, b):
+            if b"ATI" in b and not blank_esp:
+                self.q += b"ATI\r\nZimodem v4.0.3.1\r\nFirmware v4.0.3.1\r\nOK\r\n"
+
+        def deinit(self):
+            pass
+
+    def sleep_ms(ms):
+        now[0] += ms
+    fake = {
+        "tsbus": types.SimpleNamespace(modem=lambda on: None),
+        "time": types.SimpleNamespace(ticks_ms=lambda: now[0], ticks_diff=lambda a, b: a - b,
+                                      sleep_ms=sleep_ms),
+        "machine": types.SimpleNamespace(UART=Uart, Pin=lambda n: n),
+        "TS": types.SimpleNamespace(board=types.SimpleNamespace(esp_boot=lambda on: None)),
+    }
+
+    def imp(name, g=None, l=None, fromlist=(), level=0):
+        return fake[name]
+    g = {"__builtins__": dict(__builtins__.__dict__ if hasattr(__builtins__, "__dict__")
+                              else __builtins__, __import__=imp)}
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        exec(core.ESP_PROBE, g)
+    return out.getvalue().strip(), sent[0]
+
+
 def check(name, cond):
     print("%s  %s" % ("PASS" if cond else "FAIL", name))
     return cond
@@ -443,6 +496,17 @@ def main():
     blk = bytearray(512 * 2)
     blk[32:32 + 22] = b"xxMicroPython v1.20.0 "
     results.append(check("uf2_micropython", core.uf2_micropython(bytes(blk)) == "1.20.0"))
+
+    # The modem probe itself, run with CPython against a fake UART and clock.
+    blank, blank_bytes = probe(blank_esp=True)
+    results.append(check("probe: a blank ESP32 that never stops printing reads as no Zimodem",
+                         blank == "-" and blank_bytes > 100000))
+    results.append(check("probe: Zimodem's version read after its boot banner",
+                         probe(blank_esp=False)[0] == "4.0.3.1"))
+    with open(os.path.join(HERE, "..", "..", "web-updater", "app.js"), encoding="utf-8") as f:
+        js = f.read().split("const ESP_PROBE = `", 1)[1].split("`", 1)[0]
+    results.append(check("probe: app.js sends the same Python as core.py",
+                         js.replace("\\\\", "\\") == core.ESP_PROBE))
 
     # A whole run: a 2.1.2 board, wipe + ROM + firmware + files.
     ok, ui, pico, inst, up, same = run("2.1.2", wipe=True, rom=True)

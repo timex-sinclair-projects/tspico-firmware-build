@@ -36,15 +36,6 @@
       "crc32": "9554B434"
     },
     {
-      "slot": 8,
-      "kind": "DCK",
-      "size": 65536,
-      "name": "Pinball (LROS)",
-      "from_base": true,
-      "crc32": null,
-      "note": "absent from Pico-v15w.rom -- the whole 64K is 0x00"
-    },
-    {
       "slot": 10,
       "kind": "DCK",
       "size": 65536,
@@ -58,7 +49,7 @@
       "size": 65536,
       "name": "Crazy Bugs (AROS)",
       "from_base": true,
-      "crc32": "AD7E5D44"
+      "crc32": "4F5ABB9C"
     },
     {
       "slot": 14,
@@ -66,7 +57,7 @@
       "size": 65536,
       "name": "Casino (AROS)",
       "from_base": true,
-      "crc32": "BADC1E9D"
+      "crc32": "0E25CD27"
     }
   ]
 }

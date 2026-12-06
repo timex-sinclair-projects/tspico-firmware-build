@@ -39,6 +39,8 @@ def NULL_SM():
 _rom = None         # set_ctrl on SM4: /BE, A14_L and the flash/SRAM chip enables
 _bank = None        # sel_bank on SM5: the A15-A18 slot lines
 _cart = False       # dock_cart: the dock is the 2068's own dock slot, not a slot here
+_VREG = 0x40064000  # VREG_AND_CHIP_RESET: the core regulator, VSEL in bits 7:4
+_VSEL_1V20 = 13     # 1.20 V (11, the power-up value, is 1.10 V; RP2040 datasheet, VREG)
 
 
 def early_init():
@@ -59,6 +61,15 @@ def early_init():
     BE.value(1)
     U10_WE.value(1)
 
+    # The core up from 1.10 V to 1.20 V before the clock goes to 270 MHz, twice
+    # the RP2040's rated 133. At 1.10 V a v2.6 board ran at 270 MHz but hung on
+    # its first flash write (LOAD_CONFIG's SAVE_LOG), with USB dead, at every
+    # power-up; writes passed there up to 260 MHz, and at 270 MHz once the core
+    # had 1.20 V (2026-12-03). VREG is reset by a power-up only, not by a soft
+    # reset, so a board that boots after Ctrl-D can still fail from cold.
+    from machine import mem32                  # here: the host tests' machine stub has none
+    mem32[_VREG] = (mem32[_VREG] & ~0xF0) | (_VSEL_1V20 << 4)
+    utime.sleep_ms(1)                          # let the regulator settle
     freq(270_000_000)
 
 
@@ -150,14 +161,59 @@ def sd_release_bus():
         Pin(p, Pin.OUT).value(0)
 
 
+# The LED dimmer: the Pico's LED on GPIO 25 is bright at full current, so
+# while it is on it is driven by the RP2040's own PWM (slice 4, channel B) at
+# LED_BRIGHTNESS % duty. config.ini's LED_BRIGHTNESS sets it (led_brightness).
+LED_PWM_HZ = 1000
+LED_BRIGHTNESS = 5
+
+
+class PwmLED:
+    """GPIO 25 with Pin's value, on, off and toggle, dimmed to LED_BRIGHTNESS %.
+
+    The PWM hardware does the dimming: value() only writes the duty register,
+    so it costs nothing while the LED is lit and is safe from either core
+    (BLINK_LED runs on core 1). At 100 % the duty is full, so it is simply lit.
+    Slice 4's channel A (GPIO 8 and 24) is not touched: only GPIO 25's pin
+    function is PWM."""
+
+    def __init__(self):
+        from machine import PWM                    # here: the host tests' machine stub has none
+        self._v = 0
+        self._duty = 65535 * LED_BRIGHTNESS // 100
+        self._pwm = PWM(Pin(25), freq=LED_PWM_HZ, duty_u16=0)
+
+    def brightness(self, pct):
+        """The duty as a percentage, 1-100."""
+        self._duty = 65535 * pct // 100
+        if self._v:
+            self._pwm.duty_u16(self._duty)
+
+    def value(self, v=None):
+        if v is None:
+            return self._v
+        self._v = 1 if v else 0
+        self._pwm.duty_u16(self._duty if self._v else 0)
+        return None
+
+    def on(self):
+        self.value(1)
+
+    def off(self):
+        self.value(0)
+
+    def toggle(self):
+        self.value(not self._v)
+
+
 def make_led():
-    """The LED: GPIO 25."""
-    return Pin(25, Pin.OUT)
+    """The LED: GPIO 25, dimmed by PWM."""
+    return PwmLED()
 
 
 def led_brightness(led, pct):
-    """config.ini's LED_BRIGHTNESS: the Pico's own LED is not dimmed."""
-    pass
+    """config.ini's LED_BRIGHTNESS (1-100, %) for the LED make_led gave."""
+    led.brightness(pct)
 
 
 def background(fn, args):

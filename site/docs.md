@@ -29,7 +29,7 @@ fitting the TS-Pico to loading a program, in eight pages. As a PDF:
 **[Quick Reference Guide]({{ '/manual/quick-reference.html' | relative_url }})** — every command
 on one card, after the one that came with the 2068.
 [The card to print]({{ '/manual/quick-reference-card-letter.pdf' | relative_url }}): one letter
-sheet, double-sided and flipped on the short edge, folded in three with the cover outside.
+sheet, double-sided and flipped on the short edge, folded in half with the cover outside.
 
 ## For programmers
 

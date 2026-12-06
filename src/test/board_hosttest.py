@@ -60,6 +60,23 @@ def install_fakes():
     machine.SPI = lambda bus, **k: CALLS.append(("SPI", bus) + tuple(
         sorted((key, v.n) for key, v in k.items()))) or "spi"
     machine.freq = lambda hz=None: CALLS.append(("freq", hz))
+
+    class FakePWM:
+        def __init__(self, pin, freq=None, duty_u16=None):
+            self.n = pin.n
+            CALLS.append(("PWM", pin.n, freq, duty_u16))
+        def duty_u16(self, d):
+            CALLS.append(("duty", self.n, d))
+    machine.PWM = FakePWM
+
+    class FakeMem32:                           # the VREG register: power-up 0xB1 (VSEL 11 = 1.10 V, EN)
+        regs = {0x40064000: 0xB1}
+        def __getitem__(self, a):
+            return self.regs.get(a, 0)
+        def __setitem__(self, a, v):
+            self.regs[a] = v
+            CALLS.append(("mem32", a, v))
+    machine.mem32 = FakeMem32()
     sys.modules["machine"] = machine
     rp2 = types.ModuleType("rp2")
     rp2.StateMachine = FakeSM
@@ -69,6 +86,7 @@ def install_fakes():
     sys.modules["rp2"] = rp2
     utime = types.ModuleType("utime")
     utime.sleep = lambda s: CALLS.append(("sleep", s))
+    utime.sleep_ms = lambda ms: CALLS.append(("sleep_ms", ms))
     sys.modules["utime"] = utime
     micropython = types.ModuleType("micropython")
     micropython.const = lambda x: x
@@ -106,6 +124,9 @@ def main():
           "WAIT out with pull-down, ROSCS in with pull-down")
     check([c[1] for c in got if c[0] == "value" and c[2] == 1] == [12, 14, 19, 20, 21, 27],
           "six outputs driven high (ROSCS is an input)")
+    check(("mem32", 0x40064000, 0xD1) in got, "the core to 1.20 V (VSEL 13), EN kept")
+    check(got.index(("mem32", 0x40064000, 0xD1)) < got.index(("freq", 270_000_000)),
+          "the voltage before the clock")
     check(got[-1] == ("freq", 270_000_000), "then 270 MHz")
 
     print("start_memory / map_slots: the slot state machines")
@@ -150,8 +171,21 @@ def main():
           "release: CS high, GPIO 2-4 driven low")
 
     print("the LED and core 1")
-    board.make_led()
-    check(take() == [("Pin", 25, "OUT")], "LED on GPIO 25")
+    led = board.make_led()
+    got = take()
+    check(got == [("Pin", 25), ("PWM", 25, 1000, 0)], "LED on GPIO 25, PWM at 1 kHz, dark")
+    led.value(1)
+    check(take() == [("duty", 25, 65535 * 5 // 100)] and led.value() == 1, "on: 5 % duty by default")
+    board.led_brightness(led, 20)
+    check(take() == [("duty", 25, 65535 * 20 // 100)], "LED_BRIGHTNESS 20 while lit: 20 % duty at once")
+    led.toggle()
+    check(take() == [("duty", 25, 0)] and led.value() == 0, "toggle off: duty 0")
+    board.led_brightness(led, 100)
+    check(take() == [], "LED_BRIGHTNESS while dark: nothing written")
+    led.on()
+    check(take() == [("duty", 25, 65535)], "100 %: full duty")
+    led.off()
+    take()
 
     def SAVE_LOG():
         pass

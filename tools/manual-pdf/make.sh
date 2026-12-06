@@ -19,7 +19,7 @@
 #   quick-reference-card-letter.pdf       the Quick Reference Guide, after the
 #                                         2068's: one letter sheet, landscape,
 #                                         printed double-sided (flip on the
-#                                         short edge) and folded in three
+#                                         short edge) and folded in half
 #
 # Usage: [BOARD=v2|v3] [PRINT=1 [PAPER=white|cream]] tools/manual-pdf/make.sh [OUTDIR]
 #        (default build/manual-pdf). Only the five PDFs go into OUTDIR.

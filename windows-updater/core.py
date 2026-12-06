@@ -90,17 +90,31 @@ os.chdir('/')
 del c"""
 # Python for the v3 card: the modem off, the ESP32 restarted into Zimodem, and
 # the version ATI reports ("4.0.3"), or "-" if nothing answers like Zimodem.
+# Every read is by the clock into one 2 KB buffer, never a bare u.read(): an
+# ESP32-C3 with nothing flashed prints "invalid header" without a pause, so a
+# bare read never ends and runs the Pico out of memory (a new card's first run).
 ESP_PROBE = """import tsbus, time
 from machine import UART, Pin
 from TS import board
 tsbus.modem(False)
-u = UART(0, 115200, tx=Pin(44), rx=Pin(45), timeout=50, rxbuf=2048)
+u = UART(0, 115200, tx=Pin(44), rx=Pin(45), timeout=0, rxbuf=2048)
 board.esp_boot(False)
-time.sleep_ms(3000)
-u.read()
+buf = bytearray(2048)
+mv = memoryview(buf)
+junk = bytearray(256)
+def rd(ms):
+    n = 0
+    t = time.ticks_ms()
+    while time.ticks_diff(time.ticks_ms(), t) < ms:
+        r = u.readinto(mv[n:] if n < len(buf) else junk)
+        if not r:
+            time.sleep_ms(5)
+        elif n < len(buf):
+            n += r
+    return bytes(mv[:n])
+rd(3000)
 u.write(b'\\rATI\\r')
-time.sleep_ms(800)
-b = u.read() or b''
+b = rd(800)
 u.deinit()
 i = b.find(b'Firmware v')
 print(b[i + 10:b.find(b'\\r', i)].decode() if i >= 0 else '-')"""

@@ -790,22 +790,33 @@ regenerate it when a line number moves (the test checks that it is current).
 | `_rom` | variable | [39](../../../src/TS/board_v2.py#L39) | [firmware/board.md](../firmware/board.md) |
 | `_bank` | variable | [40](../../../src/TS/board_v2.py#L40) | [firmware/board.md](../firmware/board.md) |
 | `_cart` | variable | [41](../../../src/TS/board_v2.py#L41) | [firmware/board.md](../firmware/board.md) |
-| `early_init` | function | [44](../../../src/TS/board_v2.py#L44) | [firmware/board.md](../firmware/board.md) |
-| `start_memory` | function | [65](../../../src/TS/board_v2.py#L65) | [firmware/board.md](../firmware/board.md) |
-| `rom_slot_empty` | function | [77](../../../src/TS/board_v2.py#L77) | [firmware/board.md](../firmware/board.md) |
-| `map_slots` | function | [82](../../../src/TS/board_v2.py#L82) | [firmware/board.md](../firmware/board.md) |
-| `dock_cart` | function | [91](../../../src/TS/board_v2.py#L91) | [firmware/board.md](../firmware/board.md) |
-| `make_mq` | function | [99](../../../src/TS/board_v2.py#L99) | [firmware/board.md](../firmware/board.md) |
-| `restart_mq` | function | [106](../../../src/TS/board_v2.py#L106) | [firmware/board.md](../firmware/board.md) |
-| `card_present` | function | [113](../../../src/TS/board_v2.py#L113) | [firmware/board.md](../firmware/board.md) |
-| `sd_card_ready` | function | [118](../../../src/TS/board_v2.py#L118) | [firmware/board.md](../firmware/board.md) |
-| `sd_take_bus` | function | [123](../../../src/TS/board_v2.py#L123) | [firmware/board.md](../firmware/board.md) |
-| `sd_cs` | function | [134](../../../src/TS/board_v2.py#L134) | [firmware/board.md](../firmware/board.md) |
-| `sd_spi` | function | [139](../../../src/TS/board_v2.py#L139) | [firmware/board.md](../firmware/board.md) |
-| `sd_release_bus` | function | [144](../../../src/TS/board_v2.py#L144) | [firmware/board.md](../firmware/board.md) |
-| `make_led` | function | [153](../../../src/TS/board_v2.py#L153) | [firmware/board.md](../firmware/board.md) |
-| `led_brightness` | function | [158](../../../src/TS/board_v2.py#L158) | [firmware/board.md](../firmware/board.md) |
-| `background` | function | [163](../../../src/TS/board_v2.py#L163) | [firmware/board.md](../firmware/board.md) |
+| `_VREG` | variable | [42](../../../src/TS/board_v2.py#L42) | [firmware/board.md](../firmware/board.md) |
+| `_VSEL_1V20` | variable | [43](../../../src/TS/board_v2.py#L43) | [firmware/board.md](../firmware/board.md) |
+| `early_init` | function | [46](../../../src/TS/board_v2.py#L46) | [firmware/board.md](../firmware/board.md) |
+| `start_memory` | function | [76](../../../src/TS/board_v2.py#L76) | [firmware/board.md](../firmware/board.md) |
+| `rom_slot_empty` | function | [88](../../../src/TS/board_v2.py#L88) | [firmware/board.md](../firmware/board.md) |
+| `map_slots` | function | [93](../../../src/TS/board_v2.py#L93) | [firmware/board.md](../firmware/board.md) |
+| `dock_cart` | function | [102](../../../src/TS/board_v2.py#L102) | [firmware/board.md](../firmware/board.md) |
+| `make_mq` | function | [110](../../../src/TS/board_v2.py#L110) | [firmware/board.md](../firmware/board.md) |
+| `restart_mq` | function | [117](../../../src/TS/board_v2.py#L117) | [firmware/board.md](../firmware/board.md) |
+| `card_present` | function | [124](../../../src/TS/board_v2.py#L124) | [firmware/board.md](../firmware/board.md) |
+| `sd_card_ready` | function | [129](../../../src/TS/board_v2.py#L129) | [firmware/board.md](../firmware/board.md) |
+| `sd_take_bus` | function | [134](../../../src/TS/board_v2.py#L134) | [firmware/board.md](../firmware/board.md) |
+| `sd_cs` | function | [145](../../../src/TS/board_v2.py#L145) | [firmware/board.md](../firmware/board.md) |
+| `sd_spi` | function | [150](../../../src/TS/board_v2.py#L150) | [firmware/board.md](../firmware/board.md) |
+| `sd_release_bus` | function | [155](../../../src/TS/board_v2.py#L155) | [firmware/board.md](../firmware/board.md) |
+| `LED_PWM_HZ` | variable | [167](../../../src/TS/board_v2.py#L167) | [firmware/board.md](../firmware/board.md) |
+| `LED_BRIGHTNESS` | variable | [168](../../../src/TS/board_v2.py#L168) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED` | class | [171](../../../src/TS/board_v2.py#L171) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED.__init__` | method | [180](../../../src/TS/board_v2.py#L180) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED.brightness` | method | [186](../../../src/TS/board_v2.py#L186) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED.value` | method | [192](../../../src/TS/board_v2.py#L192) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED.on` | method | [199](../../../src/TS/board_v2.py#L199) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED.off` | method | [202](../../../src/TS/board_v2.py#L202) | [firmware/board.md](../firmware/board.md) |
+| `PwmLED.toggle` | method | [205](../../../src/TS/board_v2.py#L205) | [firmware/board.md](../firmware/board.md) |
+| `make_led` | function | [209](../../../src/TS/board_v2.py#L209) | [firmware/board.md](../firmware/board.md) |
+| `led_brightness` | function | [214](../../../src/TS/board_v2.py#L214) | [firmware/board.md](../firmware/board.md) |
+| `background` | function | [219](../../../src/TS/board_v2.py#L219) | [firmware/board.md](../firmware/board.md) |
 
 ## `src/TS/board_v3.py`
 
@@ -1005,17 +1016,17 @@ regenerate it when a line number moves (the test checks that it is current).
 
 | Symbol | Kind | Line | Explained in |
 |---|---|---|---|
-| `U6_EN` | variable | [12](../../../src/upgrade/main.py#L12) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `WAIT` | variable | [13](../../../src/upgrade/main.py#L13) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `U10_ENA` | variable | [14](../../../src/upgrade/main.py#L14) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `U13_ENA` | variable | [15](../../../src/upgrade/main.py#L15) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `BE` | variable | [16](../../../src/upgrade/main.py#L16) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `ROSCS` | variable | [17](../../../src/upgrade/main.py#L17) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `U10_WE` | variable | [18](../../../src/upgrade/main.py#L18) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `U3_CS` | variable | [19](../../../src/upgrade/main.py#L19) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `ROM` | variable | [29](../../../src/upgrade/main.py#L29) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `BANK` | variable | [32](../../../src/upgrade/main.py#L32) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `MQ` | variable | [37](../../../src/upgrade/main.py#L37) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `U6_EN` | variable | [13](../../../src/upgrade/main.py#L13) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `WAIT` | variable | [14](../../../src/upgrade/main.py#L14) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `U10_ENA` | variable | [15](../../../src/upgrade/main.py#L15) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `U13_ENA` | variable | [16](../../../src/upgrade/main.py#L16) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `BE` | variable | [17](../../../src/upgrade/main.py#L17) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `ROSCS` | variable | [18](../../../src/upgrade/main.py#L18) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `U10_WE` | variable | [19](../../../src/upgrade/main.py#L19) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `U3_CS` | variable | [20](../../../src/upgrade/main.py#L20) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `ROM` | variable | [34](../../../src/upgrade/main.py#L34) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `BANK` | variable | [37](../../../src/upgrade/main.py#L37) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `MQ` | variable | [42](../../../src/upgrade/main.py#L42) | [firmware/upgrade.md](../firmware/upgrade.md) |
 
 ## `src/upgrade/upgrade.py`
 

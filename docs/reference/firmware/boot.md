@@ -80,8 +80,8 @@ What it does, in order:
    module, with a message; before this a leftover override stopped
    `main.py` before the TS-Pico started.
 4. `board.early_init()` (66–67, [board.md](board.md#early_init)): on v2
-   the seven bus-control pins to their idle levels, then
-   `machine.freq(270_000_000)`, the RP2040 at 270 MHz, which `main.py`
+   the seven bus-control pins to their idle levels, the core to 1.20 V,
+   then `machine.freq(270_000_000)`, the RP2040 at 270 MHz, which `main.py`
    prints. The PIO clock dividers are computed from it when `TS2068_IO`
    builds its state machines. (Until the board layer, step 4.1, the pins
    and the clock were set here; the pin table is now in
@@ -134,7 +134,7 @@ file back when it changed anything; `PICO_STATUS` is built from what
 | Key | Type | Shipped | Meaning | Read by | Written by |
 |---|---|---|---|---|---|
 | LOG_LEVEL | int 0–4 | 2 | lowest level `LOG` keeps (0 INFO … 3 CRITICAL, 4 SPECIAL) | `LOAD_CONFIG` → `TSP.LOG_LEVEL` | `LOAD_CONFIG` (default) |
-| FW_VERSION | str | `"2.5.1"` | the firmware's version, for tools: `PICO_STATUS` ignores it and takes the module's own `FW_VERSION` | the web updater, to tell what a board runs (`web-updater/app.js` `readInstalled`, ~343–379; 1.1's file has none) | `LOAD_CONFIG` (default); the release |
+| FW_VERSION | str | `"2.5.2"` | the firmware's version, for tools: `PICO_STATUS` ignores it and takes the module's own `FW_VERSION` | the web updater, to tell what a board runs (`web-updater/app.js` `readInstalled`, ~343–379; 1.1's file has none) | `LOAD_CONFIG` (default); the release |
 | DCK_SLOT | int 0–15 | 0 | DOCK slot at power-on | `LOAD_CONFIG` → `TSP.DCK_SLOT`, `bank_sm` | `LOAD_CONFIG` (default) |
 | DOCK_CART | bool | `false` | cartridge dock mode: the dock is a cartridge in the 2068's own dock slot, and the TS-Pico leaves dock reads alone | `LOAD_CONFIG` → `TSP.dock_cart` → `board.dock_cart` in `TS2068_IO` | `LOAD_CONFIG` (default, or a bad value replaced), `SET_DOCK_CART` (`tpi:dock CODE 0,3` and the codes that end it) |
 | ZX_TAPE_COMPAT | bool | `false` | ZX48 mode loads with `LOAD_ZX_C` (the whole tape in RAM) | → `TSP.ZX_TAPE_COMPAT` | `LOAD_CONFIG` (default) |
@@ -143,7 +143,7 @@ file back when it changed anything; `PICO_STATUS` is built from what
 | ROM_SLOT | int 0–15 | 1 | BOOT slot at power-on | → `TSP.ROM_SLOT`, `bank_sm` | `LOAD_CONFIG` (the one-shot back to 1), `MEMBOOT` |
 | VERBOSE | bool | `false` | `SEND_MSG` prints messages | → `TSP.VERBOSE` | `LOAD_CONFIG` (default) |
 | TELEMETRY | bool | `false` | the `TLM` trace on USB serial | `_telemetry()` only | `LOAD_CONFIG` (default) |
-| LED_BRIGHTNESS | int 1–100 | 5 | the v3 card's LED brightness, % (the v2 Pico's LED isn't dimmed) | `LOAD_CONFIG` → `board.led_brightness` in `TS2068_IO` | `LOAD_CONFIG` (default, or a bad value replaced) |
+| LED_BRIGHTNESS | int 1–100 | 5 | the LED's brightness, % | `LOAD_CONFIG` → `board.led_brightness` in `TS2068_IO` | `LOAD_CONFIG` (default, or a bad value replaced) |
 | MODEM_MODE | `"2050"`, `"hayes"`, `"off"` | `"2050"` | the v3 card's TS2050 modem (v2 ignores it) | `LOAD_CONFIG` → `board.modem_start` in `TS2068_IO` | `LOAD_CONFIG` (default, or a bad value replaced), `MODEM` (`tpi:modem`) |
 | MODEM_BAUD | int 0–115200 | 300 | the modem's received characters paced to this; 0, none | as `MODEM_MODE` | `LOAD_CONFIG` (default, or a bad value replaced) |
 | MODEM_IDLE_MIN | int 1–1440 | 10 | the ESP32 off after this many minutes unused and on-hook | as `MODEM_MODE` | `LOAD_CONFIG` (default, or a bad value replaced) |
@@ -448,10 +448,13 @@ it, six pages (one per `##` section, styled by `quick.css` over the
 manual's `print.css`) and a back cover (`quick-back.html`), as a half-letter
 one-up and a booklet on two letter sheets; and the Quick Reference Guide, a
 card after the 2068's (`card.css`), one landscape letter sheet printed on
-both sides and folded in three, its panels started by `<!-- panel: NAME -->`
-comments in the Markdown and its cover drawn by the script. The script
-fails if a guide's section or a card panel runs over (for the card, a
-script in the page measures each panel in Chrome's `--dump-dom`). The five
+both sides and folded in half, so it opens like a four-page booklet of
+half-letter pages (outside: back and cover; inside: two pages), each page's
+text in two columns. Its pages are started by `<!-- panel: NAME -->`
+comments in the Markdown and its cover is drawn by the script. The script
+fails if a guide's section or a card page runs over (for the card, a script
+in the page looks, in Chrome's `--dump-dom`, for text past a page's foot or
+in a third column right of its text). The five
 PDFs are uploaded as `tspico-manual-pdf`. Then `BOARD=v3` makes the v3 card's manual
 (`user-manual-v3-*.pdf`, with "V3 CARD USER MANUAL" on the cover, and
 `quick-start-v3-*.pdf` and `quick-reference-card-v3-letter.pdf`), uploaded
@@ -670,16 +673,17 @@ and DOCK slots by the `bank_sm` word, a nibble each
 | 1 | 32K | TS-Pico TS-2068 ROM 2.5 | `src/rom/TSPICO-25.ROM` | `24DF0AA6` |
 | 2 | 32K | ZX Diagnostics v0.37 | base image | `FA54FB1D` |
 | 3 | 32K | Rodolfo Guerra's TK90/95 ROM | base image | `9554B434` |
-| 4–7 | — | spare | — | — |
-| 8 | 64K | Pinball (LROS) | base image | none: all `00h` in the base |
+| 4–9 | — | spare | — | — |
 | 10 | 64K | Flight Simulator (AROS) | base image | `377A9681` |
-| 12 | 64K | Crazy Bugs (AROS) | base image | `AD7E5D44` |
-| 14 | 64K | Casino (AROS) | base image | `BADC1E9D` |
+| 12 | 64K | Crazy Bugs (AROS) | base image | `4F5ABB9C` |
+| 14 | 64K | Casino (AROS) | base image | `0E25CD27` |
 
 `ROM_SLOT` 1 and `DCK_SLOT` 0 are the defaults: a stock board boots the
-2068 ROM with the Spectrum ROM in the dock. Six of the eight are other
+2068 ROM with the Spectrum ROM in the dock. Five of the seven are other
 people's work, which the repository does not vendor; they come from a
-**base image**, a known-good 512K dump (`Pico-v15w.rom`) kept as the one
+**base image**, a known-good 512K dump (`Pico-flash-base-2026-12.rom` since
+v2.5.2, when Crazy Bugs and Casino changed; `Pico-v15w.rom` before) kept as
+the one
 asset of a *draft* release tagged `flash-base` (a draft's assets are not
 public, but the release job's token can read them), or from the
 `FLASH_BASE_URL` repository variable if set
@@ -693,7 +697,7 @@ may contain the third-party slots (decided 2026-09-28).
   image; every `from_base` slot copied from `B` (which must be exactly
   512K), every `file` slot from the repo, padded with `00h` if short.
   `--slot` replaces a slot for one build without touching the manifest,
-  including a spare slot (4–7: one 32K image), which is how a test ROM goes
+  including a spare slot (4–9: one 32K image), which is how a test ROM goes
   on a board beside the shipping ones. Refused, writing nothing: a file
   bigger than its slot, a slot outside 0–15, a slot given twice, the second
   half of a 64K cartridge (9, 11, 13, 15), an unreadable file. Prints each
@@ -701,7 +705,7 @@ may contain the third-party slots (decided 2026-09-28).
   manifest ("CHANGED"). Without `--base` the missing slots are listed,
   "INCOMPLETE … not shippable", exit 2.
 - **`verify manifest image`**: each listed slot's crc32 against the
-  manifest (a `null` crc is skipped, so Pinball's slot is not checked).
+  manifest (a `null` crc is skipped; no slot has one since v2.5.2).
   Spare slots are not looked at.
 - **`check manifest`**: each `file` slot in the repo, padded, against the
   manifest's crc32. CI runs it on every push, so a ROM that changes without

@@ -2,8 +2,8 @@
 
 <!-- The commands at a glance, after the Quick Reference Guide that came with the Timex Sinclair
      2068: printed by tools/manual-pdf/make.sh on both sides of a letter sheet and folded in
-     three. Each "panel" comment starts one panel of the card (quick.py places them; the cover is
-     drawn there); quick.py fails the build if a panel runs over, so a line added here may have
+     half. Each "panel" comment starts one page of the card, set in two columns (quick.py places
+     them; the cover is drawn there); quick.py fails the build if a page runs over, so a line added here may have
      to push another out. Everything here comes from the User Manual (user-manual.md): when it
      changes a command, change it here too. -->
 
@@ -77,59 +77,6 @@ Format: <code>LOAD "tpi:{<i>name</i> | <i>nn</i>}"</code>
 **verbose** The TS-Pico's messages, which say what a command did and why one failed. Off at
 switch-on: `SAVE "tpi:verbose" CODE 1,1` turns them on, `CODE 1,0` off.
 
-<!-- panel: flap -->
-
-## Switching on
-
-1. Switch the 2068 off before you fit or remove the TS-Pico.
-<!-- v2 -->
-2. Fit the TS-Pico in an expansion bus, and set the BUSISO bypass for its slot. Keep P10 fitted.
-<!-- /v2 -->
-<!-- v3 -->
-2. Fit the TS-Pico in any slot of an expansion bus.
-<!-- /v3 -->
-3. Put the micro SD card in, contacts first, and switch on.
-4. Press ENTER and type `CAT`: you see the card's `TAP` folder.
-
-## The light
-
-| What you see | What it means |
-|---|---|
-| A short flash every couple of seconds | Idle |
-| Steady on | Busy with a command |
-| Flickering | Copying a file you've mounted |
-| A burst of fast blinks | Something went wrong |
-| Two short flashes every couple of seconds | No SD card: push it back in, try again |
-
-## Report codes
-
-| Code | From the TS-Pico, it means |
-|---|---|
-| **0** OK | Done |
-| **4** Out of memory | No room to build a command |
-| **6** Number too big | A file index out of range |
-| **A** Invalid argument | A `CODE a,b` or argument the command doesn't accept |
-| **C** Nonsense in BASIC | An unknown `tpi:` word, extra words, or a name over 31 characters |
-| **D** BREAK - CONT repeats | You pressed BREAK, or answered N to "Replace?" |
-| **F** Invalid file name | Not found, not allowed, or already exists |
-| **J** Invalid I/O device | The TS-Pico didn't answer, or the SD card won't mount |
-| **Q** Parameter error | Can't be done now: mounted, not empty, wrong type or mode |
-| **R** Tape loading error | Nothing on the tape matched a LOAD, or damaged data |
-| **T** TS-Pico reset, try again | The TS-Pico reset a transfer that went wrong |
-
-## Keys at a prompt
-
-**Scroll? (Y/n)** Y or ENTER for the next page, **1**-**9** for that many lines, N to stop.
-
-**Pick-from-a-list menus** (`MOVE TO ""`, `CAT ""`) **0**-**9**, then **Q W E R T Y** for 10
-to 15, to choose; B goes back a page, N quits, any other key goes on.
-
-**Replace *name*? (Y/N)** Y replaces the file; any other key cancels with **D**.
-
-**Start tape, then press any key.** Press ENTER, not SPACE: SPACE is BREAK.
-
-<!-- panel: inside-middle -->
-
 ## Files and folders
 
 **CAT** Lists a folder: folders first, in `<angle brackets>`, then files, each one you can
@@ -177,6 +124,8 @@ Format: <code>FORMAT "{<i>name</i>.tap | <i>folder</i>/ | :<i>label</i>}"</code>
 | `SAVE "tpi:rm `*`name`*`"` | Remove a file or an empty folder, asking first |
 | `SAVE "tpi:label"` | Show the card's label |
 
+<!-- panel: inside-right -->
+
 ## Native files: f:
 
 A single file on the card, not a TAP: any SAVE or LOAD works with it, and the mounted TAP is
@@ -188,8 +137,6 @@ SAVE "f:advent.bas" LINE 10
 LOAD "f:title.scr" SCREEN$
 SAVE "f:scores.dat" DATA s()
 ```
-
-<!-- panel: inside-right -->
 
 ## Mounting and the tape
 
@@ -241,7 +188,56 @@ Format: <code>SAVE "tpi:append [{on | off}]"</code>
 | `SAVE "tpi:verbose" CODE 1,{1 \| 0}` | Messages on or off |
 | `SAVE "tpi:log"` | The TS-Pico's log |
 
+## Keys at a prompt
+
+**Scroll? (Y/n)** Y or ENTER for the next page, **1**-**9** for that many lines, N to stop.
+
+**Pick-from-a-list menus** (`MOVE TO ""`, `CAT ""`) **0**-**9**, then **Q W E R T Y** for 10
+to 15, to choose; B goes back a page, N quits, any other key goes on.
+
+**Replace *name*? (Y/N)** Y replaces the file; any other key cancels with **D**.
+
+**Start tape, then press any key.** Press ENTER, not SPACE: SPACE is BREAK.
+
 <!-- panel: back -->
+
+## Switching on
+
+1. Switch the 2068 off before you fit or remove the TS-Pico.
+<!-- v2 -->
+2. Fit the TS-Pico in an expansion bus, and set the BUSISO bypass for its slot. Keep P10 fitted.
+<!-- /v2 -->
+<!-- v3 -->
+2. Fit the TS-Pico in any slot of an expansion bus.
+<!-- /v3 -->
+3. Put the micro SD card in, contacts first, and switch on.
+4. Press ENTER and type `CAT`: you see the card's `TAP` folder.
+
+## The light
+
+| What you see | What it means |
+|---|---|
+| A short flash every couple of seconds | Idle |
+| Steady on | Busy with a command |
+| Flickering | Copying a file you've mounted |
+| A burst of fast blinks | Something went wrong |
+| Two short flashes every couple of seconds | No SD card: push it back in, try again |
+
+## Report codes
+
+| Code | From the TS-Pico, it means |
+|---|---|
+| **0** OK | Done |
+| **4** Out of memory | No room to build a command |
+| **6** Number too big | A file index out of range |
+| **A** Invalid argument | A `CODE a,b` or argument the command doesn't accept |
+| **C** Nonsense in BASIC | An unknown `tpi:` word, extra words, or a name over 31 characters |
+| **D** BREAK - CONT repeats | You pressed BREAK, or answered N to "Replace?" |
+| **F** Invalid file name | Not found, not allowed, or already exists |
+| **J** Invalid I/O device | The TS-Pico didn't answer, or the SD card won't mount |
+| **Q** Parameter error | Can't be done now: mounted, not empty, wrong type or mode |
+| **R** Tape loading error | Nothing on the tape matched a LOAD, or damaged data |
+| **T** TS-Pico reset, try again | The TS-Pico reset a transfer that went wrong |
 
 ## The virtual printer
 
