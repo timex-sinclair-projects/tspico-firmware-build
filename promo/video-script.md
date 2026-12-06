@@ -11,8 +11,10 @@ the upgrade, no filler words, a plain close. The upgrade follows the updater as 
 tape (#444: `CAT ""` is now a menu of files). The by-hand section adds a real cartridge in
 the 2068's own dock slot (cartridge dock mode, #442).
 
-**Revised 2026-12-06 for 2.5.3.** `SAVE "tpi:help"` is now a one-screen quick guide, with
-Ryan Gray's help pages behind it (#475): chapter 12 adds `SAVE "tpi:help ?"`, and its
+**Revised 2026-12-06 for 2.5.3.** The Sound column follows the narration doc as David
+edited it: a personal cold open (who he is, the cards, the TS-Pico's makers), and
+"twenty sixty-eight" written out wherever the 2068 is spoken, for a phonetic read.
+`SAVE "tpi:help"` is now a one-screen quick guide, with Ryan Gray's help pages behind it (#475): chapter 12 adds `SAVE "tpi:help ?"`, and its
 narration says what the guide is. The upgrade gains a last step, copying the new `help`
 folder to the card. The menu's **T** is the tiny Pico menu. Chapter 10 turns messages on and
 off with `tpi:verbose on` / `off`.
@@ -71,32 +73,37 @@ Times are where each segment starts in the finished video.
 | Picture | Sound |
 |---|---|
 | **TV**: the 2068 switching on. The start-up line `2026 TS-Pico ROM v2.5`. | (Keyboard and power sounds only.) |
-| **TV**: someone types `CAT`. The color listing appears. | "This is a Timex Sinclair 2068. The command I'm typing, CAT, is one Timex built into it in 1983 and never finished." |
-| **GFX**: title card on the gray, the cover drawing running in from the left. "TS-Pico 2.5". | "We've implemented it in the latest TS-Pico firmware. Let's see what else is new." |
+| **CAM**: David at the desk, the 2068 beside him. Lower third: "David Anderson · timexsinclair.com". | "Hi, I'm David Anderson. I'm the person behind timexsinclair.com, co-host of the Timex Sinclair Online User Group meetings and all-around Timex/Sinclair computer fan." |
+| **CAM**: the 2068 with the expansion board, the TS-Pico and PicoVideo cards; the microSD card. | "This is my Timex Sinclair twenty sixty-eight. I've got TS-Pico and PicoVideo cards attached via an expansion board. The TS-Pico is an ess dee based storage card: it lets you save and load programs from micro ess dee cards." |
+| **CAM** close on the TS-Pico. Lower third: "Ricardo Calcagno · Gustavo Pane". | "The TS-Pico is the brainchild of Ricardo Calcagno and Gustavo Pane with help from Jeff Burrell, Tim Horner, Ryan Gray and me. Ricardo came up with the idea during the COVID pandemic and worked with Gustavo to develop the interface to the twenty sixty-eight." |
+| **CAM**: David. | "It's been a few years since we launched the TS-Pico and the team has been listening to the community of users, fixing bugs and improving it. We're now ready to push out a massive update to the firmware." |
+| **CAM**: David turns to the 2068. | "Let's take a look at what's new." |
+| **TV**: someone types `CAT`. The color listing appears. | "The command I'm entering, CAT, is one Timex built into the twenty sixty-eight in 1983 and never finished. It's just one of the commands we've implemented in this firmware update." |
+| **GFX**: title card on the gray, the cover drawing running in from the left. "TS-Pico 2.5". | (Music only.) |
 
-### 2. Who this is for (0:20)
-
-| Picture | Sound |
-|---|---|
-| **CAM**: the TS-Pico on the back of the 2068; the SD card going in. | "If you have a TS-Pico, it came with firmware version 1.1. Version 2.5 replaces it with new firmware for the Pico and a new ROM for the 2068." |
-| **CAM** close on the board. Lower third: "Free update · About 15 minutes". | "The update is free. It installs from a web browser and takes about fifteen minutes. Let's install it first, then take a tour." |
-
-### 3. The upgrade (1:00)
-
-Follow the user manual's Appendix A, A.2, and the web updater as it is on the site.
+### 2. Who this is for (1:00)
 
 | Picture | Sound |
 |---|---|
-| **CAM**: the TS-Pico on the 2068, the USB cable, the Mac. | "You'll need the TS-Pico on the back of the 2068, a USB cable, and Chrome or Edge." |
-| **CAM**: the 2068 switched off; the USB cable into the Pico. | "Switch the 2068 off, and connect the TS-Pico to your computer by USB." |
-| **MAC**: the web updater in Chrome. Step 1: **Mac**. Step 3: **Connect to TS-Pico**; Step 2 fills in what's installed. | "Open the web updater, choose Mac, and click Connect to TS-Pico. The page shows what's installed now." |
+| **CAM**: the TS-Pico on the back of the 2068; the SD card going in. Lower third: "Free update · About 15 minutes". | "If you have a TS-Pico, this update is for you. If you don't have a TS-Pico yet, stick around to see what it can do for you." |
+
+### 3. The upgrade (1:15)
+
+Follow the user manual's Appendix A, A.2, and the web updater as it is on the site. The
+step-by-step version for owners is [`upgrade-video-script.md`](upgrade-video-script.md).
+
+| Picture | Sound |
+|---|---|
+| **CAM**: the TS-Pico on the 2068, the USB cable, the Mac. | "To update your TS-Pico, you'll need the TS-Pico plugged into your twenty sixty-eight, a USB cable, and Chrome or Edge browser." |
+| **CAM**: the 2068 switched off; the USB cable into the Pico. | "Switch the twenty sixty-eight off, and connect the TS-Pico to your computer by USB." |
+| **MAC**: the web updater in Chrome. Step 1: **Mac**. Step 3: **Connect to TS-Pico**; Step 2 fills in what's installed. | "Open the web updater. I'm using a Mac, so I choose Mac, and click Connect to TS-Pico. The page shows what's installed now." |
 | **MAC**: **Start**; the stages list. | "Click Start." |
-| **MAC** inset: Step 1's **Windows** button and "TS-Pico-Updater.exe" over a Windows screenshot, or a lower third only. | "On Windows, choose Windows instead. The page gives you the TS-Pico Updater program, which does the same job." |
-| **CAM**: the P10 jumper, close up. | "When the page asks for the ROM step, check that the P10 jumper is fitted." |
-| **TV**: the 2068 switched on; `OUT 244,3`; `LOAD ""`; then DONE. Speed up the wait. | "Switch the 2068 on. Type OUT 244,3 and press ENTER, then LOAD "" and ENTER. Wait for DONE; the page follows along." |
-| **MAC**: **The 2068 is off — continue**; the firmware step; the files copied. | "Switch the 2068 off and click The 2068 is off, continue. The page installs the firmware." |
-| **CAM**: unplug USB; switch on. **TV**: `2026 TS-Pico ROM v2.5`. `PRINT PEEK 101` gives 37. | "Unplug the USB cable and switch the 2068 on. The start-up line says ROM 2.5." |
-| **MAC**: the updater page's **SD card files** section; the zip unzipped; the `help` folder dragged to the card. | "The help pages live on the SD card, and the updater doesn't touch the card. Download the SD card files from the same page and copy the help folder to the top of the card." |
+| **MAC** inset: Step 1's **Windows** button and "TS-Pico-Updater.exe" over a Windows screenshot, or a lower third only. | "If you're using Windows, choose it instead. Because Windows doesn't support connecting to the TS-Pico through web browsers as easily as other operating systems, you'll need to download the TS-Pico Updater program, which does the same job." |
+| **CAM**: the P10 jumper, close up. | "When the page asks for the ROM step, check that the P10 jumper is fitted. Only the earliest TS-Pico boards have a jumper; if yours is later, it likely has a soldered jumper at P10." |
+| **TV**: the 2068 switched on; `OUT 244,3`; `LOAD ""`; then DONE. Speed up the wait. | "Switch your twenty sixty-eight on. Type OUT 244,3 and press ENTER, then LOAD "" and ENTER. Wait for DONE; the page follows along." |
+| **MAC**: **The 2068 is off — continue**; the firmware step; the files copied. | "Switch your twenty sixty-eight off and click The twenty sixty-eight is off — continue. The page installs the firmware." |
+| **CAM**: unplug USB; switch on. **TV**: `2026 TS-Pico ROM v2.5`. `PRINT PEEK 101` gives 37. | "Unplug the USB cable and switch the twenty sixty-eight on. The start-up copyright line will show you're now on ROM 2.5." |
+| **MAC**: the updater page's **SD card files** section; the zip unzipped; the `help` folder dragged to the card. | "The help pages are stored on the SD card, and the updater doesn't touch the card. Make sure you download the SD card files from the upgrade page and copy the help folder to the top of the card." |
 
 ### 4. The tour (3:00)
 
@@ -105,14 +112,14 @@ Hold the card for a beat, then cut to the steps.
 
 | Chapter (tour) | Picture | Sound |
 |---|---|---|
-| Intro | **CAM**: `LOAD "tpi:tour.tap"`, `LOAD ""` typed. **TV**: "Getting ready…" | "I've written a short program that walks through what's new. It's a tape on the card, so let's mount it and load it." |
-| 1. Welcome (3:15) | `PRINT PEEK 101` gives 37; the keywords step (`CAT COPY MOVE ERASE FORMAT LIST OPEN #`); `SAVE "tpi:info"`. | "Here's the biggest change. The 2068 has disk keywords Timex never finished: CAT, COPY, MOVE, ERASE and FORMAT. Now they work, on the SD card. The TS-Pico's other commands start with SAVE "tpi:, and LOAD "tpi: only mounts a file. SAVE "tpi:info" shows the firmware, the ROM and the card at a glance." |
+| Intro | **CAM**: `LOAD "tpi:tour.tap"`, `LOAD ""` typed. **TV**: "Getting ready…" | "I've written a short program to walk us through what's new. It's a TAP file on the card, so let's mount it and load it." |
+| 1. Welcome (3:15) | `PRINT PEEK 101` gives 37; the keywords step (`CAT COPY MOVE ERASE FORMAT LIST OPEN #`); `SAVE "tpi:info"`. | "Here's the biggest change. The twenty sixty-eight has disk keywords Timex never finished: CAT, COPY, MOVE, ERASE and FORMAT. Now they work, on the SD card. The TS-Pico's other commands start with SAVE "tpi:, and LOAD "tpi: only mounts a TAP file. SAVE "tpi:info" shows the firmware, the ROM and the card at a glance." |
 | 2. Listings in color (3:45) | `CAT`; `CAT "*.tap"`; `CAT "library"` stopping at `Scroll? (Y/n)`; **Y**. | "CAT lists the card in color, with its size and free space. It takes wildcards. A long folder stops and asks before it scrolls." |
 | 3. Folders (4:15) | `FORMAT "tour/"`, `MOVE TO "tour"`, `tpi:path`, `MOVE TO "-"`. | "FORMAT makes a folder. It never formats the card; it only makes new things. MOVE TO goes into a folder, and MOVE TO "-" comes back out." |
-| 4. Copies, renames and tapes (4:40) | `COPY "multi.tap" TO "tour"`; `FORMAT "songs.tap"`; `CAT "multi.tap"`; `CAT ">"`; `MOVE "songs.tap" TO "tunes.tap"`; `CAT "*.tap"`. | "COPY copies a file, and never overwrites one. FORMAT with a file name starts a new, empty tape. CAT with a tape's name lists the blocks inside it without mounting it. MOVE with TO renames a file." |
+| 4. Copies, renames and tapes (4:40) | `COPY "multi.tap" TO "tour"`; `FORMAT "songs.tap"`; `CAT "multi.tap"`; `CAT ">"`; `MOVE "songs.tap" TO "tunes.tap"`; `CAT "*.tap"`. | "COPY copies a file, and never overwrites one. FORMAT with a file name starts a new, empty TAP file. CAT with a TAP's file name lists the blocks inside it without mounting it. MOVE with TO renames a file." |
 | 5. Single files with f: (5:20) | The picture drawn; `SAVE "f:title.scr" SCREEN$`; the screen wiped; `LOAD "f:title.scr" SCREEN$`. Then the two graphics. | "Until now, everything on the card lived inside TAP files. Put f: in front of a name, and LOAD and SAVE use a single file instead. A SCREEN$ saved this way is the plain 6,912 bytes, so the picture tools on your computer can open it." |
 | | **MAC** insert (optional): `title.scr` opened in a viewer on the Mac. | |
-| 6. Files as streams (6:10) | `OPEN #4,"f:notes.txt","w"`, `PRINT #4`, `CLOSE #4`; read back until 8 End of file, caught by `ON ERR`; `RESTORE #4` and the first line again; the high-score record file; the `d:` listing. | "Our own programs can read and write files now, with the 2068's OPEN #, PRINT # and INPUT #: notes, logs, high-score tables. RESTORE # goes back to the start of a file. In a record file, TAB jumps straight to a record; here it's record 3. A d: stream reads a folder listing one name at a time." |
+| 6. Files as streams (6:10) | `OPEN #4,"f:notes.txt","w"`, `PRINT #4`, `CLOSE #4`; read back until 8 End of file, caught by `ON ERR`; `RESTORE #4` and the first line again; the high-score record file; the `d:` listing. | "Our own programs can read and write files now, with the twenty sixty-eight's OPEN #, PRINT # and INPUT #: notes, logs, high-score tables. RESTORE # goes back to the start of a file. In a record file, TAB jumps straight to a record; here it's record 3. A d: stream reads a folder listing one name at a time." |
 | 7. Looking inside (7:00) | `LIST "notes.txt"`; `CAT #4;"/*.tap"` into `tapes.txt`, then `LIST "tapes.txt"`; `OPEN #4,"x:"`, `path` and `info` answered. | "LIST with a file name shows the file: text as text, anything else as a hex dump. CAT # writes a listing into a file instead of onto the screen. An x: stream lets a program ask the TS-Pico what it knows: the current folder, what's mounted, the card's free space and the versions." |
 | 8. The virtual printer (7:45) | `SAVE "tpi:picopt"`; `LPRINT`; `LLIST`; `COPY`; `SAVE "tpi:ts2040"`. | "No printer? After SAVE "tpi:picopt", LPRINT and LLIST write text files on the card, and COPY saves the screen as a picture." |
 | | **MAC** insert: the card on the Mac; the text file and the BMP from `/VLPRINT` and `/VSCREEN` opened. | "Here they are on the Mac. SAVE "tpi:ts2040" sends printing back to a real printer." |
@@ -143,15 +150,15 @@ Hold the card for a beat, then cut to the steps.
 
 | Picture | Sound |
 |---|---|
-| **TV**: `SAVE "tpi:dock" CODE 2,10`, then `NEW`. Flight Simulator starts. | "Cartridges live in the TS-Pico's flash. Put one in the dock with SAVE "tpi:dock" and type NEW, and the 2068 starts it as it would a real cartridge." |
-| **CAM**: hand on **D**, then **TS Reset**. **TV**: the copyright message, BASIC. | "To start in BASIC instead, hold D while the 2068 starts, until the copyright message appears." |
+| **TV**: `SAVE "tpi:dock" CODE 2,10`, then `NEW`. Flight Simulator starts. | "Cartridges live in the TS-Pico's flash. Put one in the dock with SAVE "tpi:dock" and type NEW, and the twenty sixty-eight starts it as it would a real cartridge." |
+| **CAM**: hand on **D**, then **TS Reset**. **TV**: the copyright message, BASIC. | "To start in BASIC instead, hold D while the twenty sixty-eight starts, until the copyright message appears." |
 
 **A real cartridge in the dock slot.** User manual 8.3, "A cartridge in the 2068's own dock".
 
 | Picture | Sound |
 |---|---|
-| **TV**: `SAVE "tpi:dock" CODE 0,3`; `DOCK is the cartridge slot`. | "Until now, a cartridge plugged into the 2068's own dock slot clashed with the TS-Pico, because both answered the same memory reads. Now SAVE "tpi:dock" CODE 0,3 gives the dock to the cartridge." |
-| **CAM**: the 2068 switched off; the cartridge into the dock slot; switched on. **TV**: the cartridge running (black and white bars for a moment first are normal: trim them). | "Switch the 2068 off, plug the cartridge in, and switch on. The 2068 runs it as it would without the TS-Pico." |
+| **TV**: `SAVE "tpi:dock" CODE 0,3`; `DOCK is the cartridge slot`. | "Until now, a cartridge plugged into the twenty sixty-eight's own dock slot clashed with the TS-Pico, because both answered the same memory reads. Now SAVE "tpi:dock" CODE 0,3 gives the dock to the cartridge." |
+| **CAM**: the 2068 switched off; the cartridge into the dock slot; switched on. **TV**: the cartridge running (black and white bars for a moment first are normal: trim them). | "Switch the twenty sixty-eight off, plug the cartridge in, and switch on. The twenty sixty-eight runs it as it would without the TS-Pico." |
 | **CAM**: hand on **D** at switch-on (optional). **TV**: `SAVE "tpi:info"`, the Dock line reading `cart`. | "Holding D skips it here too. The setting stays when we switch off, and SAVE "tpi:info" shows the dock as cart." |
 | **CAM**: switched off, the cartridge out, switched on. **TV**: `SAVE "tpi:dock" CODE 2,0`; `Take the cartridge out first`. | "When we're done, we switch off, take the cartridge out and switch on again. SAVE "tpi:dock" CODE 2,0 takes the dock back, with the Spectrum ROM in it." |
 
@@ -159,22 +166,22 @@ Hold the card for a beat, then cut to the steps.
 
 | Picture | Sound |
 |---|---|
-| **TV**: `LOAD "tpi:spectrum.tap"`, `SAVE "tpi:zx48"`, `OUT 244,3`. The © 1982 Sinclair Research screen. | "The TS-Pico also turns the 2068 into a ZX Spectrum, with LOAD and SAVE on the SD card." |
+| **TV**: `LOAD "tpi:spectrum.tap"`, `SAVE "tpi:zx48"`, `OUT 244,3`. The © 1982 Sinclair Research screen. | "The TS-Pico also turns the twenty sixty-eight into a ZX Spectrum, with LOAD and SAVE on the SD card." |
 | **TV**: `SAVE "tpi:dir"` on the Spectrum; `LOAD ""`; a game running. | "In Spectrum mode we can list the folder and mount another tape without leaving it." |
-| **TV**: `OUT 244,0`, then `OUT 14,14`. | "OUT 244,0 and then OUT 14,14 bring the 2068 back." |
+| **TV**: `OUT 244,0`, then `OUT 14,14`. | "OUT 244,0 and then OUT 14,14 bring the twenty sixty-eight back." |
 
 ### 6. Something to load (13:15)
 
 | Picture | Sound |
 |---|---|
-| **MAC**: the archive.org page for the TS-2068 Software Library; the zip; the folders on the card. | "A TS-Pico is only as useful as what's on its card, so there's a ready-made one: 1,327 TS-2068 programs from the Timex Sinclair Software Archive. Every one was test-loaded with the real TS-Pico firmware. They're in folders, with short names you can type." |
+| **MAC**: the archive.org page for the TS-2068 Software Library; the zip; the folders on the card. | "A TS-Pico is only as useful as what's on its card, so there's a ready-made one: 1,327 TS twenty sixty-eight programs from the Timex Sinclair Software Archive. Every one was test-loaded with the real TS-Pico firmware. They're in folders, with short names you can type." |
 | **TV**: `MOVE TO "games"`, `CAT`, a game mounted and loaded. | "It's a free download from archive.org, and from the web updater's SD card section." |
 
 ### 7. No 2068 on your desk? (14:00)
 
 | Picture | Sound |
 |---|---|
-| **MAC**: ZEsarUX with the TS-Pico: `CAT` in the emulator window, `pico_host` in a terminal beside it. | "The real TS-Pico firmware also runs on a computer, beside the ZEsarUX and Fuse emulators. The emulated 2068 then has a TS-Pico, with a folder standing in for its SD card." |
+| **MAC**: ZEsarUX with the TS-Pico: `CAT` in the emulator window, `pico_host` in a terminal beside it. | "The real TS-Pico firmware also runs on a computer, beside the ZEsarUX and Fuse emulators. The emulated twenty sixty-eight then has a TS-Pico, with a folder standing in for its SD card." |
 | **MAC**: the emulator guide page on the site. | "Much of this release was tested that way, and it's a convenient way to write programs that use the TS-Pico. The guide is on the website." |
 
 ### 8. Close (14:45)
@@ -182,7 +189,7 @@ Hold the card for a beat, then cut to the steps.
 | Picture | Sound |
 |---|---|
 | **GFX**: the flyer's back page, or a card with the three links: web updater, what's new, the manuals. | "Everything is on the TS-Pico website: the web updater, the full list of what's new, the user manual as a PDF, and a flyer to print for your user group." |
-| **GFX**: the Quick Start booklet and the Quick Reference card, side by side. | "If you'd rather not read the whole manual, there's an eight-page Quick Start, and a Quick Reference card in the style of the one that came with the 2068." |
+| **GFX**: the Quick Start booklet and the Quick Reference card, side by side. | "If you'd rather not read the whole manual, there's an eight-page Quick Start, and a Quick Reference card in the style of the one that came with the twenty sixty-eight." |
 | **CAM**: the 2068 with the TS-Pico, the drawing card fading in. | "TS-Pico 2.5 is free, takes about fifteen minutes to install, and finishes the disk commands Timex started." |
 
 ## Editing notes
@@ -210,8 +217,8 @@ Hold the card for a beat, then cut to the steps.
 > Source: https://github.com/timex-sinclair-projects/tspico-firmware-build
 >
 > 0:00 TS-Pico 2.5
-> 0:20 Who it's for
-> 1:00 Upgrading from 1.1
+> 1:00 Who it's for
+> 1:15 Upgrading from 1.1
 > 3:00 The tour: CAT, folders, copies and renames
 > 5:20 Single files and streams
 > 7:00 LIST, CAT # and asking the TS-Pico
