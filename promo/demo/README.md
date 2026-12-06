@@ -115,10 +115,10 @@ slower in the emulator than on the board.
 | 9 | Mounting a tape | `LOAD "tpi:pics.tap"`; `CAT ">"` (pointer at 00); `LOAD "" CODE USR "a"` (the graphics); `CAT ">"` (pointer at 02); `LOAD "" SCREEN$` (the picture); `SAVE "tpi:close"` | keys only | 33-38 | 16 s |
 | 10 | Reports, not hangs | With messages on, the 1.1 habit `LOAD "tpi:dir"`: `File does not exist: dir`, Report F caught; `SAVE "my game"`: F, nothing written; `ERASE "*.tap"` asks about `multi.tap`, `pics.tap`, `tunes.tap`; `CAT` shows what's left | **ENTER** at "Start tape"; **Y, N, Y** at the three `Erase ... (Y/N)?` (any answers work: the caption says Y erases, N keeps) | 39-42 | 26 s |
 | 11 | BREAK is safe | `CAT "/library"` stops at Scroll?; BREAK gives **D BREAK - CONT repeats**, caught with `ON ERR`; the next command, `SAVE "tpi:path"`, works at once | **BREAK** (CAPS SHIFT + SPACE) at Scroll?. Y or N instead: the screen says "No BREAK that time." | 43-44 | 14 s |
-| 12 | Help on the card | `SAVE "tpi:help"` (three pages); `SAVE "tpi:help cat"` (two) | **Y** at each Scroll? (N stops) | 45-47 | 23 s |
-| 13 | Tidying up | `MOVE TO "/"`; each file in `tour/` erased by name (read with a `d:` stream); `ERASE "tour/"`; `CAT`; the end card: "Next, shown by hand: the menu and the Commander, cartridges, and Spectrum mode." The program ends with **0 OK, 9999:1** on a white screen. | keys only | 48-50 | 25 s |
+| 12 | Help on the card | `SAVE "tpi:help"` (the quick guide, five pages); `SAVE "tpi:help cat"` (two); `SAVE "tpi:help ?"` (the topics, two) | **Y** at each Scroll? (N stops) | 45-48 | 41 s |
+| 13 | Tidying up | `MOVE TO "/"`; each file in `tour/` erased by name (read with a `d:` stream); `ERASE "tour/"`; `CAT`; the end card: "Next, shown by hand: the menu and the Commander, cartridges, and Spectrum mode." The program ends with **0 OK, 9999:1** on a white screen. | keys only | 49-51 | 25 s |
 
-The whole tour took about 4 minutes 40 seconds in the emulator with every key pressed at once.
+The whole tour took about 4 minutes 50 seconds in the emulator with every key pressed at once.
 
 ## Retakes
 

@@ -11,7 +11,13 @@ the upgrade, no filler words, a plain close. The upgrade follows the updater as 
 tape (#444: `CAT ""` is now a menu of files). The by-hand section adds a real cartridge in
 the 2068's own dock slot (cartridge dock mode, #442).
 
-**Record on 2.5.1 or later** (released 2026-12-01). The tour uses `COPY`/`MOVE`, `LIST "file"`,
+**Revised 2026-12-06 for 2.5.3.** `SAVE "tpi:help"` is now a one-screen quick guide, with
+Ryan Gray's help pages behind it (#475): chapter 12 adds `SAVE "tpi:help ?"`, and its
+narration says what the guide is. The upgrade gains a last step, copying the new `help`
+folder to the card. The menu's **T** is the tiny Pico menu. Chapter 10 turns messages on and
+off with `tpi:verbose on` / `off`.
+
+**Record on 2.5.3 or later** (released 2026-12-06). The tour uses `COPY`/`MOVE`, `LIST "file"`,
 `RESTORE #`, `CAT #` and `x:` (2.4: #349, #405, #406) and `CAT ">"` (#449), and the by-hand
 section uses cartridge dock mode (#442). `CAT ">"` and dock mode came after the v2.5 tag. The
 demo program is [`demo/`](demo/README.md); the flyer and web post say the same things, so
@@ -38,10 +44,11 @@ there's always a still frame to hold or trim.
 
 ## Before you shoot
 
-- [ ] The 2068 is on the release after v2.5, installed with the web updater: `PRINT PEEK 101`
-      gives 37, and `SAVE "tpi:info"` shows firmware 2.5 and ROM 2.5.
+- [ ] The 2068 is on 2.5.3 or later, installed with the web updater: `PRINT PEEK 101`
+      gives 37, and `SAVE "tpi:info"` shows firmware 2.5.3 and ROM 2.5.
 - [ ] The demo card is set up as `demo/README.md` says: `card/TAP` as `TAP`, plus the repo's
-      `SD card/help` folder.
+      `SD card/help` folder from 2.5.3 (older help pages don't match chapter 12's
+      narration).
 - [ ] A Spectrum TAP on the card for the Spectrum-mode piece (`spectrum.tap` below), and a
       2068 game from the Software Library for the menu piece.
 - [ ] One full practice take on the board. The first cut ran on a v2 board on 2026-10-17;
@@ -89,6 +96,7 @@ Follow the user manual's Appendix A, A.2, and the web updater as it is on the si
 | **TV**: the 2068 switched on; `OUT 244,3`; `LOAD ""`; then DONE. Speed up the wait. | "Switch the 2068 on. Type OUT 244,3 and press ENTER, then LOAD "" and ENTER. Wait for DONE; the page follows along." |
 | **MAC**: **The 2068 is off — continue**; the firmware step; the files copied. | "Switch the 2068 off and click The 2068 is off, continue. The page installs the firmware." |
 | **CAM**: unplug USB; switch on. **TV**: `2026 TS-Pico ROM v2.5`. `PRINT PEEK 101` gives 37. | "Unplug the USB cable and switch the 2068 on. The start-up line says ROM 2.5." |
+| **MAC**: the updater page's **SD card files** section; the zip unzipped; the `help` folder dragged to the card. | "The help pages live on the SD card, and the updater doesn't touch the card. Download the SD card files from the same page and copy the help folder to the top of the card." |
 
 ### 4. The tour (3:00)
 
@@ -111,7 +119,7 @@ Hold the card for a beat, then cut to the steps.
 | 9. Mounting a tape (8:30) | `LOAD "tpi:pics.tap"`; `CAT ">"` with the pointer; `LOAD "" CODE`; `CAT ">"` again; `LOAD "" SCREEN$`. | "Tapes work as they always have, and now we can see inside them. CAT ">" lists the mounted tape and highlights the next block, so we can see where the tape pointer is." |
 | 10. Reports, not hangs (9:10) | `LOAD "tpi:dir"` gives F; `SAVE "my game"` gives F; `ERASE "*.tap"` asking about each file: **Y**, **N**, **Y**; `CAT`. | "When something's wrong, the TS-Pico gives a report straight away. LOAD "tpi:dir", the 1.1 habit, now looks for a file called dir. A name with a space gives F, and nothing is written. ERASE with a pattern asks about each file; N skips that file and moves to the next." |
 | 11. BREAK is safe (9:55) | `CAT "/library"` at Scroll?; **CAM**: CAPS SHIFT + SPACE pressed; **TV**: D BREAK - CONT repeats; the next command works. | "CAPS SHIFT and SPACE stop any TS-Pico command, and the next command works normally. In 1.1, a stuck transfer meant a twenty-second wait. Now, if the TS-Pico has to give up, it reports T, try again, at once." |
-| 12. Help (10:25) | `SAVE "tpi:help"`; `SAVE "tpi:help cat"`. | "There's help on the card, with a page for every command. SAVE "tpi:help" opens it; add a command's name for its page." |
+| 12. Help (10:25) | `SAVE "tpi:help"` (the quick guide); `SAVE "tpi:help cat"`; `SAVE "tpi:help ?"` (the topics). | "SAVE "tpi:help" is a quick guide to the everyday commands. Behind it is a page for every command, most BASIC keywords and topics like printing and streams. Add a word for its page; a question mark lists them all." |
 | 13. Tidying up (10:55) | The tour deleting its files; the end card. | "The tour deletes the files it made. A few things can't be shown from inside a program, so let's do those by hand." |
 
 ### 5. By hand (11:15)
@@ -122,7 +130,7 @@ Hold the card for a beat, then cut to the steps.
 |---|---|
 | **TV**: `SAVE "tpi:close"`, then `LOAD ""` with nothing mounted. The menu. | "With nothing mounted, LOAD "" loads a menu, with help and a file picker…" |
 | **TV**: **F**, the TS-Pico Commander; the cursor keys through folders; **ENTER** on a game to mount it. | "…and the TS-Pico Commander, a file manager we drive with the cursor keys." |
-| **TV** (optional): back to the menu, **T**: the one-line menu at the bottom of the screen. | "T gives a one-line menu of everyday commands at the bottom of the screen." |
+| **TV** (optional): back to the menu, **T**: the tiny Pico menu. | "T gives a tiny menu of everyday TS-Pico commands." |
 
 **Naming the card.**
 
@@ -142,7 +150,7 @@ Hold the card for a beat, then cut to the steps.
 
 | Picture | Sound |
 |---|---|
-| **TV**: `SAVE "tpi:dock" CODE 0,3`; `DOCK is the cartridge slot`. | "Until now, a cartridge plugged into the 2068's own dock slot clashed with the TS-Pico, because both answered the same memory reads. In 2.5.1, SAVE "tpi:dock" CODE 0,3 gives the dock to the cartridge." |
+| **TV**: `SAVE "tpi:dock" CODE 0,3`; `DOCK is the cartridge slot`. | "Until now, a cartridge plugged into the 2068's own dock slot clashed with the TS-Pico, because both answered the same memory reads. Now SAVE "tpi:dock" CODE 0,3 gives the dock to the cartridge." |
 | **CAM**: the 2068 switched off; the cartridge into the dock slot; switched on. **TV**: the cartridge running (black and white bars for a moment first are normal: trim them). | "Switch the 2068 off, plug the cartridge in, and switch on. The 2068 runs it as it would without the TS-Pico." |
 | **CAM**: hand on **D** at switch-on (optional). **TV**: `SAVE "tpi:info"`, the Dock line reading `cart`. | "Holding D skips it here too. The setting stays when we switch off, and SAVE "tpi:info" shows the dock as cart." |
 | **CAM**: switched off, the cartridge out, switched on. **TV**: `SAVE "tpi:dock" CODE 2,0`; `Take the cartridge out first`. | "When we're done, we switch off, take the cartridge out and switch on again. SAVE "tpi:dock" CODE 2,0 takes the dock back, with the Spectrum ROM in it." |
@@ -209,7 +217,7 @@ Hold the card for a beat, then cut to the steps.
 > 7:00 LIST, CAT # and asking the TS-Pico
 > 7:45 The virtual printer
 > 8:30 Tapes, reports and BREAK
-> 10:25 Help on the card
+> 10:25 Help on the 2068
 > 11:15 The menu, the card's name, cartridges (the TS-Pico's and real ones) and Spectrum mode
 > 13:15 1,327 programs to load
 > 14:00 Try it in an emulator
