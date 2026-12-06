@@ -5738,13 +5738,14 @@ def GETHELP(pre, cmd):                                                 # Shows T
                         msg = "Failed to read help file: %s" % hname
                         st = _2_R_Tape_load
                 else:
+                    lv = 1 # warning
                     if par2 < 2:
                         msg = 'Help for "%s" not found' % arg
+                        LOG(msg,lv)
                     else:
                         msg = ""
                     if par2 == 0:
                         st = _3_F_Invalid_file
-                    lv = 1 # warning
 
         # ─── DUAL-PORT MIGRATION: pair with DEACTIVATE_SD ─────────────────
         DEACTIVATE_SD()
@@ -5843,7 +5844,8 @@ def GETHELP(pre, cmd):                                                 # Shows T
         msg = chr(13).join(M)
         
     if msg:
-        LOG(msg,lv)
+        if st != _1_OK:
+            LOG(msg,lv)
         SEND_MSG2(msg, st, False)
     else:
         SEND_STATUS(st)
