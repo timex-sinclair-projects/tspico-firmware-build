@@ -140,10 +140,10 @@ name:
 you're learning, turn on the messages, which tell you what a command did and why one failed:
 
 ```basic
-SAVE "tpi:verbose" CODE 1,1
+SAVE "tpi:verbose on"
 ```
 
-`CODE 1,0` turns them off again.
+`SAVE "tpi:verbose off"` turns them off again.
 
 **The reports you'll see** at the bottom of the screen:
 

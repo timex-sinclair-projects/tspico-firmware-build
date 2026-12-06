@@ -75,7 +75,7 @@ Format: <code>LOAD "tpi:{<i>name</i> | <i>nn</i>}"</code>
 **tape pointer** The block in the mounted TAP the next LOAD starts from.
 
 **verbose** The TS-Pico's messages, which say what a command did and why one failed. Off at
-switch-on: `SAVE "tpi:verbose" CODE 1,1` turns them on, `CODE 1,0` off.
+switch-on: `SAVE "tpi:verbose on"` turns them on, `off` turns them off.
 
 ## Files and folders
 
@@ -183,9 +183,9 @@ Format: <code>SAVE "tpi:append [{on | off}]"</code>
 
 | Command | Does |
 |---|---|
-| `SAVE "tpi:help [`*`word`*`]"` | Help on the commands, or on one word |
+| `SAVE "tpi:help [`*`word`*`]"` | A quick guide, or help on one word; `?` lists the topics |
 | `SAVE "tpi:info"` | Versions, card, slots, mounted file, folder |
-| `SAVE "tpi:verbose" CODE 1,{1 \| 0}` | Messages on or off |
+| `SAVE "tpi:verbose {on \| off}"` | Messages on or off |
 | `SAVE "tpi:log"` | The TS-Pico's log |
 
 ## Keys at a prompt

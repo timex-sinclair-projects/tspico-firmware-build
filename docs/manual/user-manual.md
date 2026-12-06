@@ -154,9 +154,9 @@ meet those in older programs and listings, and Chapter 10 gives both. A few of t
 something the keyword can't, such as showing a long file name in full; where that's so, the
 chapters say what and how, in a box headed **What only the command does**.
 
-**Help on the 2068 itself.** `SAVE "tpi:help"` lists the commands on the screen, and
-`SAVE "tpi:help cat"` explains one, keyword or command. `SAVE "tpi:help ?"` lists everything
-it knows about. The pages are on the SD card, so the help needs the card in place.
+**Help on the 2068 itself.** `SAVE "tpi:help"` shows a quick guide to the everyday commands,
+and `SAVE "tpi:help cat"` explains one, keyword or command. `SAVE "tpi:help ?"` lists everything
+it knows about, including topics such as `mounting`, `printing`, `streams` and `basic`. The pages are on the SD card, so the help needs the card in place.
 
 ## 1.3 Quiet or chatty: VERBOSE
 
@@ -2420,14 +2420,17 @@ Speech, G.9. **A**: a name in `[...]` that isn't an allophone.
 
 | Type | What it does |
 |---|---|
-| `SAVE "tpi:help"` | A summary of the commands |
+| `SAVE "tpi:help"` | A quick guide to the everyday commands, and the topics to read next |
 | `SAVE "tpi:help ?"` | The topics you can ask about |
 | `SAVE "tpi:help cd"` | Help on one topic |
-| `SAVE "tpi:help cd"CODE 0,1` | Print error message but don't stop if topic not found |
-| `SAVE "tpi:help cd"CODE 0,2` | Don't print error and don't stop if topic not found |
+| `SAVE "tpi:help cd" CODE 0,1` | The same, but a missing topic gives its message and **0 OK** |
+| `SAVE "tpi:help cd" CODE 0,2` | The same, but a missing topic gives **0 OK** and no message |
 
-Topics come from the `help` folder on the SD card as `topic_name.txt`. They cover most TS-Pico commands and most
-BASIC keywords. **F**: `Help for "x" not found` *(shown)*. **Q**: `SD card help folder not found.` *(shown)*
+Topics come from the `help` folder on the SD card, one file per topic (`cd.txt`). They cover
+the TS-Pico commands, most BASIC keywords, and topics such as `mounting`, `printing`,
+`streams`, `native-files` and `basic`. The `CODE` forms let a program offer help that may not
+be on the card. **F**: `Help for "x" not found` *(shown)*. **Q**: `SD card help folder not
+found.` *(shown)*
 
 ### idir: pick a file to mount
 
@@ -2637,8 +2640,8 @@ shows part of the tape (`CODE 0,n`) or one line per file (`CODE 1,0`).
 | Type | What it does |
 |---|---|
 | `SAVE "tpi:verbose"` | Show it: `Verbose is enabled` or `Verbose is disabled` |
-| `SAVE "tpi:verbose" CODE 1,1` | Turn it on (or `SAVE "tpi:verbose on"`) |
-| `SAVE "tpi:verbose" CODE 1,0` | Turn it off (or `SAVE "tpi:verbose off"`) |
+| `SAVE "tpi:verbose on"` | Turn it on (or `SAVE "tpi:verbose" CODE 1,1`) |
+| `SAVE "tpi:verbose off"` | Turn it off (or `SAVE "tpi:verbose" CODE 1,0`) |
 
 At switch-on, the setting comes from `config.ini` (off unless you change it; see Appendix D).
 
