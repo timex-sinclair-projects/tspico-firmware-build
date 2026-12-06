@@ -22,4 +22,4 @@ Useful OUT commands:
 - OUT 255,0: Normal video mode
 - OUT 255,2: Hi-color video mode
 
-See also: IN, ports, zx48
+See also: IN, zx48

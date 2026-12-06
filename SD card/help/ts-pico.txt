@@ -116,5 +116,5 @@ The tpi:greet command lets you
 set a phrase to greet you when
 the TS-Pico starts up.
 
-See also: boot dock, zx48, say,
+See also: boot, dock, zx48, say,
 greet, modem, printing, config

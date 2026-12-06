@@ -31,6 +31,10 @@ the hard way.
    [`docs/reference/`](../docs/reference/README.md) in the same PR, and
    `python3 src/test/reference_hosttest.py` must pass. See "Keeping
    docs/reference/ current" below.
+6. **A `tpi:` command and its help file change together.** A new or
+   changed command updates `SD card/help/<command>.txt` in the same PR,
+   and `python3 src/test/help_hosttest.py` must pass. See "tpi: commands:
+   help, messages and settings" below.
 
 ---
 
@@ -376,6 +380,43 @@ are relative to that. This file (`src/CLAUDE.md`) also lives there.
   firmware implementation, development history — plus
   [`docs/reference/`](../docs/reference/README.md), the programmer's
   reference, which follows the code symbol by symbol.
+
+## tpi: commands: help, messages and settings
+
+What a user types at the 2068 is documented three times: the help file
+`tpi:help` shows (`SD card/help/<command>.txt`), the user manual
+(`docs/manual/user-manual.md`, Chapter 10 and Appendix D) and the
+reference. A change to a command keeps all three true.
+
+- **A new or changed `tpi:` command updates its help file in the same
+  PR.** A new command gets `SD card/help/<command>.txt` (the command in
+  lower case); a new form, `CODE` option, argument or error updates the
+  one that's there. Follow the files around it: the header line with the
+  name at the right, the usage line, short paragraphs, "See also:" last.
+  Lines are printable ASCII (no tabs) and 32 columns wide; a longer line
+  is padded so it breaks between words where the screen wraps it.
+  [`test/help_hosttest.py`](test/help_hosttest.py) checks that every
+  command in the dispatch table has a file, that every "See also:" name
+  and every topic the built-in summary (`GETHELP` with no argument) names
+  has one, and the characters and widths. It can't check that the text is
+  right: that's yours. A command the ROM sends rather than the user types
+  goes in its `INTERNAL` list instead, with the manual's 10.4 saying so.
+- **A query always shows its answer; a setting's confirmation is
+  VERBOSE.** The form with no argument that reports a setting or state
+  (`tpi:automount`, `tpi:wifi`, `tpi:loglevel` …) answers with
+  `forceDisplay=True` (or through `SEND_MSG2`, which always shows): the
+  user asked to see it. The message that confirms a change ("Auto-mount:
+  off") stays a plain `SEND_MSG`, shown only with VERBOSE on, so a
+  program can change settings quietly. Error messages follow the same
+  rule as the rest of the firmware (VERBOSE unless there is a reason to
+  force them), and the manual marks a success message *(verbose)*.
+- **A setting a command changes survives a restart, or the PR says why
+  not.** If a `tpi:` command changes something the user would expect to
+  stay set, it gets a `config.ini` key: a `default_values` entry in
+  `LOAD_CONFIG`, written when the command changes it, listed in the help
+  file `config.txt` and in the manual's Appendix D.1 (the host test checks
+  both). If it deliberately resets at power-on, say so in the PR and in
+  the command's help file.
 
 ## Keeping docs/reference/ current
 

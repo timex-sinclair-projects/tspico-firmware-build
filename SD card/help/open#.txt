@@ -81,7 +81,7 @@ The queries are:
         then a line for each 
         folder and each file as
         in dirinfo.tap.
-"info"	The card's name, its
+"info"  The card's name, its
         free space and its total
         size in bytes, the
         firmware's version, the

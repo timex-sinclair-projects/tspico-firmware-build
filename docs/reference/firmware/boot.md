@@ -329,10 +329,12 @@ says so (below). The steps, in order:
    (not a glob: `SD card/` also holds committed `.tap` files) and uploaded
    as the `basic-taps` artifact, so a branch's programs can be tested
    without a local toolchain.
-3. **Host tests**: 62 `src/test/*_hosttest.py` scripts on CPython, each
+3. **Host tests**: 63 `src/test/*_hosttest.py` scripts on CPython, each
    running the real firmware modules with `machine`/`rp2` faked — including
    `reference_hosttest.py`, the test that keeps this reference current
-   ([README](../README.md#keeping-it-current)); the manual's
+   ([README](../README.md#keeping-it-current)), and `help_hosttest.py`,
+   which keeps the `tpi:help` files (`SD card/help/`) in step with the
+   dispatch table and `config.ini`'s keys; the manual's
    `manual_variants_hosttest.py` runs in `manual.yml` instead. They pin invariants that
    used to be checked only by flashing a UF2; they do not observe the Z80
    bus.
@@ -408,9 +410,10 @@ port plan); `pico-serial.py flash --v3 --branch B` fetches it.
 The user manual is built by its own workflow, `manual.yml`, on pushes and
 pull requests that touch `docs/manual/`, `tools/manual-pdf/`,
 `tools/manual-variants.py`, `tools/manual-links.py`, `tools/build-site-docs.py`,
-`src/config.ini` (the cover's version) or `site/assets/img/`. Its one job,
-`manual-pdf`, first runs `manual_variants_hosttest.py` and
-`manual_links_hosttest.py`, then `tools/manual-pdf/ci-setup.sh`
+`src/config.ini` (the cover's version), `site/assets/img/` or its tests. Its one job,
+`manual-pdf`, first runs `manual_variants_hosttest.py`,
+`manual_links_hosttest.py` and `help_hosttest.py` (which reads Appendix
+D.1, so a manual change runs it too), then `tools/manual-pdf/ci-setup.sh`
 installs a pinned pandoc (3.5: 22.04's 2.9 had no `--embed-resources`, and
 pinned, the PDFs don't change with the runner image), the Linux fonts the
 stylesheets fall back to (Charis SIL, Nimbus Sans, DejaVu Sans Mono) from
