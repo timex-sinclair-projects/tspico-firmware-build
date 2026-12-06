@@ -5667,6 +5667,8 @@ def GETHELP(pre, cmd):                                                 # Shows T
     # SAVE "tpi:help"            General help
     # SAVE "tpi:help <command>"  Get help on a specific command
     # SAVE "tpi:help ?"          List commands with specific help
+    # SAVE "tpi:help <command>"CODE 0,1  Print error but don't stop if help not found
+    # SAVE "tpi:help <command>"CODE 0,2  Don't print error or stop if help not found
     # For help on a specific command, a file with that name in lowercase and a
     # .txt extension needs to be present in the /sd/help folder containing the 
     # text. It can be broken into short lines with CR/LF, LF, or CR line endings.
@@ -5678,9 +5680,9 @@ def GETHELP(pre, cmd):                                                 # Shows T
     nl = chr(0x0D)
     arg = getArgs(cmd)
     arg = arg.lower()
+    par1, par2 = PARAMS(pre)
     st = _1_OK
     lv = 2
-    errm = "SD card help folder not found."
 
     if arg:
 
@@ -5688,7 +5690,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
 
         if not dir_exists(HELP_DIR):
 
-            msg = errm
+            msg = "SD card help folder not found."
             st = _4_Q_Parameter
 
         else:
@@ -5736,8 +5738,12 @@ def GETHELP(pre, cmd):                                                 # Shows T
                         msg = "Failed to read help file: %s" % hname
                         st = _2_R_Tape_load
                 else:
-                    msg = 'Help for "%s" not found' % arg
-                    st = _3_F_Invalid_file
+                    if par2 < 2:
+                        msg = 'Help for "%s" not found' % arg
+                    else:
+                        msg = ""
+                    if par2 == 0:
+                        st = _3_F_Invalid_file
                     lv = 1 # warning
 
         # ─── DUAL-PORT MIGRATION: pair with DEACTIVATE_SD ─────────────────
@@ -5746,22 +5752,22 @@ def GETHELP(pre, cmd):                                                 # Shows T
 
     else:
         #         01234567890123456789012345678901
-        M     = ['TS-Pico Quick Help']
+        M =     ['TS-Pico Quick Help']
         M.append('================================')
         M.append('SAVE "tpi:help command"')
         M.append('  More info on command or topic,')
         M.append('  including BASIC keywords.')
         M.append('  Try: SAVE "tpi:help basic"')
+        M.append('  Also use command help for any')
+        M.append('  command listed here for more.')
         M.append('SAVE "tpi:help ?"')
         M.append('  List topics in /sd/help/*.txt')
         M.append('')
         M.append('If no file is mounted, LOAD ""')
         M.append('will load the No File menu. This')
-        M.append('lets you easily explore the help')
-        M.append('system, quickly pick a directory')
-        M.append('and a file to mount and load')
-        M.append("using the TS-Pico's interactive")
-        M.append('cd and directory.')
+        M.append('lets you explore the help files')
+        M.append('quickly pick a directory, then a')
+        M.append('a file to mount and load.')
         M.append('')
         M.append('At a "Scroll? (Y/n)" prompt, you')
         M.append('can press 1-9 or 0 to scroll')
@@ -5774,32 +5780,27 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('SAVE "tpi:path"  Show cur. dir.')
         M.append('An fname can use ? and * to')
         M.append('match a single file.')
-        M.append('')
-        M.append('----------- Catalog ------------')
+        M.append('------ Directory Catalog -------')
         M.append('CAT              See the dir.')
         M.append('CAT ""           Pick a file')
         M.append('CAT "fspec"      List some files')
         M.append('An fspec can use ? and * to')
         M.append('match multiple files:')
         M.append('  "foo.tap", "*.tap", "fo?.tap"')
-        M.append('')
         M.append('-------- Mount a File ----------')
         M.append('LOAD "tpi:fname"  Mount by name')
         M.append('LOAD "tpi:nn"     Mount by index')
         M.append('Mount a .tap, .dck, .rom, or')
         M.append('.bin type to work with.')
         M.append('Unmount with: SAVE "tpi:close"')
-        M.append('')
         M.append('------ LOAD From Mounted -------')
         M.append('Use LOAD as with tape for .tap:')
         M.append('  LOAD ""  or LOAD "name"')
         M.append('Use SAVE/VERIFY/MERGE also.')
         M.append('List the files inside: CAT ">"')
         M.append('Inside another: CAT "fname.tap" ')
-        M.append('')
         M.append('For .dck/.rom/.bin, use LOAD ""')
         M.append('to start the DCK or ROM loader.')
-        M.append('')
         M.append('------ More Disk Commands ------')
         M.append('MOVE "fname" TO "new"    Rename')
         M.append('MOVE "fspec" TO "dir"    Move')
@@ -5809,7 +5810,6 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('FORMAT ":label"   Label SD card')
         M.append('ERASE fspec       Erase file(s)')
         M.append('LIST "fname"      Display a file')
-        M.append('')
         M.append('-------- Other Commands --------')
         M.append('SAVE "tpi:sdcard"')
         M.append('  SAVE/LOAD using the SD card')
@@ -5821,16 +5821,12 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('  Show verbose command results.')
         M.append('SAVE "tpi:info"')
         M.append('  System info summary')
-        M.append('')
         M.append('------- Topics for More --------')
         M.append('  - boot        - Mounting')
         M.append('  - dock        - Printing')
         M.append('  - log         - Streams')
         M.append('  - config      - native-files')
         M.append('  - ts-pico     - BASIC')
-        M.append('')
-        M.append('Also use command help for any')
-        M.append('mentioned here for more detail.')
         M.append('')
         M.append('See also: BASIC, LOAD, SAVE,')
         M.append('VERIFY, MERGE, CAT, MOVE, ERASE,')
@@ -5849,7 +5845,11 @@ def GETHELP(pre, cmd):                                                 # Shows T
     if st != _1_OK:
         LOG(msg, lv)
     SEND_MSG2(msg, st, False)
-
+    if msg:
+        LOG(msg,lv)
+        SEND_MSG2(msg, st, False)
+    else:
+        SEND_STATUS(st)
     return
 
 

@@ -2423,8 +2423,10 @@ Speech, G.9. **A**: a name in `[...]` that isn't an allophone.
 | `SAVE "tpi:help"` | A summary of the commands |
 | `SAVE "tpi:help ?"` | The topics you can ask about |
 | `SAVE "tpi:help cd"` | Help on one topic |
+| `SAVE "tpi:help cd"CODE 0,1` | Print error message but don't stop if topic not found |
+| `SAVE "tpi:help cd"CODE 0,2` | Don't print error and don't stop if topic not found |
 
-Topics come from the `help` folder on the SD card. They cover most TS-Pico commands and most
+Topics come from the `help` folder on the SD card as `topic_name.txt`. They cover most TS-Pico commands and most
 BASIC keywords. **F**: `Help for "x" not found` *(shown)*. **Q**: `SD card help folder not found.` *(shown)*
 
 ### idir: pick a file to mount
@@ -3091,7 +3093,7 @@ boots, load the ROM file, `TSPICO-25.ROM` (in the release `.zip`, in `src/rom`),
 | Read a folder listing | `OPEN #4,"d:*.tap"` |  |
 | Messages on/off |  | `SAVE "tpi:verbose on"` / `SAVE "tpi:verbose off"` |
 | Status |  | `SAVE "tpi:info"` |
-| Help |  | `SAVE "tpi:help"`, `SAVE "tpi:help word"` |
+| Help |  | `SAVE "tpi:help"`, `SAVE "tpi:help word"`, `SAVE "tpi:help ?` |
 | The log |  | `SAVE "tpi:log"` |
 | Cassette / SD card |  | `SAVE "tpi:tape"` / `SAVE "tpi:sdcard"` |
 | Printer to card / printer |  | `SAVE "tpi:picopt"` / `SAVE "tpi:ts2040"` |

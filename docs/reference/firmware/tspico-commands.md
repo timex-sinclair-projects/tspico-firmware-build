@@ -181,7 +181,7 @@ applies (the word is not in `SD_FREE`).
 | `tpi:chclose` | CH_CLOSE ([tspico-disk.md](tspico-disk.md#ch_closepre-cmd)) | no | sent by `CLOSE #` | `CH_REPLY` |
 | `tpi:chcat` | CH_CAT ([tspico-disk.md](tspico-disk.md#ch_catpre-cmd)) | yes | sent by `CAT #n` (none) and `CAT #n;"x"` (`x`; PMR2 = 1) | `CH_REPLY`; the listing goes into the file |
 | `tpi:ffw` | FWD | no | `CODE 0,n` blocks, `1,n` blocks and list, `2,n` files, `3,n` files and list | `SEND_MSG`, or `TAPDIR`'s listing |
-| `tpi:help` | GETHELP | a topic: yes | no argument: the summary; `?`: the topics; a topic | `SEND_MSG2` |
+| `tpi:help` | GETHELP | a topic: yes | no argument: the summary; `?`: the topics; a topic; a topic with `CODE 0,1`: message but don't error if not found, with `CODE 0,2`: no message and no error if not found | `SEND_MSG2` |
 | `tpi:idir` | IDIR | yes | —; sent by `CAT ""` (#444) | `ListMenu` |
 | `tpi:info` | GETINFO | no | — | `SEND_MSG2` |
 | `tpi:log` | GETLOG | no | `CODE 0,n`: the last `n` bytes; `clear` (asks), `clear` `CODE 255,0` | `SEND_MSG2`, `SEND_MSG`, or the Y/N prompt |
@@ -598,8 +598,9 @@ says), `expandKeywords` off.
   passed through `catalog.screen_name` — so `| ~ { }` and anything
   non-ASCII show as `?` — while line ends, and the `\*` that `SEND_MSG2`
   turns into ©, are kept. Not there: 'Help for "x" not found', Report F
-  (logged as a warning). Unreadable: "Failed to read help file:", Report
-  R.
+  (logged as a warning), unless `CODE 0,1` is added (message but no error
+  report) or `CODE 0,2` is added (no message and no error report).
+  Unreadable: "Failed to read help file:", Report R.
 - No `/sd/help` folder: "SD card help folder not found.", Report Q.
 
 With an argument the handler mounts the card itself (`ACTIVATE_SD`, not

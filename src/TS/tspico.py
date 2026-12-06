@@ -5667,6 +5667,8 @@ def GETHELP(pre, cmd):                                                 # Shows T
     # SAVE "tpi:help"            General help
     # SAVE "tpi:help <command>"  Get help on a specific command
     # SAVE "tpi:help ?"          List commands with specific help
+    # SAVE "tpi:help <command>"CODE 0,1  Print error but don't stop if help not found
+    # SAVE "tpi:help <command>"CODE 0,2  Don't print error or stop if help not found
     # For help on a specific command, a file with that name in lowercase and a
     # .txt extension needs to be present in the /sd/help folder containing the 
     # text. It can be broken into short lines with CR/LF, LF, or CR line endings.
@@ -5678,9 +5680,9 @@ def GETHELP(pre, cmd):                                                 # Shows T
     nl = chr(0x0D)
     arg = getArgs(cmd)
     arg = arg.lower()
+    par1, par2 = PARAMS(pre)
     st = _1_OK
     lv = 2
-    errm = "SD card help folder not found."
 
     if arg:
 
@@ -5688,7 +5690,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
 
         if not dir_exists(HELP_DIR):
 
-            msg = errm
+            msg = "SD card help folder not found."
             st = _4_Q_Parameter
 
         else:
@@ -5736,8 +5738,12 @@ def GETHELP(pre, cmd):                                                 # Shows T
                         msg = "Failed to read help file: %s" % hname
                         st = _2_R_Tape_load
                 else:
-                    msg = 'Help for "%s" not found' % arg
-                    st = _3_F_Invalid_file
+                    if par2 < 2:
+                        msg = 'Help for "%s" not found' % arg
+                    else:
+                        msg = ""
+                    if par2 == 0:
+                        st = _3_F_Invalid_file
                     lv = 1 # warning
 
         # ─── DUAL-PORT MIGRATION: pair with DEACTIVATE_SD ─────────────────
@@ -5839,7 +5845,11 @@ def GETHELP(pre, cmd):                                                 # Shows T
     if st != _1_OK:
         LOG(msg, lv)
     SEND_MSG2(msg, st, False)
-
+    if msg:
+        LOG(msg,lv)
+        SEND_MSG2(msg, st, False)
+    else:
+        SEND_STATUS(st)
     return
 
 
