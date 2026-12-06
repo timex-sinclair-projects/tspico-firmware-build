@@ -3093,7 +3093,7 @@ boots, load the ROM file, `TSPICO-25.ROM` (in the release `.zip`, in `src/rom`),
 | Read a folder listing | `OPEN #4,"d:*.tap"` |  |
 | Messages on/off |  | `SAVE "tpi:verbose on"` / `SAVE "tpi:verbose off"` |
 | Status |  | `SAVE "tpi:info"` |
-| Help |  | `SAVE "tpi:help"`, `SAVE "tpi:help word"`, `SAVE "tpi:help ?` |
+| Help |  | `SAVE "tpi:help"`, `SAVE "tpi:help word"`, `SAVE "tpi:help ?"` |
 | The log |  | `SAVE "tpi:log"` |
 | Cassette / SD card |  | `SAVE "tpi:tape"` / `SAVE "tpi:sdcard"` |
 | Printer to card / printer |  | `SAVE "tpi:picopt"` / `SAVE "tpi:ts2040"` |
