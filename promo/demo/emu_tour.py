@@ -41,7 +41,7 @@ RUN = 0xF7
 SHOTS = {1: "00-title-card", 3: "01-welcome-info", 5: "02-cat", 9: "03-folders",
          15: "04-copies-rename", 20: "05-f-screen-loaded", 24: "06-streams-records",
          28: "07-cat-into-file", 31: "08-printer", 35: "09-mounted-tape", 42: "10-erase-asks",
-         44: "11-break", 47: "12-help-cat", 50: "13-end-card"}
+         44: "11-break", 47: "12-help-cat", 51: "13-end-card"}
 
 
 def card(tmp):

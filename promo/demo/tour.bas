@@ -274,15 +274,15 @@
  5010 LET d$="A mistake gives a report. A": LET e$="program can catch it with ON": LET f$="ERR and carry on.": GO SUB 8000
  5020 GO SUB 8100
  5030 PRINT INK 1;"A version 1.1 habit, with the"'"messages on:"
- 5040 LET c$="SAVE ""tpi:verbose"" CODE 1,1": GO SUB 8200
- 5050 SAVE "tpi:verbose" CODE 1,1
+ 5040 LET c$="SAVE ""tpi:verbose on""": GO SUB 8200
+ 5050 SAVE "tpi:verbose on"
  5060 LET c$="LOAD ""tpi:dir""": GO SUB 8200
  5070 ON ERR GO TO 5090
  5080 LOAD "tpi:dir"
  5090 ON ERR RESET: GO SUB 8800: PRINT 
  5100 PRINT 'INK 1;"Report ";r$;": LOAD only mounts a"'"file now. The listing is"'"SAVE ""tpi:dir"", or CAT."'
- 5110 LET c$="SAVE ""tpi:verbose"" CODE 1,0": GO SUB 8200
- 5120 SAVE "tpi:verbose" CODE 1,0
+ 5110 LET c$="SAVE ""tpi:verbose off""": GO SUB 8200
+ 5120 SAVE "tpi:verbose off"
  5130 GO SUB 8900
  5140 GO SUB 8100
  5150 PRINT INK 1;"A SAVE name with a space in it:"
@@ -328,7 +328,7 @@
 
 # ---- 12 Help -------------------------------------------------------------------
  6000 LET n=12: LET t$="Help on the card"
- 6010 LET d$="SAVE ""tpi:help"" lists the": LET e$="commands; add a word for its": LET f$="page. Y scrolls on, N stops.": GO SUB 8000
+ 6010 LET d$="SAVE ""tpi:help"" is a quick": LET e$="guide. Add a word for a page,": LET f$="or ? for the list. Y scrolls.": GO SUB 8000
  6020 GO SUB 8100
  6030 LET c$="SAVE ""tpi:help""": GO SUB 8200
  6040 SAVE "tpi:help"
@@ -336,6 +336,10 @@
  6060 GO SUB 8100
  6070 LET c$="SAVE ""tpi:help cat""": GO SUB 8200
  6080 SAVE "tpi:help cat"
+ 6082 GO SUB 8900
+ 6084 GO SUB 8100
+ 6086 LET c$="SAVE ""tpi:help ?""": GO SUB 8200
+ 6088 SAVE "tpi:help ?"
  6090 GO SUB 8890
 
 # ---- 13 Clean-up and the end card ------------------------------------------------

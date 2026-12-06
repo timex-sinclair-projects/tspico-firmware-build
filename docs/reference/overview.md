@@ -133,7 +133,7 @@ consequences before their causes.
 
 | What | Version | Where it is written | How to read it |
 |---|---|---|---|
-| Firmware | 2.5.2 | `FW_VERSION` in `TS/tspico.py`; `config.ini`'s copy is informational | `SAVE "tpi:info"`; the `[TS.tspico] BUILD_VERSION =` line on USB gives the commit |
+| Firmware | 2.5.3 | `FW_VERSION` in `TS/tspico.py`; `config.ini`'s copy is informational | `SAVE "tpi:info"`; the `[TS.tspico] BUILD_VERSION =` line on USB gives the commit |
 | TS-2068 ROM | 2.5 | HOME 0065h (`PEEK 101` = 37), BIOS G_VERS = 0025h, the boot banner, and byte 2 of every command pre-header | `PEEK 101`; `SAVE "tpi:info"` (from the pre-header) |
 | ZX Spectrum ROM | v4 | the banner byte at 38B7h | the boot screen in ZX48 mode |
 | The ROM's disk module | FDD_VERSION 9 (2.3 added `PS_READ`, 2.4 the COPY, LIST and RESTORE entry and the channel helpers at its end; 2.5's Megabank code follows the module and does not change it) | EXROM 30AFh | — |
