@@ -143,11 +143,11 @@ That shows the TS-Pico's status. The rules are simple:
 - **Some commands take numbers** after the name, written the way you'd save a block of code:
 
   ```basic
-  SAVE "tpi:verbose" CODE 1,1
+  SAVE "tpi:log" CODE 0,500
   ```
 
-  Nothing is saved. The two numbers (we'll call them *a* and *b*) are passed to the command,
-  and each command says what they mean. Leaving `CODE` off is the same as `CODE 0,0`.
+  Nothing is saved: this shows the last 500 characters of the TS-Pico's log. The two numbers
+  (we'll call them *a* and *b*) are passed to the command, and each command says what they mean. Leaving `CODE` off is the same as `CODE 0,0`.
 
 Every keyword has a `tpi:` command behind it: CAT is `tpi:dir`, MOVE TO is `tpi:cd`. You'll
 meet those in older programs and listings, and Chapter 10 gives both. A few of them can do
@@ -168,7 +168,7 @@ SAVE "tpi:verbose on"
 ```
 
 Now commands tell you what they did ("Changed dir to: games") and why they failed ("File does
-not exist: frogr.tap"). Turn it off again with `CODE 1,0`. Some commands, such as **CAT**,
+not exist: frogr.tap"). Turn it off again with `SAVE "tpi:verbose off"`. Some commands, such as **CAT**,
 **INFO** and the other listings, always show their output whatever the setting, and so do a few
 messages, such as `No SD card`. Every other message in this manual appears only in verbose
 mode: with it off, you see only the report.
@@ -282,7 +282,7 @@ takes its power from the 2068.
   being written.
 - **NMI** isn't used by the standard ROM.
 
-**The light.** The Pico's green LED (dimmed, set by `LED_BRIGHTNESS`, Appendix D) tells you what it's doing:
+**The LED.** The Pico's green LED (dimmed, set by `LED_BRIGHTNESS`, Appendix D) tells you what it's doing:
 
 | What you see | What it means |
 |---|---|
@@ -323,7 +323,7 @@ cable connected it can also be powered from the computer.
 
 There are no jumpers to set on the card.
 
-**The light.** The card's LED (dimmed, set by `LED_BRIGHTNESS`, Appendix D) tells you what it's
+**The LED.** The card's LED (dimmed, set by `LED_BRIGHTNESS`, Appendix D) tells you what it's
 doing:
 
 | What you see | What it means |
@@ -2277,8 +2277,8 @@ only for what the keyword can't do. The rest have no keyword.
 | Type | What it does |
 |---|---|
 | `SAVE "tpi:append"` | Show it: `Append is ON`, `Append is OFF` or `No .tap mounted` |
-| `SAVE "tpi:append" CODE 1,1` | Turn it on (or `SAVE "tpi:append on"`) |
-| `SAVE "tpi:append" CODE 1,0` | Turn it off (or `SAVE "tpi:append off"`) |
+| `SAVE "tpi:append on"` | Turn it on (or `SAVE "tpi:append" CODE 1,1`) |
+| `SAVE "tpi:append off"` | Turn it off (or `SAVE "tpi:append" CODE 1,0`) |
 
 With append on, SAVEs are added to the end of the mounted TAP. **Q**: `No .tap mounted. Append
 failed.` Mounting a file turns append off. See 4.3.

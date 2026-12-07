@@ -34,7 +34,8 @@
 #   user-manual-print-interior.pdf   the manual without its cover, 5.5 x 8.5
 #                                    in, an even number of pages: the
 #                                    interior for both, with a wider inside
-#                                    margin for the binding (GUTTER=0.8 in)
+#                                    margin for the binding (GUTTER=0.8 in;
+#                                    GUTTER=1.0 for Lulu's coil binding)
 #   user-manual-kdp-cover.pdf        back, spine and front on one sheet with
 #                                    0.125 in of bleed all round; the spine
 #                                    is the page count times KDP's paper
@@ -105,12 +106,16 @@ for f in print.css cover.css front.html back.html mask.html; do fill $f; done
 # A perfect-bound paperback loses some of the inside margin into the spine,
 # so the print interior gets a wider gutter (GUTTER, inches; 0.8 by default
 # against the reading PDF's 0.62) and a slightly narrower outside margin.
+# The title page and colophon (@page front) take the same gutter. For Lulu's
+# coil binding, whose holes sit near the inside edge, use GUTTER=1.0.
 if [ -n "$PRINT" ]; then
   GUTTER="${GUTTER:-0.8}"
   sed -i.bak -e "s|^@page :left  { margin-left: 0.5in;  margin-right: 0.62in; }|@page :left  { margin-left: 0.45in; margin-right: ${GUTTER}in; }|" \
              -e "s|^@page :right { margin-left: 0.62in; margin-right: 0.5in; }|@page :right { margin-left: ${GUTTER}in; margin-right: 0.45in; }|" \
+             -e "s|^@page front:left  { margin-left: 0.62in; margin-right: 0.6in; }|@page front:left  { margin-left: 0.6in; margin-right: ${GUTTER}in; }|" \
+             -e "s|^@page front:right { margin-left: 0.62in; margin-right: 0.6in; }|@page front:right { margin-left: ${GUTTER}in; margin-right: 0.6in; }|" \
              "$WORK/print.css"
-  grep -q "margin-right: ${GUTTER}in" "$WORK/print.css" || { echo "GUTTER: print.css margins not found" >&2; exit 1; }
+  [ "$(grep -c "${GUTTER}in" "$WORK/print.css")" -ge 4 ] || { echo "GUTTER: print.css margins not found" >&2; exit 1; }
 fi
 cp -R "$HERE/img" "$WORK/img"
 
