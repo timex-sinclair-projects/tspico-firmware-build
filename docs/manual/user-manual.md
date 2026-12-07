@@ -168,7 +168,7 @@ SAVE "tpi:verbose on"
 ```
 
 Now commands tell you what they did ("Changed dir to: games") and why they failed ("File does
-not exist: frogr.tap"). Turn it off again with `CODE 1,0`. Some commands, such as **CAT**,
+not exist: frogr.tap"). Turn it off again with `SAVE "tpi:verbose off"`. Some commands, such as **CAT**,
 **INFO** and the other listings, always show their output whatever the setting, and so do a few
 messages, such as `No SD card`. Every other message in this manual appears only in verbose
 mode: with it off, you see only the report.
