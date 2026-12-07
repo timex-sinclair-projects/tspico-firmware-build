@@ -282,7 +282,7 @@ takes its power from the 2068.
   being written.
 - **NMI** isn't used by the standard ROM.
 
-**The light.** The Pico's green LED (dimmed, set by `LED_BRIGHTNESS`, Appendix D) tells you what it's doing:
+**The LED.** The Pico's green LED (dimmed, set by `LED_BRIGHTNESS`, Appendix D) tells you what it's doing:
 
 | What you see | What it means |
 |---|---|
@@ -323,7 +323,7 @@ cable connected it can also be powered from the computer.
 
 There are no jumpers to set on the card.
 
-**The light.** The card's LED (dimmed, set by `LED_BRIGHTNESS`, Appendix D) tells you what it's
+**The LED.** The card's LED (dimmed, set by `LED_BRIGHTNESS`, Appendix D) tells you what it's
 doing:
 
 | What you see | What it means |

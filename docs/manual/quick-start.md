@@ -106,7 +106,7 @@ The card goes into the socket on the card's left edge, contacts first, and click
    000 frogger.tap            12 kB
    ```
 
-Your TS-Pico is working. **The light** tells you what it's doing:
+Your TS-Pico is working. **The LED** tells you what it's doing:
 
 | What you see | What it means |
 |---|---|
@@ -199,7 +199,7 @@ cassette in the player. Mounting looks in the current folder, so go there first.
 
 1. Type `LOAD "tpi:frogger.tap"` and press **ENTER**. (Use the name of one of yours.)
 
-   You should see **0 OK**, after the light flickers. `LOAD "tpi:00"` mounts by index number
+   You should see **0 OK**, after the LED flickers. `LOAD "tpi:00"` mounts by index number
    instead: type at least two digits.
 2. Type `LOAD ""` and press **ENTER**.
 

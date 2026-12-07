@@ -213,7 +213,7 @@ to 15, to choose; B goes back a page, N quits, any other key goes on.
 3. Put the micro SD card in, contacts first, and switch on.
 4. Press ENTER and type `CAT`: you see the card's `TAP` folder.
 
-## The light
+## The LED
 
 | What you see | What it means |
 |---|---|
