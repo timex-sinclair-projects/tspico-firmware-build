@@ -307,7 +307,7 @@ jobs:
         run: |
           DEST=site/_site/updater
           mkdir -p "$DEST"
-          cp web-updater/index.html web-updater/updater.css web-updater/app.js web-updater/flasher.js web-updater/espflash.js "$DEST"/
+          cp web-updater/index.html web-updater/updater.css web-updater/app.js web-updater/flasher.js web-updater/espflash.js web-updater/serialinstall.js web-updater/selfinstall.py "$DEST"/
           # The v3 card's page (unlinked until the card ships); it uses ../app.js and ../release/
           mkdir -p "$DEST"/v3
           cp web-updater/v3/index.html "$DEST"/v3/

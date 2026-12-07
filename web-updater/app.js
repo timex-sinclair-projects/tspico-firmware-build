@@ -39,6 +39,7 @@ import { MpRawMode } from './vendor/rawmode.js'
 import { sizeFmt, splitPath, setReporter } from './vendor/utils.js'
 import { UsbBootsel, DriveBootsel, sleep } from './flasher.js'
 import { EspRomLoader, RawSerialIO } from './espflash.js'
+import { uf2Flat, stageImage, goImage, verifyImage } from './serialinstall.js'
 
 // ---------------------------------------------------------------------------
 // DOM helpers
@@ -64,6 +65,10 @@ setReporter((title, err) => log(`${title}: ${err && err.message ? err.message : 
 // ?via=drive: always write through the RPI-RP2 drive, never WebUSB -- to test
 // that route, or when WebUSB half-works on a machine.
 const DRIVE_ONLY = new URLSearchParams(location.search).get('via') === 'drive'
+// PROTOTYPE: ?via=serial installs the UF2s over Web Serial with no BOOTSEL
+// (serialinstall.js), the way a Windows browser could. v2 (RP2040) only.
+const VIA_SERIAL = new URLSearchParams(location.search).get('via') === 'serial' &&
+    document.body.dataset.board !== 'v3'
 const PAGE_BOARD = document.body.dataset.board === 'v3' ? 'v3' : 'v2'
 const BASE = PAGE_BOARD === 'v3' ? '../' : ''
 const PICO_VID = 0x2E8A
@@ -320,6 +325,21 @@ async function reconnectSerial(name, ms = 30000) {
     return serial
 }
 
+/** After si_go: the copier runs with interrupts off, but the RP2040's USB
+ *  hardware keeps NAKing, so the port stays listed (and opens) for the whole
+ *  10-20 s copy. Reconnecting then would catch the old firmware mid-copy;
+ *  wait for the watchdog reset to take the port away first. */
+async function waitSerialGone(name, ms) {
+    const end = Date.now() + ms
+    while (Date.now() < end) {
+        const ports = (await navigator.serial.getPorts())
+            .filter((p) => p.getInfo().usbVendorId === PICO_VID && p.connected !== false)
+        if (!ports.length) return
+        await sleep(300)
+    }
+    throw new Error('the Pico never reset after the copy. Unplug it, hold BOOTSEL, plug it in, and install the firmware by hand.')
+}
+
 async function enterRaw() {
     if (raw) return raw
     raw = await MpRawMode.begin(serial)      // Ctrl-C the firmware, Ctrl-A raw REPL
@@ -509,12 +529,42 @@ async function writeImage(name, path, label) {
     log(`Wrote ${label}.`, 'ok')
 }
 
+/** ?via=serial: install a UF2 through the running MicroPython (serialinstall.js),
+ *  then reconnect and check flash against the image. Leaves the port open in
+ *  the raw REPL of the new image. */
+async function serialImage(name, path, label) {
+    setStage(name, 'active', `Downloading ${label}…`)
+    const img = uf2Flat(await fetchBytes(path), path.split('/').pop())
+    if (!serial) await reconnectSerial(name)
+    await enterRaw()
+    stageMsg(name, `Sending ${label} (${sizeFmt(img.length)}) over USB serial…`)
+    const t0 = Date.now()
+    await stageImage(raw, img, (f) => stageProgress(name, 0.85 * f), BASE)
+    log(`Sent ${label} in ${((Date.now() - t0) / 1000).toFixed(1)} s; the Pico read it back intact.`)
+    stageMsg(name, 'Copying it into place. The Pico disconnects for up to half a minute: leave it plugged in.')
+    await goImage(raw, img.length)
+    await closeSerial()
+    await waitSerialGone(name, 90000)
+    await reconnectSerial(name, 30000)
+    await enterRaw()
+    stageMsg(name, 'Checking what was written…')
+    await verifyImage(raw, img, BASE)
+    stageProgress(name, 1)
+    log(`Installed ${label} and checked it (SHA-256).`, 'ok')
+}
+
 // ---------------------------------------------------------------------------
 // The TS-2068 ROM update, driven from the 2068 and watched over serial
 // ---------------------------------------------------------------------------
 async function romUpdate() {
-    await writeImage('rom', `${BASE}${channel}/${manifest.upgrade_uf2}`, 'the ROM updater')
-    await boot.reboot()
+    if (VIA_SERIAL) {
+        await serialImage('rom', `${BASE}${channel}/${manifest.upgrade_uf2}`, 'the ROM updater')
+        await restartFirmware()             // the hash check stopped it; run its main.py again
+        await sleep(1000)
+    } else {
+        await writeImage('rom', `${BASE}${channel}/${manifest.upgrade_uf2}`, 'the ROM updater')
+        await boot.reboot()
+    }
     await reconnectSerial('rom')
 
     const box = $('rom-steps')
@@ -632,6 +682,7 @@ async function romUpdate() {
         { label: 'The 2068 is off — continue', value: 'go' },
         { label: 'Stop', value: 'stop' },
     ]) === 'stop') throw new Stop()
+    if (VIA_SERIAL) return                  // the firmware goes in over serial too
     stageMsg('firmware', 'Rebooting the Pico into BOOTSEL mode…')
     await execNoReply('import machine\nmachine.bootloader()')
     boot = await getBootsel('firmware')
@@ -926,6 +977,13 @@ async function start() {
     if (isV3() ? !manifest.v3 : !manifest.uf2) return
     let wipe = !isV3()
     let rom = !isV3()
+    if (VIA_SERIAL && !serial) {
+        alert('Connect to the TS-Pico first: this installs over its serial port.')
+        return
+    }
+    if (VIA_SERIAL && !confirm('PROTOTYPE: this installs over USB serial with no BOOTSEL. Switch the ' +
+        'TS-2068 off now (the USB cable keeps the Pico powered). If it stops partway, BOOTSEL by hand ' +
+        'and the normal updater still recover the Pico.')) return
     if (!serial && !confirm('The Pico isn’t connected over serial. Continue only if it’s already ' +
         'in BOOTSEL mode (the RPI-RP2 drive is showing). Otherwise click Cancel and Connect first.')) return
     if (wipe && !confirm('This erases everything on the Pico — firmware and files — and installs ' +
@@ -937,14 +995,18 @@ async function start() {
     setRunning(true)
     let current = 'bootsel'
     try {
-        await enterBootsel()
+        if (!VIA_SERIAL) await enterBootsel()
         // A board put in BOOTSEL by hand wasn't known until now.
-        if (!foundBoard(boot.chip === 'RP2350' ? 'v3' : 'v2')) {
+        if (!VIA_SERIAL && !foundBoard(boot.chip === 'RP2350' ? 'v3' : 'v2')) {
             throw new Error(PAGE_BOARD === 'v2' ? 'this is a v3 card: use the v3 card’s updater'
                 : 'this is a TS-Pico 2.x board: use the main updater')
         }
 
-        if (wipe) {
+        if (wipe && VIA_SERIAL) {
+            // Each install over serial erases the filesystem itself (selfinstall.py).
+            setStage('bootsel', 'done', 'Not needed: installing over USB serial.')
+            setStage('wipe', 'done', 'Done as part of each install over serial.')
+        } else if (wipe) {
             current = 'wipe'
             setStage('wipe', 'active', 'Erasing the Pico’s flash…')
             if (boot.kind === 'usb') {
@@ -964,10 +1026,16 @@ async function start() {
         current = 'firmware'
         if (isV3()) {
             await writeImage('firmware', `${BASE}${channel}/${manifest.v3.uf2}`, `firmware ${manifest.fw_version} for the v3 card`)
+        } else if (VIA_SERIAL) {
+            await serialImage('firmware', `${BASE}${channel}/${manifest.uf2}`, `firmware ${manifest.fw_version}`)
+            // Out of the raw REPL (Ctrl-B): the files step's connect Ctrl-Cs
+            // and waits for a '>>> ' that the raw REPL never prints.
+            await raw.end()
+            await closeSerial()             // the files step reconnects
         } else {
             await writeImage('firmware', `${BASE}${channel}/${manifest.uf2}`, `firmware ${manifest.fw_version}`)
         }
-        await boot.reboot()
+        if (!VIA_SERIAL) await boot.reboot()
         setStage('firmware', 'done', `Firmware ${manifest.fw_version} installed.`)
 
         current = 'files'
@@ -1079,6 +1147,7 @@ async function init() {
         const how = []
         if (UsbBootsel.supported() && !DRIVE_ONLY) how.push('USB (WebUSB)')
         if (DriveBootsel.supported()) how.push(PAGE_BOARD === 'v3' ? 'the RP2350 drive' : 'the RPI-RP2 drive')
+        if (VIA_SERIAL) how.unshift('USB serial, no BOOTSEL (?via=serial, prototype)')
         log(`This browser can write firmware via ${how.join(' or ') || 'nothing (use Do it by hand)'}.`)
     }
     await loadChannel(channel)

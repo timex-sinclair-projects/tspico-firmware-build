@@ -48,8 +48,12 @@ del c`)
 
     async interruptProgram(timeout=20000) {
         const endTime = Date.now() + timeout
+        let tries = 0
         while (timeout <= 0 || (Date.now() < endTime)) {
-            await this.port.write('\x03')   // Ctrl-C: interrupt any running program
+            // Ctrl-C: interrupt any running program. TS-Pico: every other try
+            // also Ctrl-B, out of a raw REPL a stopped run left behind (it
+            // never prints '>>> ' for a Ctrl-C).
+            await this.port.write(tries++ % 2 ? '\x03\x02' : '\x03')
             try {
                 let banner = await this.port.readUntil('>>> ', 500)
                 if (this.port.prevRecvCbk && banner != '\r\n>>> ') {
