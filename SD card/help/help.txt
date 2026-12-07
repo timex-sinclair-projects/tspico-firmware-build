@@ -12,13 +12,23 @@ List all the extended help topic
 card in /help.
 
   SAVE "tpi:help topic"
-  
-Display named the help topic
+
+Display the named help topic
 file on the SD card. You can
 create your own help topics as
 .txt files in the /help folder.
 It's best to format them to 32
-columns folling the examples.
+columns following the examples.
+
+  SAVE "tpi:help topic"CODE 0,n
+
+For a program that offers help
+that may not be on the card:
+CODE 0,1: A missing topic shows
+  its message, then 0 OK.
+CODE 0,2: A missing topic gives
+  0 OK and no message.
+Any other CODE: report A.
 
 Some help file notations:
 - Parts in [ ] are optional

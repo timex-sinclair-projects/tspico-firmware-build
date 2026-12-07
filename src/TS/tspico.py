@@ -5684,7 +5684,14 @@ def GETHELP(pre, cmd):                                                 # Shows T
     st = _1_OK
     lv = 2
 
-    if arg:
+    if par1 != 0 or par2 > 2:
+
+        # Only CODE 0,0 to 0,2 mean anything here; CODE 5,1 used to act
+        # like CODE 0,1 because the first number wasn't checked.
+        msg = BAD_CODE("HELP", par1, par2)
+        st = _8_A_Invalid_arg
+
+    elif arg:
 
         ACTIVATE_SD()
 
