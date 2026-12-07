@@ -1,8 +1,8 @@
 # TS/tspico.py (part 5) — mounting, the folder caches, TAP helpers, the activity log, path helpers
 
 Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 1450–2436,
-2781–2813, 4974–4979, 5084–5143, 5414–5501, 5655–5662, 6535–6592,
-7176–7190, 7272–7354 and 7518–7534 (firmware 2.5).
+2781–2813, 4974–4979, 5084–5143, 5414–5501, 5655–5662, 6542–6599,
+7183–7197, 7279–7361 and 7525–7541 (firmware 2.5).
 
 This part holds the functions the command handlers ([part 6](tspico-commands.md))
 and the dispatcher ([part 3](tspico-dispatch.md)) call to do their work:
@@ -58,15 +58,15 @@ document it is linked, not restated: the pitfalls are in
 | `public_fname(n=0)` | 5127–5142 | `TSP.f_name` without `/sd`, optionally shortened |
 | `ChangeDir(potential_new_path, SDactive=False)` | 5414–5501 | the rules of `tpi:cd` / `MOVE TO` |
 | `getArgs(cmd)` | 5655–5662 | the text after the command word |
-| `getBoot()` | 6535–6543 | (memory, slot) the 2068 boots from |
-| `getDock()` | 6546–6554 | (memory, slot) in the DOCK |
-| `SYSTEM_SLOT_LOCK(mem, page)` | 6557–6568 | is it flash slot 0, the Spectrum ROM, which `tpi:blkrcv` never writes? |
-| `BOOT_SLOT_CLASH(mem, page, f_name)` | 6571–6591 | would the updater erase the booted slot? |
-| `REMOVE_DIR(d)` | 7176–7190 | delete a tree (`/TMP` at boot) |
-| `ResolveIndexName(name)` | 7272–7292 | a listing number to its file name |
-| `LOAD_TPI(name, only_tap=False, fresh=False)` | 7295–7354 | `LOAD "tpi:<name>"`: find the file, mount it, say how it went |
-| `FORGET_MOUNT()` | 7518–7534 | nothing mounted: clear the fields, delete the flash copies |
-| `AUTO_MOUNT(name)` | 7537–7566 | `config.ini`'s `AUTOMOUNT`, mounted at boot, sending nothing |
+| `getBoot()` | 6542–6550 | (memory, slot) the 2068 boots from |
+| `getDock()` | 6553–6561 | (memory, slot) in the DOCK |
+| `SYSTEM_SLOT_LOCK(mem, page)` | 6564–6575 | is it flash slot 0, the Spectrum ROM, which `tpi:blkrcv` never writes? |
+| `BOOT_SLOT_CLASH(mem, page, f_name)` | 6578–6598 | would the updater erase the booted slot? |
+| `REMOVE_DIR(d)` | 7183–7197 | delete a tree (`/TMP` at boot) |
+| `ResolveIndexName(name)` | 7279–7299 | a listing number to its file name |
+| `LOAD_TPI(name, only_tap=False, fresh=False)` | 7302–7361 | `LOAD "tpi:<name>"`: find the file, mount it, say how it went |
+| `FORGET_MOUNT()` | 7525–7541 | nothing mounted: clear the fields, delete the flash copies |
+| `AUTO_MOUNT(name)` | 7544–7573 | `config.ini`'s `AUTOMOUNT`, mounted at boot, sending nothing |
 
 ### `COPY_FILE(src_file, dst_file)`
 
@@ -636,8 +636,8 @@ Callers: `LOAD_TPI` (every `LOAD "tpi:…"`, in both modes), `IDIR`,
 [`DISK_FORMAT`](tspico-disk.md), itself (the remount), and the
 dispatcher after a SAVE — the re-mount of an appended file, the mount of
 a newly saved file when nothing was mounted, and the re-mount of a mounted
-TAP the SAVE replaced ([part 3](tspico-dispatch.md), lines 8848, 8865 and
-8877, inside a `try` because the card may have gone).
+TAP the SAVE replaced ([part 3](tspico-dispatch.md), lines 8855, 8872 and
+8884, inside a `try` because the card may have gone).
 
 Beware:
 

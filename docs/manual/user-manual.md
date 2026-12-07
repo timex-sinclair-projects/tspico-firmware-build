@@ -2429,8 +2429,8 @@ Speech, G.9. **A**: a name in `[...]` that isn't an allophone.
 Topics come from the `help` folder on the SD card, one file per topic (`cd.txt`). They cover
 the TS-Pico commands, most BASIC keywords, and topics such as `mounting`, `printing`,
 `streams`, `native-files` and `basic`. The `CODE` forms let a program offer help that may not
-be on the card. **F**: `Help for "x" not found` *(shown)*. **Q**: `SD card help folder not
-found.` *(shown)*
+be on the card. **A**: `HELP: Bad CODE 5,1` *(shown)*, for any `CODE` but `0,0` to `0,2`.
+**F**: `Help for "x" not found` *(shown)*. **Q**: `SD card help folder not found.` *(shown)*
 
 ### idir: pick a file to mount
 
