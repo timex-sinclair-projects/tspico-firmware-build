@@ -22,6 +22,8 @@
 @page :left  { margin-left: 0.5in;  margin-right: 0.62in; }
 @page :right { margin-left: 0.62in; margin-right: 0.5in; }
 @page front { margin: 0.6in 0.6in 0.6in 0.62in; }
+@page front:left  { margin-left: 0.62in; margin-right: 0.6in; }
+@page front:right { margin-left: 0.62in; margin-right: 0.6in; }
 
 :root {
   --ink: #1a1a1a; --rule: #2a2a2a; --red: #d7262e; --grey: #6b6b6b;
