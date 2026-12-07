@@ -112,8 +112,8 @@ def main():
     tour = dict.fromkeys(rows[0], "")
     tour.update(on_card="yes", folder="TAP", file="tour.tap", title="TS-Pico 2.5 guided tour",
                 summary="A tour of what's new in the TS-Pico since version 1.1, one feature per chapter.",
-                description="Twelve chapters: CAT, folders, copies, f: files, streams, the virtual "
-                            "printer, tapes, reports, BREAK and help. It uses art.tap, multi.tap, "
+                description="Thirteen chapters: CAT, folders, copies, f: files, streams, looking "
+                            "inside files, the virtual printer, tapes, reports, BREAK and help. It uses art.tap, multi.tap, "
                             "hello.tap and the library folder, and tidies up after itself.",
                 load='LOAD ""', note="from the TS-Pico project (promo/demo), not the archive")
     rows.append(tour)
