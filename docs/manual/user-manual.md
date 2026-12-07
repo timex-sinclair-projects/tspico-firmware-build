@@ -143,11 +143,11 @@ That shows the TS-Pico's status. The rules are simple:
 - **Some commands take numbers** after the name, written the way you'd save a block of code:
 
   ```basic
-  SAVE "tpi:verbose" CODE 1,1
+  SAVE "tpi:log" CODE 0,500
   ```
 
-  Nothing is saved. The two numbers (we'll call them *a* and *b*) are passed to the command,
-  and each command says what they mean. Leaving `CODE` off is the same as `CODE 0,0`.
+  Nothing is saved: this shows the last 500 characters of the TS-Pico's log. The two numbers
+  (we'll call them *a* and *b*) are passed to the command, and each command says what they mean. Leaving `CODE` off is the same as `CODE 0,0`.
 
 Every keyword has a `tpi:` command behind it: CAT is `tpi:dir`, MOVE TO is `tpi:cd`. You'll
 meet those in older programs and listings, and Chapter 10 gives both. A few of them can do
@@ -2277,8 +2277,8 @@ only for what the keyword can't do. The rest have no keyword.
 | Type | What it does |
 |---|---|
 | `SAVE "tpi:append"` | Show it: `Append is ON`, `Append is OFF` or `No .tap mounted` |
-| `SAVE "tpi:append" CODE 1,1` | Turn it on (or `SAVE "tpi:append on"`) |
-| `SAVE "tpi:append" CODE 1,0` | Turn it off (or `SAVE "tpi:append off"`) |
+| `SAVE "tpi:append on"` | Turn it on (or `SAVE "tpi:append" CODE 1,1`) |
+| `SAVE "tpi:append off"` | Turn it off (or `SAVE "tpi:append" CODE 1,0`) |
 
 With append on, SAVEs are added to the end of the mounted TAP. **Q**: `No .tap mounted. Append
 failed.` Mounting a file turns append off. See 4.3.
