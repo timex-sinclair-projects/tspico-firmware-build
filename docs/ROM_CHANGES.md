@@ -714,7 +714,7 @@ What it adds over 2.4:
    board, the interrupt 1,176 instead of 3,533 or 7,672 (the Z80
    interpreter). In ZEsarUX `SAVE "tpi:info"` takes 1.91 million T-states
    instead of 3.88 million with no board, and 1.93 million instead of 6.45
-   million with one. On a 2068 with the v3 card (2026-12-08,
+   million with one. On a 2068 with the v3 card and the board (2026-12-08,
    `basic/SD/TAP/test/xcross.bas`) the module prints `tpi:info`'s screen in
    443 ms instead of 2,149, and every bank switch measured had taken effect
    by the first read; not yet run on the v2 board or in 64-column mode.

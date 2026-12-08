@@ -1747,8 +1747,8 @@ breakpoints around the command, one run each for the new figures):
 CALL_BANK, SAVE_STATUS or RESTORE_STATUS; what the board still costs is
 HOME's four direct BANK_ENABLE calls a command.
 
-**On a 2068** (2026-12-08): the v3 card, firmware 2.5.4, 32 columns;
-whether the Megabank board was in the 2068 was not noted.
+**On a 2068** (2026-12-08): the v3 card, firmware 2.5.4, the Megabank
+board fitted, 32 columns.
 [`xcross.bas`](../../../basic/SD/TAP/test/xcross.bas) run once on ROM 2.5 as
 it was (crc `24DF0AA6`) and once with the direct crossing, the card's
 telemetry on for the Pico's clock:
