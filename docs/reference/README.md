@@ -193,7 +193,7 @@ behavior, and the caveat and the issue link go.
 | `src/rom/fdd/fddcmd.asm` | `2e69817232f7` | [rom/exrom-fdd.md](rom/exrom-fdd.md) | [flows/command.md](flows/command.md), [flows/load.md](flows/load.md), [flows/save.md](flows/save.md), [flows/channels.md](flows/channels.md), [appendix/ports-and-status.md](appendix/ports-and-status.md) |
 | `src/rom/fdd/bankapi.asm` | `dd1c64a449b0` | [rom/exrom-fdd.md](rom/exrom-fdd.md) | — |
 | `src/rom/fdd/xcross.asm` | `362925c8cd32` | [rom/exrom-fdd.md](rom/exrom-fdd.md) | — |
-| `src/rom/home/screen.asm` | `dfd3413f28ec` | [rom/home-screen.md](rom/home-screen.md) | — |
+| `src/rom/home/screen.asm` | `4a301973a445` | [rom/home-screen.md](rom/home-screen.md) | — |
 | `src/rom/fdd/rchan.asm` | `970c33730a6c` | [rom/exrom-fdd.md](rom/exrom-fdd.md) | [flows/channels.md](flows/channels.md) |
 | `src/rom/patches/tspico-sync.asm` | `0aebb5fbe58b` | [rom/exrom-sync.md](rom/exrom-sync.md) | [flows/boot.md](flows/boot.md), [flows/command.md](flows/command.md), [flows/load.md](flows/load.md), [flows/save.md](flows/save.md), [flows/break-and-recovery.md](flows/break-and-recovery.md), [appendix/ports-and-status.md](appendix/ports-and-status.md) |
 | `src/rom/patches/tspico-zx48-v3.asm` | `c942ea86b3aa` | [rom/zx48.md](rom/zx48.md) | [flows/zx48.md](flows/zx48.md) |

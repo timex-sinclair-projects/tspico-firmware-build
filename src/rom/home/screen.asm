@@ -50,6 +50,20 @@ COLS            EQU 32
         ENDIF
 LEFT            EQU COLS+1         ; C at the left edge
 
+; SCROLL_BY -- how many lines the 64-column screen moves up when printing
+; reaches its foot. 1 is a line at a time, as the standard block always does,
+; and what the image is built with. A scroll takes about as long whatever the
+; distance, so 2 halves the time a listing spends scrolling; the price is that
+; the text jumps two lines, and that every other line is printed with a blank
+; line under it. On a 2068 that was faster than the standard ROM and not liked.
+; 1 to 7; set here, or with sjasmplus -DSCROLL_BY=n.
+        IFDEF   COL64
+        IFNDEF  SCROLL_BY
+SCROLL_BY       EQU 1
+        ENDIF
+        ASSERT  SCROLL_BY >= 1 && SCROLL_BY <= 7
+        ENDIF
+
 ; Fill up to a pinned address with FFh; an error if the code has passed it.
         MACRO   PADTO addr
         ASSERT  $ <= addr
@@ -724,9 +738,24 @@ REPORT_5:
         rst     $08
         db      $04                     ; 5 Out of screen
 PO_SCR_2:
+        IFDEF   COL64
+; 64 columns: SCR_CT counts lines, and a scroll moves SCROLL_BY of them. Ask
+; when the count was 1 to SCROLL_BY: not that many may go unasked. (0 is 255
+; more lines, as it is to the standard code's DEC.)
+        ld      hl,SCR_CT
+        ld      a,(hl)
+        sub     SCROLL_BY
+        ld      (hl),a
+        add     a,SCROLL_BY-1           ; what it was, less 1
+        cp      SCROLL_BY
+        jr      nc,PO_SCR_3
+        ld      a,$19-SCROLL_BY         ; 24 - the line: a screenful more, less the
+                                        ; lines of this scroll beyond its first
+        ELSE
         dec     (iy+$52)                ; SCR_CT: scrolls left before asking
         jr      nz,PO_SCR_3
         ld      a,$18                   ; SHAPE: 24 - the line: as many again
+        ENDIF
         sub     b
         ld      (SCR_CT),a
         ld      hl,(ATTR_T)
@@ -759,14 +788,26 @@ PO_SCR_2:
         pop     hl
         ld      (ATTR_T),hl
 PO_SCR_3:
+        IFDEF   COL64
+; 64 columns: everything below the top SCROLL_BY lines moves up by that many,
+; and printing goes on at the first of the lines that freed.
+        ld      bc,(($18-SCROLL_BY)<<8)|SCROLL_BY
+        call    CL_SCR_N
+        ld      a,(iy+$31)              ; DF_SZ
+        add     a,SCROLL_BY
+        cp      $19                     ; an upper screen shorter than the scroll:
+        jr      c,PO_SCR_3B             ; its top line
+        ld      a,$18
+PO_SCR_3B:
+        ld      b,a
+        ld      c,LEFT
+        ret                             ; no attributes to put back
+        PADTO   $0833
+        ELSE
         call    CL_SC_ALL
         ld      b,(iy+$31)              ; DF_SZ: the line the scroll freed
         inc     b
         ld      c,LEFT                  ; SHAPE: the left edge
-        IFDEF   COL64
-        ret                             ; 64 columns: no attributes to put back
-        PADTO   $0833
-        ELSE
         push    bc
         call    CL_ADDR
         ld      a,h                     ; SHAPE: its attributes
@@ -824,7 +865,11 @@ PO_SCR_4A:
         cp      (hl)
         jr      c,PO_SCR_4B
         inc     (hl)                    ; yes: that line moves up too,
+        IFDEF   COL64
+        ld      b,$17                   ; and all the display that can: see CL_SCROLL
+        ELSE
         ld      b,$18                   ; SHAPE: and the whole display scrolls
+        ENDIF
 PO_SCR_4B:
         call    CL_SCROLL
         pop     af
@@ -1002,51 +1047,48 @@ CL_SET_2:
 ; line is cleared (CL_LINE with B = 1).
 ; ------------------------------------------------------------------------------
         IFDEF   COL64
-; 64 columns: two display files and no attributes, a line at a time.
+; 64 columns: two display files and no attributes. A pixel line of one file
+; is three runs of 256 bytes, one for each block of 8 rows, so moving the
+; screen up is, for each of the 8 pixel lines of each file, one walk along
+; those three runs with a "from" and a "to" pointer (CL_FILE). The bytes go by
+; LDI, 16 T-states each where LDIR takes 21.
 CL_SC_ALL:
         ld      b,$17                   ; 23 lines
-; PO_SCR_4A asks for 24 when the lower screen grows up to the print line. The
-; top line has nowhere to go: the standard code moves it to an address in the
-; ROM. Here that address would be RAM (58E0h up, and 78E0h up for the second
-; file: the system variables and the program), so 24 is taken as 23.
-CL_SCROLL:
-        ld      a,b
-        cp      $18
-        jr      nz,CL_SCR_0
-        dec     b
-CL_SCR_0:
-        push    bc
-        call    CL_ADDR                 ; line B: from
-        push    hl
-        inc     b
-        call    CL_ADDR                 ; the line above it: to
-        ex      de,hl
-        pop     hl
-        ld      a,$08                   ; 8 pixel lines
-CL_SCR_1:
-        call    CL_MOVE                 ; the first file's 32 bytes
-        set     5,h
-        set     5,d
-        call    CL_MOVE                 ; the second file's
-        res     5,h
-        res     5,d
-        inc     h                       ; the next pixel line
-        inc     d
-        dec     a
-        jr      nz,CL_SCR_1
-        pop     bc
-        djnz    CL_SCR_0                ; the next line down
-        inc     b                       ; B = 1: clear the bottom line
-        jr      CL_LINE
-; 32 bytes from HL to DE; both kept, and A.
-CL_MOVE:
-        push    hl
-        push    de
-        ld      bc,$0020
-        ldir
-        pop     de
-        pop     hl
+        jr      CL_SCROLL
+
+; CL_FILE -- one pixel line of one file. HL = from, DE = to: the same pixel
+; line of a row above, so a multiple of 32 bytes behind. Moves up to the end
+; of the file's third block. Each pass moves as far as the first of the two
+; pointers to reach the end of its 256 bytes, which then steps to the next
+; block's (LDI has carried it into the next pixel line; 7 more to H or D).
+CL_FILE:
+        ld      a,l                     ; 256 - the greater of L and E:
+        cp      e                       ; the bytes to that end
+        jr      nc,CL_FILE_1
+        ld      a,e
+CL_FILE_1:
+        neg
+        ld      c,a
+        ld      b,$00
+CL_RUN:
+        DUP     16
+        ldi
+        EDUP
+        jp      pe,CL_RUN               ; BC is a multiple of 32
+        ld      a,l
+        or      a
+        ld      a,$07
+        jr      nz,CL_FILE_2
+        add     a,h                     ; "from" ended a block
+        ld      h,a
+        cpl
+        and     $18                     ; 58h up, or 78h up: the third one
+        jr      nz,CL_FILE
         ret
+CL_FILE_2:
+        add     a,d                     ; "to" ended a block
+        ld      d,a
+        jr      CL_FILE
         PADTO   $097F
 
 ; CL_LINE -- clear the lowest B lines, in both files. Out: C = 65.
@@ -1080,6 +1122,46 @@ CL_ZERO:
         ldir
         pop     hl
         ret
+
+; CL_SCROLL -- the lowest B lines up by one; CL_SCR_N -- up by C. B + C must
+; not pass 24: the line above the top one has an address all the same, and
+; here it is in RAM (58E0h up and 78E0h up: the variables and the program),
+; where the standard code's is in the ROM. So PO_SCR_4A, which asks the
+; standard code for 24 lines when the lower screen grows up to the print
+; line, asks this one for 23.
+CL_SCROLL:
+        ld      c,$01
+CL_SCR_N:
+        push    bc
+        call    CL_ADDR                 ; line B: from
+        push    hl
+        ld      a,b
+        add     a,c
+        ld      b,a
+        call    CL_ADDR                 ; C lines above it: to
+        ex      de,hl
+        pop     hl
+CL_SCR_0:
+        push    hl
+        push    de
+        call    CL_FILE                 ; this pixel line of the first file
+        pop     de
+        pop     hl
+        push    hl
+        push    de
+        set     5,h
+        set     5,d
+        call    CL_FILE                 ; and of the second
+        pop     de
+        pop     hl
+        inc     h                       ; the next pixel line
+        inc     d
+        ld      a,h
+        and     $07
+        jr      nz,CL_SCR_0
+        pop     bc
+        ld      b,c                     ; clear the C lines at the foot
+        jr      CL_LINE
         PADTO   $09D6
         ELSE
 CL_SC_ALL:

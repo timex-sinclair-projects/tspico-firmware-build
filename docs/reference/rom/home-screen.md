@@ -313,9 +313,22 @@ and `CL_SET` and the plotter's last step have a branch for the buffer. So
 `LPRINT` and `LLIST` to a TS2040 are 32 columns as before.
 
 **Room.** The standard block has no spare byte, and 64 columns with the
-attribute code kept would be about 84 bytes over. Without it there are 113
-bytes to spare (FFh, in the holes `PADTO` leaves; the longest are 46 bytes
-at 09A8h and 28 at 0817h).
+attribute code kept would be about 84 bytes over. Without it there were 113
+bytes to spare; the faster scroll below took 74 of them, and 39 are left
+(FFh, in the holes `PADTO` leaves; the longest are 10 bytes at 08E0h and 9
+at 082Ah).
+
+**`SCROLL_BY`.** How many lines the screen moves up when printing reaches
+its foot: an `EQU` at the head of the file, 1 as committed, 1 to 7, and
+`sjasmplus -DSCROLL_BY=n` overrides it. 1 is a line at a time, as the
+standard block. A scroll takes about as long whatever the distance (the
+bytes not moved are cleared instead), so 2 halves what a listing spends
+scrolling; the price is that the text jumps two lines, and that every other
+line is printed with an empty line under it. The image was tried at 2 on a
+2068 (the table below): faster than ROM 2.5, and David preferred a line at a
+time. Only `PO_SCR_2` and `PO_SCR_3` use it; `CL_SC_ALL`, which Timex's
+function table reaches, and the lower screen's growth move one line
+whatever it is.
 
 What differs, routine by routine:
 
@@ -333,31 +346,85 @@ What differs, routine by routine:
 | `PO_ATTR` | 0710h | `RET`. PLOT's end (265Dh) and Timex's function table still come here |
 | `PR_ALL_6` | 0711h | The printer's next buffer line, 32 on, as before; moved |
 | `PO_BACK_X` | 0719h | Cursor left: the left edge is `LEFT_M2` + 2, and the last column of the line above is `C` = 2 |
-| `PO_SCR_3` | 080Dh | `CL_SC_ALL` and the freed line's `B`, `C`; no attributes to exchange |
+| `PO_SCR_2` | 07C3h | `SCR_CT` counts lines, and a scroll takes `SCROLL_BY` off it. "scroll?" is asked when the count was 1 to `SCROLL_BY` (fewer lines left than the scroll moves; 0 is 255 more, as it is to the standard `DEC`). After the question the count is 25 − `SCROLL_BY` − the line, so that the lines scrolled between two questions are never more than the upper screen holds: 22 at one or two lines a scroll, 21 at three |
+| `PO_SCR_3` | 0815h | `CL_SCR_N` with `B` = 24 − `SCROLL_BY` and `C` = `SCROLL_BY`: the whole screen up by that. Then `B` = DF_SZ + `SCROLL_BY`, the first of the lines that freed, or 24 if that is past the top (an upper screen shorter than the scroll). No attributes to exchange |
+| `PO_SCR_3B` | 0826h | `B` and `C` = 65 for `CL_SET` |
+| `PO_SCR_4A` | 0857h | When the lower screen reaches the print line it asks `CL_SCROLL` for 23 lines, not 24: see `CL_SCROLL` |
 | `CLS_LOWER` | 08A9h | No attribute fill. `CL_CHAN` and `CL_CHAN_A` follow it 18 bytes sooner (08BDh, 08C9h) |
 | `CL_SET_P` | 08D8h | `CL_SET` for the printer: `HL` = 5B00h, `A` = 33 − `C` |
 | `CL_SET` | 0914h | The line's address from `CL_ADDR`, then the column: (65 − `C`) div 2 added to `L`, and bit 5 of `H` set for an odd column |
 | `CL_SET_3` | 0934h | `L` = `L` + `A`, and `PO_STORE` |
-| `CL_SC_ALL`, `CL_SCROLL` | 0939h, 093Bh | A line at a time from the top: each of its 8 pixel rows moved up a line in both files (`CL_MOVE` twice), then the bottom line cleared by `CL_LINE`. 24 lines are taken as 23: worked out the standard way, the top line's move would be to 58E0h up and, for the second file, 78E0h up, which here is RAM (Timex's variables, the channels and the program) |
-| `CL_SCR_0` | 0941h | The loop: one line |
-| `CL_MOVE` | 0967h | 32 bytes from `HL` to `DE`; `HL`, `DE` and `A` kept |
+| `CL_SC_ALL` | 0939h | `B` = 23 and `JR CL_SCROLL` |
+| `CL_FILE` | 093Dh | One pixel line of one file, from `HL` to `DE`, up to the end of the file's third block of rows. A pixel line of a file is three runs of 256 bytes, one for each block; each pass moves as far as the first of the two pointers to reach the end of its run (256 less the greater of `L` and `E`), and that pointer then steps to the next block's run |
+| `CL_FILE_1` | 0942h | `BC` = that count |
+| `CL_RUN` | 0947h | Sixteen `LDI`s and `JP PE` back: 16 T states a byte and 10 for every sixteen, where `LDIR` takes 21 a byte. The counts are multiples of 32 |
+| `CL_FILE_2` | 0978h | The "to" pointer ended a run: 7 more to `D` (the `LDI` carried it into the next pixel line). The "from" pointer's step is in line, and ends the routine when `H` reaches 58h–5Fh or 78h–7Fh |
 | `CL_LINE` | 097Fh | Clears the lowest `B` lines in both files, a line at a time (`CL_ZERO` twice for each pixel row). Out: `C` = 65 |
 | `CL_ZERO` | 099Bh | 32 zero bytes at `HL`; `HL` and `A` kept |
+| `CL_SCROLL` | 09A8h | The lowest `B` lines up by one: `C` = 1 and into `CL_SCR_N`. Not for `B` = 24: the line above the top one has an address all the same, 58E0h up and 78E0h up for the second file, which here is RAM (Timex's variables, the channels and the program) where the standard code's 38E0h is the ROM. `PO_SCR_4A` is the only caller and asks for 23 |
+| `CL_SCR_N` | 09AAh | The lowest `B` lines up by `C`, `B` + `C` no more than 24. "from" is line `B`'s address and "to" that of the line `C` above, from `CL_ADDR`; then `CL_FILE` for each of the 8 pixel lines in each file, and `CL_LINE` with `B` = `C` clears what is left at the foot |
+| `CL_SCR_0` | 09B7h | The loop: one pixel line, the first file and then the second (bit 5 of `H` and `D` set) |
 
 `CL_ADDR` (09D6h) is unchanged: a line's address in the first file is what
 it was. Everything else is the standard code, at its standard address
 unless a routine before it in the same section changed length: `PO_AT_ERR`
 to `PO_FILL` are one byte later, `PR_ALL_1` to `PR_ALL_5` two, `PO_BACK_2`
 and `PO_BACK_3` are in `PO_BACK_X` (0731h, 0737h), `CL_SET_1` and
-`CL_SET_2` at 0926h and 092Ch, `CL_SCR_1` at 094Eh, `CL_LINE_1` and
-`CL_LINE_2` at 0980h and 0986h. `PO_ATTR_1`, `PO_ATTR_2`, `PO_SCR_3A`,
-`CLS_1` to `CLS_3`, `CL_SCR_2`, `CL_SCR_3`, `CL_LINE_3` and `CL_ATTR` are
-not in it.
+`CL_SET_2` at 0926h and 092Ch, `CL_LINE_1` and `CL_LINE_2` at 0980h and
+0986h; `SCROLL_MSG` (0833h) and everything after it up to `CLS_LOWER` are
+where they were. `PO_ATTR_1`, `PO_ATTR_2`, `PO_SCR_3A`, `CLS_1` to `CLS_3`,
+`CL_SCR_1` to `CL_SCR_3`, `CL_LINE_3` and `CL_ATTR` are not in it.
 
-The scroll is slower than the standard one, which moves each third of the
-screen with a few long `LDIR`s: this one makes 368 calls of 32 bytes for a
-whole screen, twice the bytes and more overhead. Counted in the
-interpreter's T states it is about 2.3 times the standard scroll.
+**The scroll's speed.** Two files are twice the bytes of the standard
+scroll, which moves 5,888 and 736 attributes with a few long `LDIR`s. Counted
+in the interpreter's T states, with the screen full, and at the 2068's
+3.528 MHz:
+
+| | T states | ms | ms a line |
+|---|---|---|---|
+| The standard block: `CL_SC_ALL` | 150,533 | 42.7 | |
+| The standard block: a character that scrolls first | 154,213 | 43.7 | 43.7 |
+| 64 columns as first built (a line at a time, 368 `LDIR`s of 32 bytes) | 302,430 | 85.7 | |
+| 64 columns now: `CL_SC_ALL` | 216,641 | 61.4 | |
+| As committed, `SCROLL_BY` 1: a character that scrolls first | 218,748 | 62.0 | 62.0 |
+| Built with `SCROLL_BY` 2: a character that scrolls first | 222,263 | 63.0 | 31.5 |
+
+So one scroll is 1.4 times the standard one where it was 2.0. The 11,776
+bytes at 16 T states each are 188,416 of the 216,641; the rest is the 80
+passes' arithmetic and the clear, which is still `LDIR`. That is close to
+what moving twice the bytes can cost: a line at a time, 64 columns cannot
+scroll as fast as 32.
+
+These are counts from the interpreter. Measured on a 2068 with a v3 card,
+2026-12-08, by a BASIC program that times 22 lines printed without a scroll
+and 60 with one against FRAMES and gives the difference a line (David's
+readings):
+
+| | ms more for a scrolled line |
+|---|---|
+| ROM 2.5 | 57 |
+| TS-Pico 64 with the faster mover, `SCROLL_BY` 2 | 39 |
+| TS-Pico 64 as committed, `SCROLL_BY` 1 | 77 |
+
+So on the 2068 the image's scroll is 1.35 times ROM 2.5's, a line. The
+first two rows are from the program as first written, which reads FRAMES'
+three bytes one after another. The third is from a second version that
+reads FRAMES until two reads agree and prints the frame counts: 45 frames
+for the 22 lines and 401 for the 60. The first version's reading of that
+image was about 187, on a run that looked as fast as the two-line image to
+David; at 187 the 60 lines would have taken some 13 seconds, and by the
+frame counts they take under 7. That reading was wrong, how is not known,
+and the first two rows have not been taken again with the second version.
+
+The same programs in ZEsarUX gave 45, 29 and 57 (38 and 310 frames). The
+emulator's 2068 has the Spectrum's frame, 69,888 T states, so FRAMES counts
+50 to its second where the program reckons 60, and a 2068's frame is taken
+here as 58,800. By the frame counts, the 22 lines without a scroll cost the
+same on both to within 1% (120,300 T states a line on the 2068, 120,700 in
+the emulator), and a scroll costs 272,700 on the 2068 against 240,400, 13%
+more. Why the scroll alone is slower on the machine is not established.
+The emulator's source marks its 2068 display-memory timing as a to-do done
+"as the 48K", which is where to look first; that has not been checked.
 
 What the block does not do, and nothing else in the image does either:
 PLOT, DRAW and CIRCLE write to the first display file only, so a picture
@@ -393,8 +460,8 @@ the 64-column block, in the Z80 interpreter where it needs one:
    and its wrap, ENTER, ENTER after a full row, AT, cursor left and right,
    TAB forward and back, commas, keywords and their spaces, Timex's keyword
    codes, a UDG and block graphics, INVERSE and OVER, the scroll at the
-   foot by ENTER and by a wrap, thirty scrolls in a row, CLS, and the lower
-   screen.
+   foot by ENTER and by a wrap, thirty lines more, three ENTERs in a row,
+   three rows of text with no ENTER, CLS, and the lower screen.
 4. **The printer.** The same block printing to the TS2040's buffer (FLAGS
    bit 1 set): characters, TAB, a comma, cursor left, AT's column, a full
    line and ENTER, with `COPY_BUFF` caught and the 256-byte buffer compared.
@@ -404,22 +471,44 @@ the 64-column block, in the Z80 interpreter where it needs one:
    steps 3 and 4 again with this block: the screen against the model at 64
    columns and two display files, where the attribute check becomes "no
    byte of 5800h–5AFFh was written", and the printer against the same
-   32-column buffer as before.
-6. **The lower screen growing.** Twenty-two lines on the upper screen,
+   32-column buffer as before. The model scrolls by the source's
+   `SCROLL_BY`, which the test reads and expects to be 1. Then all of it
+   once more for the block built with `-DSCROLL_BY=2`, against the model
+   scrolling two lines at a time.
+6. **The scroll.** For each block, and for the 64-column one built with
+   `SCROLL_BY` 3 as well (three does not divide the 22 lines): 100 lines
+   printed with `SCR_CT` 1, as `CLS` leaves it, and Y pressed at each
+   "scroll?" (the test sets LAST_K and FLAGS bit 5 where the ROM waits for a
+   key; the ROM's own key routine then clears the lower screen). The
+   question must come before line 22 and every 22 lines after, 21 at three
+   a scroll, and the screen at the end must be the model's. `SCR_CT` 0 and
+   255: sixty lines and no question. DF_SZ 23, an upper screen of one line:
+   a character leaves `S_POSN` on line 24 and writes nowhere else. And the
+   time: `CL_SC_ALL` and a character that scrolls first, printed in T
+   states, with a ceiling for the 64-column blocks (225,000 and 232,000).
+7. **The lower screen growing.** Twenty-two lines on the upper screen,
    then four on the lower, so that it grows until it meets the print line
-   and `PO_SCR_4A` asks for a scroll of all 24. The standard block and the
-   64-column one must show the same 24 rows of text and end with the same
-   DF_SZ and lines.
+   and `PO_SCR_4A` asks for a scroll of all the display. The standard block
+   and each of the three 64-column builds must show the same 24 rows of
+   text and end with the same DF_SZ and lines.
 
-Steps 3, 4 and 6 also watch every write: one to Timex's variables (5CC0h
+Steps 3, 4, 6 and 7 also watch every write: one to Timex's variables (5CC0h
 up), to the stack's and bank code's page, or anywhere above the channel
 records and below the test's stack fails the step. That is the check that
 finds a variant scrolling or clearing a line that is not on the screen;
-step 6 is there because the first 64-column block did exactly that.
+step 7 is there because the first 64-column block did exactly that.
 
-Not tested here: "scroll?" and its key, the automatic listing's stop, and
-colours other than the default. The 64-column
+The interpreter (`src/test/z80core.py`) has `LDI` and `LDD` for this, and
+its `LDIR` and `LDDR` no longer count the two opcode fetches twice (8 T
+states too many for each instruction, whatever its length).
+
+Not tested here: N, SPACE and STOP at "scroll?", the automatic listing's
+stop, and colours other than the default. The 64-column
 block has also run in the emulator, in the TS-Pico 64 image
 ([overview.md](overview.md#ts-pico-64---col64)). Nothing in this chapter
 has run on a 2068 as source; the standard block's bytes are the ROM's,
-which has, and the 64-column block has not run on a 2068 at all.
+which has. On a 2068 with a v3 card, 2026-12-08, the 64-column block ran
+as first built, then with the faster mover at `SCROLL_BY` 2, then as
+committed at `SCROLL_BY` 1; there it was only loaded, run through the
+timing program and timed
+([64-column-proposal.md](../../64-column-proposal.md)).

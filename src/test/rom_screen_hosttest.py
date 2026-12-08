@@ -25,8 +25,22 @@ The screen and the printer are then checked again for the block built with
 two display files, against the same model told to be 64 wide. That block is
 1,255 bytes too and keeps the same entries, or screen.asm does not assemble.
 
+The 64-column block moves the screen up SCROLL_BY lines at a time, 1 as
+committed, so it is checked twice: as it is built for the image, against the
+model scrolling a line at a time as the standard block does, and built with
+-DSCROLL_BY=2, against the model told to scroll by two. Built with
+-DSCROLL_BY=3 it gets the scroll checks only: three does not divide the 22
+lines, and the question must then come a line early, not two late.
+
+Then the scroll itself, for each block: "scroll?" is asked at the first
+scroll after a CLS and once for every screenful after it (22 lines, or 21
+at three a scroll);
+a SCR_CT of 0 or 255 is never asked; an upper screen of one line keeps the
+print position on it; and the time a scroll takes, in T-states, with a
+ceiling on the 64-column block's.
+
 Last, the lower screen is made to grow until it meets the print line, when
-HOME asks the scroller for all 24 lines; the two blocks must show the same
+HOME asks the scroller for all 24 lines; the blocks must show the same
 text. Every step also fails on a write outside the display, the variables
 and the stack: the standard scroller's stray move then lands in the ROM, and
 a variant's must not land in RAM.
@@ -52,6 +66,7 @@ SRC = os.path.join(ROOT, "src", "rom", "home", "screen.asm")
 ROMS = ("TSPICO-SYNC.ROM", "TSPICO-24.ROM", "TSPICO-25.ROM")
 LO, HI = 0x0500, 0x09E7
 CHAN_OPEN, CLS, RST10 = 0x1230, 0x08A6, 0x0010
+WAIT_KEY, CL_SC_ALL = 0x11CF, 0x0939
 FN_TABLE = (0x1EDC, 0x1FC6)               # EXROM: Timex's function table, HOME's part
 SENT = 0xFFF0                             # where a call returns to
 results = []
@@ -165,6 +180,7 @@ class Machine:
         for k in range(8):
             m[UDG_AT + k] = 0x81 >> k | 0x81 << k & 0xFF      # UDG "A": a cross
         self.buffers = []                           # what COPY_BUFF was given
+        self.asked = 0                              # times a key was waited for: "scroll?"
         m[0x5C3B] = 0x02                            # FLAGS: the printer, as the ROM's start has it
         self.call(CLEAR_PRB)                        # for this call: the buffer's position
         m[0x5C3B] = 0x00
@@ -182,6 +198,10 @@ class Machine:
         while c.pc != SENT:
             if c.t > 6_000_000:
                 raise RuntimeError("no return from %04Xh (PC %04Xh)" % (addr, c.pc))
+            if c.pc == WAIT_KEY:                    # "scroll?": Y is down. The ROM's key
+                self.asked += 1                     # routine then clears the lower screen.
+                self.mem[0x5C08] = ord("y")         # LAST_K
+                self.mem[0x5C3B] |= 0x20            # FLAGS: a new key
             if c.pc == COPY_BUFF:                   # in the ROM: the EXROM prints the buffer.
                 self.buffers.append(bytes(self.mem[0x5B00:0x5C00]))
                 c.pc = CLEAR_PRB                    # Here: keep it, and clear it as the ROM goes on to
@@ -209,8 +229,8 @@ class Screen:
     files, column c in file c mod 2 at byte c div 2, no attributes)."""
     ROWS = 24
 
-    def __init__(self, rom, cols):
-        self.cols, self.files = cols, cols // 32
+    def __init__(self, rom, cols, step=1):
+        self.cols, self.files, self.step = cols, cols // 32, step
         self.font = lambda code: rom[0x3C00 + 8 * code:0x3C08 + 8 * code]
         self.udg = bytes(0x81 >> k | 0x81 << k & 0xFF for k in range(8))
         self.pix = [bytearray(0x1800) for _ in range(self.files)]
@@ -221,25 +241,26 @@ class Screen:
     def cell(self, row, byte):
         return (row & 0x18) << 8 | (row & 7) << 5 | byte
 
-    def scroll(self):                     # 23 rows up one; the bottom row cleared
+    def scroll(self):                     # all rows up by the step; the bottom ones cleared,
+        n = self.step                     # and printing goes on at the first that freed
         for f in self.pix:
-            for r in range(1, 24):
+            for r in range(n, 24):
                 for k in range(8):
-                    s, d = self.cell(r, 0) + 256 * k, self.cell(r - 1, 0) + 256 * k
+                    s, d = self.cell(r, 0) + 256 * k, self.cell(r - n, 0) + 256 * k
                     f[d:d + 32] = f[s:s + 32]
-            for k in range(8):
-                a = self.cell(23, 0) + 256 * k
-                f[a:a + 32] = bytes(32)
-        for r in range(1, 24):
-            self.att[32 * (r - 1):32 * r] = self.att[32 * r:32 * r + 32]
-        self.att[32 * 23:] = bytes([0x38]) * 32
+            for r in range(24 - n, 24):
+                for k in range(8):
+                    a = self.cell(r, 0) + 256 * k
+                    f[a:a + 32] = bytes(32)
+        self.att[:32 * (24 - n)] = self.att[32 * n:]
+        self.att[32 * (24 - n):] = bytes([0x38]) * 32 * n
+        self.row = 22 - n
 
     def glyph(self, g):
         if self.col == self.cols:         # the row was full: wrap now
             self.row, self.col = self.row + 1, 0
         if self.col == 0 and self.row == 22:
             self.scroll()
-            self.row = 21
         f, byte = self.pix[self.col % self.files], self.col // self.files
         a = self.cell(self.row, byte)
         for k in range(8):
@@ -255,7 +276,6 @@ class Screen:
     def enter(self):
         if self.row == 22:
             self.scroll()
-            self.row = 21
         self.row, self.col = self.row + 1, 0
 
     def at(self, row, col):
@@ -301,8 +321,8 @@ def same(m, s, what):
     check(not where, what + where)
 
 
-def screen_tests(rom, block, cols):
-    m, s = Machine(rom, block, cols), Screen(rom, cols)
+def screen_tests(rom, block, cols, step=1):
+    m, s = Machine(rom, block, cols), Screen(rom, cols, step)
     same(m, s, "CLS: a clear screen, the position at the top left")
 
     m.out("Hello, world"); s.text("Hello, world")
@@ -359,12 +379,16 @@ def screen_tests(rom, block, cols):
     m.out("s"); s.text("s")
     same(m, s, "the next character scrolls the screen first")
     m.out("x" * (cols - 1), "wrapped"); s.text("x" * (cols - 1) + "wrapped")
-    same(m, s, "a wrap on row 21 scrolls too")
+    same(m, s, "a wrap on row %d scrolls too" % s.row)
     for i in range(30):
         m.out(13, "line %d" % i); s.enter(); s.text("line %d" % i)
-    same(m, s, "thirty more lines: thirty scrolls")
+    same(m, s, "thirty more lines: %d scrolls" % (30 // step))
+    m.out(13, 13, 13, "after three ENTERs"); s.enter(); s.enter(); s.enter(); s.text("after three ENTERs")
+    same(m, s, "empty lines scroll as full ones do")
+    m.out("y" * (3 * cols)); s.text("y" * (3 * cols))
+    same(m, s, "three rows of text without an ENTER")
 
-    m.call(CLS); m.upper(); s = Screen(rom, cols)
+    m.call(CLS); m.upper(); s = Screen(rom, cols, step)
     same(m, s, "CLS again")
     m.lower(); m.out("ab")
     lo = Screen(rom, cols); lo.at(23, 0); lo.text("ab")
@@ -372,6 +396,57 @@ def screen_tests(rom, block, cols):
           and (m.mem[0x5C8A], m.mem[0x5C8B]) == (cols - 1, 23),
           "the lower screen: two characters on the bottom row, S_POSN's lower twin moved")
     check(not m.buffers, "nothing was sent to the printer")
+    check(not m.wild, "no write outside the display, the variables and the stack"
+          + (": %s" % ", ".join("%04Xh" % a for a in sorted(m.wild)[:6]) if m.wild else ""))
+
+
+def scroll_tests(rom, block, cols, step=1):
+    """The "scroll?" count, the odd cases and the time."""
+    m, s = Machine(rom, block, cols), Screen(rom, cols, step)
+    m.mem[0x5C8C] = 1                               # SCR_CT as CLS leaves it
+    asked = []
+    for i in range(100):
+        before = m.asked
+        m.out("line %d" % i, 13); s.text("line %d" % i); s.enter()
+        if m.asked != before:
+            asked.append(i)
+    gaps = {b - a for a, b in zip(asked, asked[1:])}
+    gap = 22 - 22 % step                            # a screenful, in whole scrolls
+    check(asked[:1] == [22] and gaps == {gap} and len(asked) == 4,
+          '"scroll?" at the first scroll and every %d lines after: before lines %s' % (gap, ", ".join(map(str, asked))))
+    same(m, s, "and the screen after 100 lines is the model's: the question left nothing behind")
+
+    for ct in (0, 255):
+        m = Machine(rom, block, cols)
+        m.mem[0x5C8C] = ct
+        for i in range(60):
+            m.out("line %d" % i, 13)
+        check(m.asked == 0, "SCR_CT %d: 60 lines and no question" % ct)
+
+    m = Machine(rom, block, cols)
+    m.mem[0x5C6B] = 23                              # DF_SZ: the lower screen is 23 lines,
+    m.cpu.b, m.cpu.c = 23, cols + 1                 # and the print position is its first
+    m.call(0x0914)                                  # CL_SET
+    m.out("T")
+    check((m.mem[0x5C88], m.mem[0x5C89]) == (cols, 24) and not m.wild,
+          "an upper screen of one line: the scroll leaves the print position on it"
+          + (" (S_POSN %d %d)" % (m.mem[0x5C88], m.mem[0x5C89]))
+          + (": wrote %s" % ", ".join("%04Xh" % a for a in sorted(m.wild)[:6]) if m.wild else ""))
+
+    m = Machine(rom, block, cols)
+    for i in range(24):
+        m.out("row %d" % i, 13)                     # two scrolls or one: the screen is full
+    m.call(CL_SC_ALL)
+    t = m.cpu.t
+    print("        CL_SC_ALL, the whole screen up a line: %d T-states, %.1f ms at 3.528 MHz" % (t, t / 3528))
+    while m.mem[0x5C89] != m.mem[0x5C6B]:           # ENTER until the position is the foot
+        m.out(13)
+    m.call(RST10, ord("x"))                         # a character there: the scroll first
+    t1 = m.cpu.t
+    print("        a character that scrolls first, %d line%s: %d T-states, %.1f ms: %.1f ms a line"
+          % (step, "s" if step > 1 else "", t1, t1 / 3528, t1 / 3528 / step))
+    if cols == 64:
+        check(t < 225_000 and t1 < 232_000, "both under the ceilings (225,000 and 232,000 T-states)")
     check(not m.wild, "no write outside the display, the variables and the stack"
           + (": %s" % ", ".join("%04Xh" % a for a in sorted(m.wild)[:6]) if m.wild else ""))
 
@@ -402,18 +477,21 @@ def grow(rom, block, cols):
     return m
 
 
-def grow_tests(rom, block, b64):
-    a, b = grow(rom, block, 32), grow(rom, b64, 64)
-    ga, gb = grid(a, rom, 32), grid(b, rom, 64)
+def grow_tests(rom, block, variants):
+    a = grow(rom, block, 32)
+    ga = grid(a, rom, 32)
     check(ga[-1] == "fourth" and "upper 21" in ga and "upper 0" not in ga and a.mem[0x5C6B] > 2,
           "the standard block: the lower screen is %d lines and the upper screen moved up" % a.mem[0x5C6B])
-    check(ga == gb, "the 64-column block shows the same 24 rows"
-          + ("" if ga == gb else ": row %d %r, not %r" % next((i, y, x) for i, (x, y) in enumerate(zip(ga, gb)) if x != y)))
-    check((a.mem[0x5C6B], a.mem[0x5C89], a.mem[0x5C8B]) == (b.mem[0x5C6B], b.mem[0x5C89], b.mem[0x5C8B]),
-          "with the same DF_SZ and the same lines in S_POSN and SPOSNL")
-    for m, n in ((a, 32), (b, 64)):
-        check(not m.wild, "%d columns: no write outside the display, the variables and the stack" % n
-              + (": %s" % ", ".join("%04Xh" % x for x in sorted(m.wild)[:6]) if m.wild else ""))
+    check(not a.wild, "32 columns: no write outside the display, the variables and the stack")
+    for name, b64 in variants:
+        b = grow(rom, b64, 64)
+        gb = grid(b, rom, 64)
+        check(ga == gb, "the 64-column block, %s, shows the same 24 rows" % name
+              + ("" if ga == gb else ": row %d %r, not %r" % next((i, y, x) for i, (x, y) in enumerate(zip(ga, gb)) if x != y)))
+        check((a.mem[0x5C6B], a.mem[0x5C89], a.mem[0x5C8B]) == (b.mem[0x5C6B], b.mem[0x5C89], b.mem[0x5C8B]),
+              "with the same DF_SZ and the same lines in S_POSN and SPOSNL")
+        check(not b.wild, "and no write outside the display, the variables and the stack"
+              + (": %s" % ", ".join("%04Xh" % x for x in sorted(b.wild)[:6]) if b.wild else ""))
 
 
 def printer_tests(rom, block, cols):
@@ -453,10 +531,13 @@ def printer_tests(rom, block, cols):
     check(not m.wild, "no write outside the buffer, the variables and the stack")
 
 
-def variant(rom, block, cols):
-    print("the screen, %d columns" % cols)
-    screen_tests(rom, block, cols)
-    print("the printer, with the %d-column block" % cols)
+def variant(rom, block, cols, step=1):
+    how = "" if cols == 32 else ", scrolling %d line%s at a time" % (step, "s" if step > 1 else "")
+    print("the screen, %d columns%s" % (cols, how))
+    screen_tests(rom, block, cols, step)
+    print("the scroll, %d columns%s" % (cols, how))
+    scroll_tests(rom, block, cols, step)
+    print("the printer, with the %d-column block%s" % (cols, how))
     printer_tests(rom, block, cols)
 
 
@@ -486,9 +567,18 @@ def main():
     check(b64[0x0619 - LO] == 0xC9 and b64[0x0710 - LO] == 0xC9,
           "0619h is still a RET, and PO_ATTR (0710h) is one: no attributes")
     check(b64[:0x053A - LO] == block[:0x053A - LO], "PRINT_OUT and its table are the standard ROM's")
-    variant(rom, b64, 64)
+    step = int(re.search(r"^SCROLL_BY\s+EQU\s+(\d+)", open(SRC, encoding="latin-1").read(), re.M).group(1))
+    check(step == 1, "SCROLL_BY is %d in the source: the image scrolls a line at a time" % step)
+    variant(rom, b64, 64, step)
+    print("the 64-column block built to scroll two lines at a time (-DCOL64 -DSCROLL_BY=2)")
+    b642 = assemble("-DCOL64", "-DSCROLL_BY=2")
+    check(len(b642) == HI - LO, "it assembles to %d bytes" % (HI - LO))
+    variant(rom, b642, 64, 2)
+    print("the scroll, 64 columns, scrolling 3 lines at a time (-DCOL64 -DSCROLL_BY=3)")
+    b643 = assemble("-DCOL64", "-DSCROLL_BY=3")
+    scroll_tests(rom, b643, 64, 3)
     print("the lower screen grows to the print line, 32 and 64 columns")
-    grow_tests(rom, block, b64)
+    grow_tests(rom, block, (("as built", b64), ("two lines at a time", b642), ("three at a time", b643)))
 
     print("\n%d/%d passed" % (sum(results), len(results)))
     sys.exit(0 if all(results) else 1)

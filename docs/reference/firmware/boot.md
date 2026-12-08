@@ -362,7 +362,8 @@ says so (below). The steps, in order:
    `rom_screen_hosttest.py` (HOME's screen block from source, which both
    builds compare with their image: the same bytes in three ROMs, its entry
    points, and what it prints against a model of the screen, at 32 columns
-   and at 64 for the block assembled with `-DCOL64`;
+   and at 64 for the block assembled with `-DCOL64`, with its scroll and
+   "scroll?" at one, two and three lines a time;
    [../rom/home-screen.md](../rom/home-screen.md)),
    `build-rom.py --col64 --verify` (the TS-Pico 64 image, built to keep its
    patches fitting and compared with nothing, since it is not committed;

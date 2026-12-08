@@ -501,8 +501,18 @@ class Z80:
                 return
             if op in (0x47, 0x4F, 0x5F, 0x46, 0x56, 0x5E, 0x45, 0x4D):
                 return                              # LD I,A / IM / RETN: not modelled
-        if op in (0xB0, 0xB8):                      # LDIR / LDDR
+        if op in (0xA0, 0xA8):                      # LDI / LDD: 16 T-states
+            d = 1 if op == 0xA0 else -1
+            self.write(self.get_rp(1), self.read(self.hl()))
+            self.set_rp(2, self.hl() + d)
+            self.set_rp(1, self.get_rp(1) + d)
+            self.set_rp(0, self.get_rp(0) - 1)
+            self.t += 8
+            self.f = (self.f & 0xC1) | (0x04 if self.get_rp(0) else 0)     # P/V: BC is not 0
+            return
+        if op in (0xB0, 0xB8):                      # LDIR / LDDR: 21 a byte, 16 the last
             d = 1 if op == 0xB0 else -1
+            self.t -= 8                             # the two fetches are in the 21 and the 16
             while True:
                 self.write(self.get_rp(1), self.read(self.hl()))
                 self.set_rp(2, self.hl() + d)

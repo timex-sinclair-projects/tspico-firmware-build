@@ -497,10 +497,18 @@ the same. CI builds it with `--verify`
 block's host test; it does not compare the image with a committed file,
 because there is none.
 
-What ran: `rom_screen_hosttest.py`'s 64-column and printer checks
+What ran: `rom_screen_hosttest.py`'s 64-column, scroll and printer checks
 ([home-screen.md](home-screen.md#the-build-and-the-test)), and the image
 in ZEsarUX with the firmware behind it, by hand-written scripts that are
-not in the tree. Nothing has run on a 2068. Known gaps: PLOT, DRAW, CIRCLE
+not in the tree. On a 2068 with a v3 card, 2026-12-08, the image as first
+built booted into 64 columns, printed and scrolled a 60-line program and
+came back from `NEW`
+([64-column-proposal.md](../../64-column-proposal.md#trying-ts-pico-64-on-a-2068));
+the image with the faster scroll then ran there moving two lines at a time
+(`SCROLL_BY` 2) and was timed; the image as committed, a line at a time,
+booted there, loaded the timing program from the card and was timed (77 ms
+a scrolled line against ROM 2.5's 57), and the rest of the checklist has
+not been run on it. Nothing has run on a v2 card. Known gaps: PLOT, DRAW, CIRCLE
 and SCREEN$ use the first display file only; COPY is unchanged; a dock
 cartridge starts before `C64_BOOT`; the Pico's own listings are laid out
 for 32 columns; and the EXROM's calls to fixed bank-code addresses on

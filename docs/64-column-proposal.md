@@ -4,8 +4,17 @@ Status: proposal, 2026-12-08, second draft, with build steps 1 and 2 done.
 **TS-Pico 64 builds** (`python3 tools/build-rom.py --col64`, which writes
 `build/TSPICO-64.ROM`) **and runs in ZEsarUX**; what it does and does not
 do is in [TS-Pico 64, as built](#ts-pico-64-as-built). TS-Pico 80 is not
-built: sketches of its text back-end ran in ZEsarUX. Nothing has run on a
-2068 or a PicoVideo.
+built: sketches of its text back-end ran in ZEsarUX. On a 2068 with a v3
+card (2026-12-08), TS-Pico 64 boots into 64 columns, its three memory
+checks read as in the emulator, a 60-line program scrolls correctly, and
+`NEW` comes back in the mode; part of
+[the hardware checklist](#trying-ts-pico-64-on-a-2068) is still open.
+The scroll was visibly slow there, so its mover was made faster. Moving
+two lines at a time as well, it measured faster than ROM 2.5 on the 2068
+(39 ms a scrolled line against 57), but David prefers a line at a time, so
+that is what the image is built with now. That build measures 77 ms a
+scrolled line on the 2068, 1.35 times ROM 2.5's.
+Nothing has run on a v2 card or a PicoVideo.
 
 The first draft put 64 columns into the standard ROM as a mode. This one
 takes the OS-64 route instead: **separate boot images**, each with its own
@@ -101,7 +110,8 @@ anchors; an image is a build variant, not a fork of the tree.
 
 **Does the new block fit in 1,255 bytes?**
 
-- 64 columns: yes, as built, with 113 bytes to spare. The standard block
+- 64 columns: yes, as built, with 39 bytes to spare (113 before the
+  faster scroll took 74). The standard block
   has no spare byte, and 64 columns with the attribute code kept came out
   about 84 bytes over. Mode 6 shows no attributes, so the block writes
   none; that frees about 140 bytes and pays for the two files and for
@@ -144,7 +154,30 @@ used per cell, so `INK` and `PAPER` would work per character. What a stock
 it finds a PicoVideo (ULA+ register 7Fh reads back its firmware version).
 
 **Speed.** Printing costs what it does now. A scroll moves both files,
-about twice the stock scroll (2.3 times, as built).
+twice the bytes of the stock scroll. As first built it took twice as long
+(86 ms against 43, counted in the interpreter), and on the 2068 that
+showed: the first 22 lines of a screen print fast and each line after them
+visibly slower. What was done about it:
+
+- The mover. A pixel line of a file is three runs of 256 bytes, and the
+  scroll now walks them with a run of sixteen `LDI`s, not 368 `LDIR`s of 32
+  bytes: 61 ms a scroll in the interpreter, 1.4 times the stock one. This
+  is in the image.
+- Two lines at a time. A scroll takes about as long whatever the distance,
+  so moving the screen up two lines when printing reaches its foot halves
+  the cost a line: 31.5 ms in the interpreter, less than the stock ROM's
+  44. The text jumps two lines, and every other line is printed with an
+  empty line under it. This was built and tried on the 2068: it measured 39
+  ms a scrolled line against ROM 2.5's 57, and David preferred a single-line
+  scroll. So the image is built a line at a time. `SCROLL_BY` at the head
+  of `screen.asm` is the number, 1 as committed; 2 is still tested.
+
+A line at a time, 64 columns cannot scroll as fast as 32: the bytes are
+twice as many and the mover is near what the Z80 can do. In the
+interpreter the image's scroll is 62 ms a line, and the timing program in
+ZEsarUX gives 58 where ROM 2.5 gives 45; on the 2068 it measured 77
+against 57
+([the tables](reference/rom/home-screen.md#the-64-column-block--dcol64)).
 
 ### TS-Pico 64, as built
 
@@ -251,15 +284,25 @@ the screen.
 ### TS-Pico 64, the built image
 
 In the Z80 interpreter (`src/test/rom_screen_hosttest.py`, which CI runs):
-the 64-column block against a model of the 64-column screen, 26 steps from
-single characters to thirty scrolls; the same block printing to the
-TS2040's 32-column buffer; and the lower screen growing to the print line,
-against the standard block. 98 checks with the standard block's, all
-passing.
+the 64-column block against a model of the 64-column screen, 28 steps
+from single characters to thirty lines past the foot; the same again for
+the block built to scroll two lines at a time; "scroll?"
+at the first scroll and once a screenful after it, at one, two and three
+lines a scroll; a `SCR_CT` of 0 or 255 never asked; an upper screen of one
+line; the same block printing to the TS2040's 32-column buffer; and the
+lower screen growing to the print line, against the standard block. 172
+checks with the standard block's, all passing. The scroll's T states are
+printed, with a ceiling the 64-column block must stay under.
 
 In ZEsarUX, with the real firmware behind the ROM (`tools/emu/`) and no
 Megabank model, by scripts that are not in the tree. The screen was read
-back from the two display files and matched against the ROM's font:
+back from the two display files and matched against the ROM's font. All of
+the table was run on the image as first built, bar its last two rows, and
+all of it again on the image as it is now (the faster mover, a line at a
+time, crc32 92735BF0): the first run's output and the last differ only in
+the build's name in `tpi:info`. In between, the image that scrolled two
+lines at a time (crc32 B93BF0A0) gave the same but for the empty line the
+step leaves under an odd last line:
 
 | | result |
 |---|---|
@@ -273,6 +316,8 @@ back from the two display files and matched against the ROM's font:
 | `CLEAR 60000`; `CLEAR 63500` | RAMTOP EA60h; `M RAMTOP no good` |
 | `PLOT 10,10: DRAW 100,50` | as expected for an unchanged PLOT: the line is drawn in the first file only, twice as wide and in dashes of 8 pixels |
 | `NEW`, twice, once with RAMTOP at 60000 | back in mode 6 with the same layout, RAMTOP kept, the UDGs' contents kept, `tpi:path` works |
+| A 30-line program of one-row lines; lines 305 to 308 entered at its end, then 15, then 309 | each automatic listing scrolls until the new line shows, with the cursor on it |
+| `FOR i=1 TO 70: PRINT i,i*i,"to the right edge": NEXT i` | "scroll?" after lines 22, 44 and 66, every line present and in order, `0 OK` after 70; run again with N at the question: `D BREAK - CONT repeats` |
 
 **Not tried:** a 2068; the Megabank (`r:` names, the mover) in this image;
 a TS2040 (`LPRINT` was run with no printer); a dock cartridge; `COPY`;
@@ -297,6 +342,115 @@ or the boot hooks.
 
 **Not tried anywhere:** the 80-column block, its lower screen and boot
 hook; mode 5 or mode 7 on a PicoVideo; the font load; anything on a 2068.
+
+## Trying TS-Pico 64 on a 2068
+
+Build step 3, started. This is the procedure, and what to look for.
+
+Done so far, on a v3 card, 2026-12-08, as David reported it:
+
+- The image was copied to flash slot 6, `SAVE "tpi:boot" CODE 2,6` reset
+  the 2068 into it, and it came up in 64 columns (point 1, without the
+  detail of the lines and colours).
+- The three `PEEK`s gave the expected values (point 2): video mode 6,
+  RAMTOP 63255, and the direct crossing at its 64-column address.
+- The 60-line program printed and scrolled as described (point 4).
+- `NEW` came back in 64 columns (point 8).
+
+- The scroll's speed: "printing to the first 22 lines of a blank screen is
+  super fast. scrolling lines after that is visibly slower."
+
+That was the image as first built (crc32 F3E81F28). The second image
+(crc32 B93BF0A0: the faster mover, two lines at a time) then went into slot
+6, with a timing program in the card's `/TAP` folder (`scroll.tap`, not in
+the tree: 22 lines printed without a scroll and 60 with one, timed against
+FRAMES, and the difference a line). David's readings:
+
+| | ms more for a scrolled line |
+|---|---|
+| ROM 2.5 | 57 |
+| TS-Pico 64, second image | 39 |
+
+In ZEsarUX the same program gave 45 and 29. And his verdict on the
+two-line jump: "I'd prefer a single line scroll in 64 column mode if
+possible." The image is now built that way ([Speed](#ts-pico-64)), and
+that third image (crc32 92735BF0) is in slot 6. Run there, it "feels as
+fast as the 2 line scroll", and the timing program said about 187 ms a
+scrolled line, which cannot both be so: at 187 the 60 lines take some 13
+seconds, against 4 for the second image. The figure is not explained. A
+carry between FRAMES' bytes during one of the program's three reads would
+add 71 or 194 ms, but is a chance in several hundred, and neither makes 187
+of the 75 expected.
+
+So a second program went into `/TAP` (`scroll2.tap`, not in the tree
+either), which reads FRAMES until two reads agree and prints the frame
+counts. David's readings from it, on the third image: 45 frames for the 22
+lines, 401 for the 60, "77ms more". The arithmetic holds (401/60 less
+45/22 is 4.64 frames, 77 ms at 60 a second), and 401 frames is under 7
+seconds. So the 187 was a wrong reading, of unknown cause, and the image
+as built scrolls at 77 ms a line on the 2068 where ROM 2.5 measured 57.
+The emulator gives 38 and 310 frames for the same program; allowing for
+its 50 frames a second, the 22 lines agree with the 2068 to within 1% and
+the scroll is 13% slower on the 2068, which is not explained
+([the reference page](reference/rom/home-screen.md#the-64-column-block--dcol64)).
+The ROM 2.5 and second-image readings are from the first program and have
+not been repeated with the second.
+
+Still open on the v3 card: the long edit line (3), `LIST` and the
+automatic listing (5), the Pico's commands (6), the Megabank (7, and
+whether the board was fitted for the runs above), the two power cycles
+(9), and the screen's colours; the image as now built has only been
+booted and timed. Not started: a v2 card.
+
+**Loading it, v3 card.** A boot image is a 32K file in `/slots` on the
+Pico's flash. With the card on USB:
+
+```
+python3 tools/build-rom.py --col64 --verify
+mpremote connect <port> fs cp build/TSPICO-64.ROM :/slots/F06.bin
+mpremote connect <port> reset
+```
+
+Slots 4 to 9 are empty in the release's flash map, but look first
+(`mpremote connect <port> fs ls :/slots`): a board may have something
+there. An even slot whose next slot is empty too is the safe choice,
+because a 64K dock image in an even slot takes the next one as its upper
+half. Slot 1, the release ROM, is not touched. (The file can go on the SD
+card instead, as `/slots/F06.bin`, for `CODE 3,6`.)
+
+Then on the 2068: `SAVE "tpi:boot" CODE 2,6`. The v3 card resets the 2068
+into the image. The setting is one-shot: the next power-on boots the image
+once more, and the one after that is back to ROM 2.5. So a boot that hangs
+or shows nothing is undone by switching off and on twice.
+
+**Loading it, v2 card.** Mount `TSPICO-64.ROM` and `LOAD ""` runs the ROM
+updater, which writes the flash slot you pick; use an empty one, then
+`SAVE "tpi:boot" CODE 2,n: NEW`. I have not tried this with this image.
+
+**What to check**, in this order, with the result or a photo of anything
+that differs:
+
+1. The boot: three lines at the bottom in 64-column text, the last "© 2026
+   TS-Pico 64 ROM v2.5", then the cursor as an inverse K. Which colours
+   the screen has is worth noting: the image leaves them as Timex's mode
+   switch sets them.
+2. `PRINT PEEK 23746` is 6 (the video mode). `PRINT PEEK 23730+256*PEEK
+   23731` is 63255 (RAMTOP). `PRINT PEEK 63936` is 245 (the direct
+   crossing, at its 64-column address).
+3. A line of more than 64 characters typed in: it runs onto a second row
+   of the lower screen and the screen above moves up.
+4. `10 FOR i=1 TO 60: PRINT i,i*i,"to the right edge": NEXT i` and `RUN`:
+   three columns 16 apart, "scroll?" after 22 lines and after every 22
+   more, and a clean scroll, a line at a time. How fast the lines come
+   once the screen is full, against the first 22, is the thing to judge;
+   `LOAD "tpi:scroll.tap"` then `LOAD ""` puts a number on it.
+5. `LIST`, then ENTER for the automatic listing.
+6. `SAVE "tpi:info"`, `CAT`, and a `LOAD` of a program from the card.
+7. With the Megabank fitted: `SAVE "r:test"`, `NEW`, `LOAD "r:test"`, and
+   `LIST`. The board's code runs from its 64-column addresses here, which
+   no emulator run has covered.
+8. `NEW`: the three lines again, still 64 columns.
+9. Off and on: the image once more. Off and on again: ROM 2.5.
 
 ## Risks
 
@@ -333,6 +487,9 @@ hook; mode 5 or mode 7 on a PicoVideo; the font load; anything on a 2068.
    (`build-rom.py --col64`, which CI runs), host tests on the block at 64
    columns, and ZEsarUX end to end ([what ran](#what-ran)).
 3. **TS-Pico 64 on a 2068**, v3 then v2, with and without the Megabank.
+   Started on the v3 ([the checklist](#trying-ts-pico-64-on-a-2068)). Its
+   first finding, the scroll's speed, has had three rounds there: the image
+   as now built scrolls at 77 ms a line against ROM 2.5's 57.
 4. **TS-Pico 80**: the text block, the font load, the detection. Host
    tests and memory-level emulator runs, then a 2068 with a PicoVideo.
 5. **The Pico's wide listings**, for both.
