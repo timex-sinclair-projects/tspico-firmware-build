@@ -1417,10 +1417,35 @@ regenerate it when a line number moves (the test checks that it is current).
 | `GET_CHUNK` | label | [357](../../../src/rom/fdd/bankapi.asm#L357) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
 | `GET_NUMBER` | label | [380](../../../src/rom/fdd/bankapi.asm#L380) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
 | `BANK_ENABLE` | label | [426](../../../src/rom/fdd/bankapi.asm#L426) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `SAVE_STATUS` | label | [512](../../../src/rom/fdd/bankapi.asm#L512) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `TIMEX_HSR` | label | [536](../../../src/rom/fdd/bankapi.asm#L536) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `RESTORE_STATUS` | label | [565](../../../src/rom/fdd/bankapi.asm#L565) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `NOBOARD` | label | [584](../../../src/rom/fdd/bankapi.asm#L584) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `SAVE_STATUS` | label | [513](../../../src/rom/fdd/bankapi.asm#L513) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `TIMEX_HSR` | label | [537](../../../src/rom/fdd/bankapi.asm#L537) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `RESTORE_STATUS` | label | [566](../../../src/rom/fdd/bankapi.asm#L566) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `NOBOARD` | label | [585](../../../src/rom/fdd/bankapi.asm#L585) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+
+## `src/rom/fdd/xcross.asm`
+
+| Symbol | Kind | Line | Explained in |
+|---|---|---|---|
+| `RB` | label | [39](../../../src/rom/fdd/xcross.asm#L39) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `HSR` | label | [42](../../../src/rom/fdd/xcross.asm#L42) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `DEC` | label | [43](../../../src/rom/fdd/xcross.asm#L43) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `FRAMES` | label | [45](../../../src/rom/fdd/xcross.asm#L45) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `KEYBOARD` | label | [46](../../../src/rom/fdd/xcross.asm#L46) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `XP0` | label | [50](../../../src/rom/fdd/xcross.asm#L50) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `XP0_HOME` | label | [51](../../../src/rom/fdd/xcross.asm#L51) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `XP0_EXROM` | label | [52](../../../src/rom/fdd/xcross.asm#L52) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `XP1` | label | [53](../../../src/rom/fdd/xcross.asm#L53) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `XP1_HOME` | label | [54](../../../src/rom/fdd/xcross.asm#L54) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `XP1_EXROM` | label | [55](../../../src/rom/fdd/xcross.asm#L55) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `GET_STATUS` | label | [57](../../../src/rom/fdd/xcross.asm#L57) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `BANK_ENABLE` | label | [58](../../../src/rom/fdd/xcross.asm#L58) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `SAVE_STATUS` | label | [59](../../../src/rom/fdd/xcross.asm#L59) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `RESTORE_STATUS` | label | [60](../../../src/rom/fdd/xcross.asm#L60) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `CALL_BANK` | label | [61](../../../src/rom/fdd/xcross.asm#L61) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `X_CALL` | label | [113](../../../src/rom/fdd/xcross.asm#L113) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `X_INT` | label | [182](../../../src/rom/fdd/xcross.asm#L182) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `X_TICK` | label | [230](../../../src/rom/fdd/xcross.asm#L230) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `X_END` | label | [245](../../../src/rom/fdd/xcross.asm#L245) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
 
 ## `src/rom/fdd/rchan.asm`
 

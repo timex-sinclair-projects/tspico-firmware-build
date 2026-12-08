@@ -49,7 +49,7 @@ All checksums below were computed from the files in the repository.
 | the base image | `src/rom/TSPICO.ROM` (= `ROMs/TSPICO-17-home` + `-exrom`) | 32K | `09D4CA63` | 17h | 1.1 plus 104 EXROM bytes (a ready-wait and guard in the Y/N loop, and BREAK at the SAVE prompt) and the version byte | build input: the base `tspico-sync.asm` patches; never released |
 | the SYNC layer | `src/rom/TSPICO-SYNC.ROM` | 32K | `56BD89A4` | 20h | the base image plus SYNC, BREAK abort, Report T and the BIOS contract; 274 bytes in 15 hunks, new code at EXROM 2300h–23D3h | build input: the base `build-rom.py` patches; never released |
 | **ROM 2.4** (#349, #375, #404) | `src/rom/TSPICO-24.ROM` | 32K | `96D7CEAA` | 24h | the SYNC layer plus the disk-command layer: 23 patches and the module at EXROM 3000h–3997h; 2575 bytes in 22 hunks. ROM 2.3 (`TSPICO-23.ROM` until this rename, `D7352D58`, 23h; in the v2.3 and v2.3.1 releases) was the same less three patches (19D7h, 19AFh, 19D0h) and the module's COPY, LIST, RESTORE and channel code, FDD_VERSION 8; ROM 2.2 (`TSPICO-22.ROM`, `8363E100`, 22h; in v2.2 and v2.2.1) was 2.3 less four more patches and `PS_READ` | the previous release (v2.4): still built and checked in CI, in no flash slot since 2.5 |
-| **ROM 2.5** (#426–#434) | `src/rom/TSPICO-25.ROM` (`TSPICO-MB.ROM`, the Megabank test ROM, until it was promoted) | 32K | `24DF0AA6` | 25h | Rebuilt for #446 (no keyboard echo after `INPUT #`), #455 (the Pico's text keeps SCR_CT) and #444 (`CAT ""` sends `tpi:idir`); release v2.5 carried crc `44F90522`, same version marker. ROM 2.4 built with `--megabank`: the module with `-DMEGABANK` (Megabank code at EXROM 3998h–3E52h), the boot reset and bank count at EXROM 0A3Eh, the Timex bank API on the board (bankapi.asm over RAM 6316h–6571h, a new 64-column relocation table, the frame, Brzozowski and crossing patches), the `r:` block gates at 0068h and 00FCh, the `r:` channels (rchan.asm at EXROM 2400h–2C77h), function 89h (the mover) at 2213h, and the version marked 2.5 ([exrom-fdd.md](exrom-fdd.md#the-megabank-build--dmegabank-rom-25)). It runs with or without the TS-2068 Megabank | **flash slot 1**: the release ROM, in the flash image, the upgrade UF2 and the web updater |
+| **ROM 2.5** (#426–#434) | `src/rom/TSPICO-25.ROM` (`TSPICO-MB.ROM`, the Megabank test ROM, until it was promoted) | 32K | `888F8389` | 25h | Rebuilt for #446 (no keyboard echo after `INPUT #`), #455 (the Pico's text keeps SCR_CT), #444 (`CAT ""` sends `tpi:idir`) and the direct crossing; release v2.5 carried crc `44F90522`, same version marker. ROM 2.4 built with `--megabank`: the module with `-DMEGABANK` (Megabank code at EXROM 3998h–3E52h), the boot reset and bank count at EXROM 0A3Eh, the Timex bank API on the board (bankapi.asm over RAM 6316h–6571h, a new 64-column relocation table, the frame, Brzozowski and crossing patches), the direct crossing (xcross.asm over RAM 6200h–6306h: the EXROM's calls into HOME and the frame interrupt without CALL_BANK), the `r:` block gates at 0068h and 00FCh, the `r:` channels (rchan.asm at EXROM 2400h–2C77h), function 89h (the mover) at 2213h, and the version marked 2.5 ([exrom-fdd.md](exrom-fdd.md#the-megabank-build--dmegabank-rom-25)). It runs with or without the TS-2068 Megabank | **flash slot 1**: the release ROM, in the flash image, the upgrade UF2 and the web updater |
 | ZX build input | `ROMs/TSPICO-ZX48-V2.BIN` | 16K | `B3D40C73` | — | the TS-Pico ZX Spectrum ROM before this project | the base `tspico-zx48-v3.asm` patches |
 | **ZX v4** | `src/rom/TSPICO-ZX48-V4.BIN` | 16K | `2BA800EF` (`083655BF` padded to the 32K slot) | — | the ZX build input plus a WAIT_RDY fix, `LOAD "tpi:…"` and `SAVE "tpi:dir"` | **flash slot 0**, the DOCK at power-on |
 
@@ -78,7 +78,13 @@ ROMs 2.4 and 2.5 are built in layers, each the image below it plus patches:
    `MB_PATCHES` and `mb_after` bytes on seven existing ones, and the Timex
    bank API: `src/rom/fdd/bankapi.asm`, assembled at two offsets and
    spliced over the RAM bank code with the 64-column relocation table
-   rebuilt from the difference ([exrom-fdd.md](exrom-fdd.md#the-timex-bank-api-bankapiasm-phase-8)), and
+   rebuilt from the difference ([exrom-fdd.md](exrom-fdd.md#the-timex-bank-api-bankapiasm-phase-8)),
+   the direct crossing: `src/rom/fdd/xcross.asm`, assembled the same way
+   over RAM 6200h–6306h, with the EXROM's four `JP`s to CALL_BANK and to
+   Timex's interrupt handler pointed at it (`xcross_splice`, which takes
+   the targets from the assembly's symbols; `xcross_check_probes` checks
+   the bytes it tells the two ROMs apart by in the finished image)
+   ([exrom-fdd.md](exrom-fdd.md#the-direct-crossing-xcrossasm)), and
    the `r:` channels: `rchan.bin`, from the same assembly, spliced at EXROM
    `RCH_ORG` (2400h), which must equal the source's `RCH_BASE` and be free
    `FFh` ([exrom-fdd.md](exrom-fdd.md#the-r-channels-rchanasm-phase-9)); written to
@@ -200,7 +206,10 @@ ports: they test VIDMOD (5CC2h) and jump to the bank-switch code **in RAM**
 second display file; [DIFF_HOME_vs_STOCK.md](../../rom-analysis/DIFF_HOME_vs_STOCK.md)). The port work is in
 `BANK_ENABLE`, genuine code at EXROM 1299h that the 2068 copies to RAM at
 6499h at boot; the TS-Pico widened its HSR masks from chunk 0 to chunks 0+1
-(three hunks). One more byte of the copied code differs from the genuine
+(three hunks). ROM 2.5 puts a shorter way in front of CALL_BANK for the
+EXROM's calls into HOME, and under the frame interrupt while the EXROM is
+paged: `X_CALL` and `X_INT`, in RAM at 6200h
+([exrom-fdd.md](exrom-fdd.md#the-direct-crossing-xcrossasm)). One more byte of the copied code differs from the genuine
 ROM: CALL_BANK's read of its parameter count, a bug fix
 ([exrom-driver.md](exrom-driver.md#call_bank-13d0h)). The routines in RAM keep a **bank stack** whose pointer is
 the word at 65CEh; the returning thunks push a frame there and pop it on

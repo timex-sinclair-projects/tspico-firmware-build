@@ -247,6 +247,18 @@ jobs:
       - name: Test the Megabank ROM's bank API in the Z80 interpreter
         run: python3 src/test/rom_bankapi_hosttest.py
 
+      # The direct crossing (xcross.asm): the EXROM's calls into HOME and the
+      # frame interrupt without Timex's bank call, checked against CALL_BANK
+      # and HOME's own interrupt routine, with the card's late switch modelled.
+      - name: Test the Megabank ROM's direct crossing in the Z80 interpreter
+        run: python3 src/test/rom_xcross_hosttest.py
+
+      # The crossing's hardware test (basic/SD/TAP/test/xcross.bas, run on a
+      # 2068 with tools/xcross-hw.py): its DATA lines are xcross.asm beside it
+      # assembled, and its three routines against the same modelled late card.
+      - name: Test the direct crossing's hardware test in the Z80 interpreter
+        run: python3 src/test/xcross_hw_hosttest.py
+
       # r: channels (rchan.asm, Megabank spec phase 9): OPEN # to the RAM disk,
       # text and records, growth, the listing, against the firmware's own Disk.
       - name: Test the Megabank ROM's r channels in the Z80 interpreter

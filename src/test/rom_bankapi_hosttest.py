@@ -354,7 +354,7 @@ def call_home(rom):
     in chunk 5 stays, and the stack comes back as it was. The parameter
     count must be 0: patched in place, FFFC made it FCh, and CALL_BANK's
     copy of 266 bytes from SP, which sits just below 6200h, moved the bank
-    code (the interrupt handler at 62AEh included) for the whole call."""
+    code (the interrupt handler included) for the whole call."""
     m = Machine(rom)
     Machine.every.remove(m)                              # it fetches the EXROM and HOME
     m.dec, m.hsr = 0x80, 0x03                            # the EXROM in chunks 0-1
