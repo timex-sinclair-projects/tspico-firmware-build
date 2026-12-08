@@ -154,8 +154,9 @@ Tested on a v2 board on a Mac (2026-12-07): `serial-install.py` installed
 2.5.4, 2.5.3 and 2.5.4 again, each checked by hash after the reboot, and the
 page ran the whole flow from Chrome (ROM updater, firmware, files; the ROM
 step's "The 2068 says DONE" button, with no 2068 attached). About 25 s per
-image. Not done yet: Windows, a run with a 2068 doing the ROM update, and
-the v3 card (an RP2350
+image. On Windows in Chrome (2026-12-08) the page ran the whole flow on a v2
+board, files and all, with no driver, Zadig or exe. Not done yet: a run with
+a 2068 doing the ROM update confirmed, and the v3 card (an RP2350
 has a different boot ROM API; its boot ROM may also bind WinUSB on Windows by
 itself, which would make plain WebUSB work there: untested).
 
