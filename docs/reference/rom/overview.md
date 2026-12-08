@@ -91,6 +91,13 @@ ROMs 2.4 and 2.5 are built in layers, each the image below it plus patches:
    `build/TSPICO-25.ROM` and committed as `src/rom/TSPICO-25.ROM`, the
    release ROM and the slot-1 image. CI checks it, and the manifest's
    slot-1 crc32 against it.
+5. **TS-Pico 64**, `tools/build-rom.py --col64`: ROM 2.5's build with
+   HOME's screen block assembled for 64 columns and a boot that ends in the
+   2068's 512-pixel mode ([below](#ts-pico-64---col64)). It is written to
+   `build/TSPICO-64.ROM`, is not committed and is in no flash slot: a
+   separate image under trial
+   ([64-column-proposal.md](../../64-column-proposal.md)), run in the
+   emulator only.
 
 `TSPICO.ROM` and `TSPICO-SYNC.ROM` are build inputs, not releases; the
 build history ([ROM_CHANGES.md](../../ROM_CHANGES.md#lineage)) has the
@@ -453,6 +460,51 @@ must be kept in step.
 | HOME 1461h | OPEN # storing DE in the STRMS entry after the 145Eh call |
 | HOME 13A8h | CLOSE # resetting the STRMS entry after the 13A5h call |
 | HOME 11EDh | `RST 10` output through CURCHL's record, HL restored after |
+
+### TS-Pico 64: `--col64`
+
+`python3 tools/build-rom.py --col64 --verify` builds `build/TSPICO-64.ROM`
+(and `TSPICO-64-home.bin`, `TSPICO-64-exrom.bin`). `--col64` implies
+`--megabank`, and the build is ROM 2.5's with four differences:
+
+1. The module is assembled with `-DCOL64` as well: `RBASE` and `C64_BOOT`
+   ([exrom-fdd.md](exrom-fdd.md#the-ts-pico-64-build--dcol64)).
+2. `COL64_PATCHES` are applied after `PATCHES` and `MB_PATCHES`. A patch
+   may give `jp=` a module symbol in place of `after`: the bytes are a `JP`
+   to where the assembly put it.
+3. `screen_check` runs as in every build, on the image as it then is, so
+   the standard block is still checked against the source.
+4. `screen_splice` then assembles `screen.asm` with `-DCOL64` and puts its
+   1,255 bytes over HOME 0500h–09E6h
+   ([home-screen.md](home-screen.md#the-64-column-block--dcol64)), and
+   prints how many of them are unused.
+
+| Bank | Address | Was | Now | Why |
+|---|---|---|---|---|
+| HOME | 0DDFh | `CALL 08A6h` | three `NOP` | The boot's CLS. The 64-column `CL_LINE` clears the second display file, 6000h–77FFh, which at this point is the machine stack and where the bank code is about to go. `C64_BOOT` clears the screen after the mode switch has moved them |
+| HOME | 0DE7h | `LD DE,1117h / CALL 073Fh` | six `NOP` | Timex's copyright line, for the same reason. `C64_BOOT` prints it |
+| HOME | 161Eh | `LD (HL),00h` | `LD (HL),04h` | The cursor. OUT-FLASH prints the K, L, C, E or G with FLASH 1 in ATTR_T and P_FLAG = 0; mode 6 has no attributes, so the image prints it with P_FLAG = 4, INVERSE 1 |
+| HOME | 2254h | `LD C,21h` | `LD C,41h` | INPUT's left edge: the one place outside the block that sets a screen column itself |
+| EXROM | 091Bh | `JP 099Ah` | `JP C64_BOOT` | The boot's last jump, after `CALL 096Ch` has set BASIC's pointers. NEW runs it too |
+| EXROM | 09F1h | `CALL 6572h` | `CALL 0F8Ah` | The boot's return to HOME, through GOTO_BANK at its mode-0 address. After `C64_BOOT` the bank code is 97C0h higher and 6572h is in the second display file; 0F8Ah is Timex's own entry that picks the address by VIDMOD |
+| EXROM | 1C49h | `LD HL,1C5Dh` | `JP 1C57h` | The TS-Pico's banner line, skipped at this point of the boot (it is printed before the mode switch). `C64_BOOT` prints it |
+| EXROM | 1C79h | `" ROM v2.5   "` | `" 64 ROM v2.5"` | The banner reads "© 2026 TS-Pico 64 ROM v2.5" |
+
+The image keeps ROM 2.5's version marker (25h): the firmware cannot tell it
+from ROM 2.5, and does not need to, since the Pico's side of the protocol is
+the same. CI builds it with `--verify`
+([../firmware/boot.md](../firmware/boot.md#ci-buildyml)) and runs the
+block's host test; it does not compare the image with a committed file,
+because there is none.
+
+What ran: `rom_screen_hosttest.py`'s 64-column and printer checks
+([home-screen.md](home-screen.md#the-build-and-the-test)), and the image
+in ZEsarUX with the firmware behind it, by hand-written scripts that are
+not in the tree. Nothing has run on a 2068. Known gaps: PLOT, DRAW, CIRCLE
+and SCREEN$ use the first display file only; COPY is unchanged; a dock
+cartridge starts before `C64_BOOT`; the Pico's own listings are laid out
+for 32 columns; and the EXROM's calls to fixed bank-code addresses on
+paths the boot does not take (002Dh, 0953h, 0967h) were not looked at.
 
 ### `tools/romdiff.py`
 

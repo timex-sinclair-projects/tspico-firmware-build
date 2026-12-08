@@ -361,8 +361,12 @@ says so (below). The steps, in order:
    gates against a board model with the HSR rule),
    `rom_screen_hosttest.py` (HOME's screen block from source, which both
    builds compare with their image: the same bytes in three ROMs, its entry
-   points, and what it prints against a model of the 32-column screen;
-   [../rom/home-screen.md](../rom/home-screen.md)) and
+   points, and what it prints against a model of the screen, at 32 columns
+   and at 64 for the block assembled with `-DCOL64`;
+   [../rom/home-screen.md](../rom/home-screen.md)),
+   `build-rom.py --col64 --verify` (the TS-Pico 64 image, built to keep its
+   patches fitting and compared with nothing, since it is not committed;
+   [../rom/overview.md](../rom/overview.md#ts-pico-64---col64)) and
    `rom_bankapi_hosttest.py` (the Timex bank API, from RAM 6200h and from
    the 64-column copy), `rom_xcross_hosttest.py` (the direct crossing and
    the frame interrupt, against CALL_BANK and HOME's own interrupt routine,

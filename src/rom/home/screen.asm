@@ -39,6 +39,25 @@
 BLOCK           EQU $0500
 BLOCK_SIZE      EQU $09E7-BLOCK
 
+; The screen's width. COL64 (sjasmplus -DCOL64) builds the block for the
+; TS-Pico 64 image: 64 columns in the 2068's 512-pixel mode, even columns in
+; the first display file (4000h) and odd ones in the second (6000h), and no
+; attributes. Without it this is the standard ROM's block, byte for byte.
+        IFDEF   COL64
+COLS            EQU 64
+        ELSE
+COLS            EQU 32
+        ENDIF
+LEFT            EQU COLS+1         ; C at the left edge
+
+; Fill up to a pinned address with FFh; an error if the code has passed it.
+        MACRO   PADTO addr
+        ASSERT  $ <= addr
+        IF      $ < addr
+        DS      addr-$,$FF
+        ENDIF
+        ENDM
+
 ; System variables. IY = 5C3Ah (ERR_NR) throughout; (iy+n) is 5C3Ah + n.
 
 TVDATA          EQU $5C0E          ; a control code and its first parameter
@@ -125,6 +144,27 @@ CTLCHRTAB:
         db      PO_2_OPER-$             ; 17h TAB
 
 ; Cursor left.
+        IFDEF   COL64
+PO_BACK:
+        jp      PO_BACK_X               ; it is longer than its place here
+; In the space left:
+; LEFT_M2 -- A = the last column's number: 63, or 31 for the printer, whose
+; buffer is 32 columns whatever the screen is.
+LEFT_M2:
+        ld      a,COLS-1
+        bit     1,(iy+$01)              ; FLAGS
+        ret     z
+        ld      a,$1F
+        ret
+; PO_FILL's loop: D spaces.
+PO_SPACE:
+        ld      a,$20
+        call    PO_SAVE
+        dec     d
+        jr      nz,PO_SPACE
+        ret
+        PADTO   $0554
+        ELSE
 PO_BACK:
         inc     c                       ; one to the left
         ld      a,$22                   ; SHAPE: was that the left edge (C = 33)?
@@ -142,6 +182,7 @@ PO_BACK_2:
         ld      c,$21                   ; SHAPE: the left edge
 PO_BACK_3:
         jp      CL_SET
+        ENDIF
 
 ; Cursor right: a space printed with OVER 1.
 PO_RIGHT:
@@ -158,7 +199,7 @@ PO_RIGHT:
 PO_ENTER:
         bit     1,(iy+$01)              ; FLAGS
         jp      nz,COPY_BUFF            ; the printer: send the buffer
-        ld      c,$21                   ; SHAPE: the left edge
+        ld      c,LEFT                  ; SHAPE: the left edge
         call    PO_SCR                  ; scroll if this is the foot
         dec     b                       ; the next line
         jp      CL_SET
@@ -166,10 +207,16 @@ PO_ENTER:
 ; Comma: to the next column that is a multiple of 16.
 PO_COMMA:
         call    PO_FETCH
+        IFDEF   COL64
+        ld      a,$11                   ; 16 on from the column, less what is over:
+        sub     c                       ; (col + 16) AND 30h is (17 - C) AND 30h
+        and     $30                     ; column 0, 16, 32 or 48, whichever is next
+        ELSE
         ld      a,c
         dec     a
         dec     a
         and     $10                     ; SHAPE: column 0 or 16, whichever is next
+        ENDIF
         jr      PO_FILL
 
 ; A code with nothing to print: '?'.
@@ -217,7 +264,11 @@ PO_CONT:
 ; AT: B = the row, C = the column, as given. Timex's function table lists this
 ; address.
 PO_AT:
+        IFDEF   COL64
+        call    LEFT_M2                 ; 63 - the column (the printer: 31)
+        ELSE
         ld      a,$1F                   ; SHAPE: 31 - the column
+        ENDIF
         sub     c
         jr      c,PO_AT_ERR             ; past the right edge
         add     a,$02                   ; SHAPE: C = 33 - the column
@@ -245,6 +296,16 @@ PO_FILL:
         call    PO_FETCH
         add     a,c
         dec     a
+        IFDEF   COL64
+        ld      e,a
+        call    LEFT_M2
+        and     e                       ; spaces to go, mod 64 (the printer: mod 32)
+        ret     z
+        ld      d,a
+        set     0,(iy+$01)              ; FLAGS: no leading space
+        jp      PO_SPACE
+        PADTO   $05F0
+        ELSE
         and     $1F                     ; SHAPE: spaces to go, mod 32
         ret     z
         ld      d,a
@@ -255,6 +316,7 @@ PO_SPACE:
         dec     d
         jr      nz,PO_SPACE
         ret
+        ENDIF
 
 ; ------------------------------------------------------------------------------
 ; PO_ABLE -- print the character in A and keep the new position.
@@ -400,7 +462,7 @@ PO_CHAR_3:
 PR_ALL:
         ld      a,c                     ; SHAPE: C = 1: the row is full
         dec     a
-        ld      a,$21                   ; SHAPE: the left edge
+        ld      a,LEFT                  ; SHAPE: the left edge
         jr      nz,PR_ALL_1
         dec     b                       ; the next line
         ld      c,a
@@ -409,7 +471,12 @@ PR_ALL:
         push    de
         call    COPY_BUFF               ; the printer: send the buffer first
         pop     de
+        IFDEF   COL64
+        ld      a,$21                   ; the printer's left edge
+        ld      c,a
+        ELSE
         ld      a,c
+        ENDIF
 PR_ALL_1:
         cp      c                       ; at the left edge?
         push    de
@@ -449,6 +516,57 @@ PR_ALL_5:
         inc     hl
         dec     a
         jr      nz,PR_ALL_4
+        IFDEF   COL64
+        pop     hl
+        pop     bc
+        dec     c                       ; one column on
+        ld      a,h
+        cp      $5B                     ; the printer's buffer: the next byte
+        jr      z,PR_ALL_7
+        xor     $20                     ; the screen: the other display file,
+        ld      h,a
+        and     $20
+        ret     nz
+PR_ALL_7:
+        inc     hl                      ; and after the second file, the next byte
+        ret
+        PADTO   $0710
+
+; PO_ATTR -- mode 6 has no attributes. PLOT's end and Timex's table come here.
+PO_ATTR:
+        ret
+PR_ALL_6:
+        ex      af,af'
+        ld      a,$20                   ; the printer: the buffer's next line, 32 on
+        add     a,e
+        ld      e,a
+        ex      af,af'
+        jr      PR_ALL_5
+
+; Cursor left, moved here from PO_BACK: it is longer with the printer's edge
+; looked up.
+PO_BACK_X:
+        inc     c                       ; one to the left
+        call    LEFT_M2
+        add     a,$03                   ; was that the left edge (C = 65, or 33)?
+        cp      c
+        jr      nz,PO_BACK_3
+        bit     1,(iy+$01)              ; FLAGS
+        jr      nz,PO_BACK_2
+        inc     b                       ; the line above
+        ld      c,$02                   ; its last column
+        ld      a,$19                   ; above the top row?
+        cp      b
+        jr      nz,PO_BACK_3
+        dec     b                       ; yes: stay on the top row
+PO_BACK_2:
+        call    LEFT_M2
+        add     a,$02
+        ld      c,a                     ; the left edge
+PO_BACK_3:
+        jp      CL_SET
+        PADTO   $073F
+        ELSE
         ex      de,hl
         dec     h                       ; back to the last byte written
         bit     1,(iy+$01)              ; FLAGS
@@ -500,6 +618,7 @@ PO_ATTR_1:
 PO_ATTR_2:
         ld      (hl),a
         ret
+        ENDIF
 
 ; ------------------------------------------------------------------------------
 ; PO_MSG -- message A of the table at DE (entries end in a byte with bit 7
@@ -643,7 +762,11 @@ PO_SCR_3:
         call    CL_SC_ALL
         ld      b,(iy+$31)              ; DF_SZ: the line the scroll freed
         inc     b
-        ld      c,$21                   ; SHAPE: the left edge
+        ld      c,LEFT                  ; SHAPE: the left edge
+        IFDEF   COL64
+        ret                             ; 64 columns: no attributes to put back
+        PADTO   $0833
+        ELSE
         push    bc
         call    CL_ADDR
         ld      a,h                     ; SHAPE: its attributes
@@ -666,6 +789,7 @@ PO_SCR_3A:
         djnz    PO_SCR_3A
         pop     bc
         ret
+        ENDIF
 SCROLL_MSG:
         db      $80, "scroll", '?'+$80  ; message 0
 REPORT_D:
@@ -758,6 +882,7 @@ CLS_LOWER:
         call    TEMPS
         ld      b,(iy+$31)              ; DF_SZ: all its lines
         call    CL_LINE
+        IFNDEF  COL64           ; 64 columns: no attributes
         ld      hl,$5AC0                ; SHAPE: the attributes below row 21
         ld      a,(ATTR_P)              ; extra lines take the upper screen's colours
         dec     b
@@ -771,6 +896,7 @@ CLS_2:
         jr      nz,CLS_2
 CLS_3:
         djnz    CLS_1
+        ENDIF
         ld      (iy+$31),$02            ; DF_SZ: two lines
 CL_CHAN:
         ld      a,$FD                   ; channel K
@@ -786,8 +912,18 @@ CL_CHAN_A:
         ld      de,KEY_INPUT            ; and its input
         ccf
         jr      c,CL_CHAN_A
-        ld      bc,$1721                ; SHAPE: the lower screen's first line, the left edge
+        ld      bc,$1700+LEFT               ; SHAPE: the lower screen's first line, the left edge
         jr      CL_SET
+        IFDEF   COL64
+; CL_SET for the printer: its buffer is 32 columns, a byte a column, whatever
+; the screen is.
+CL_SET_P:
+        ld      hl,$5B00
+        ld      a,$21
+        sub     c
+        jr      CL_SET_3
+        PADTO   $08EA
+        ENDIF
 CL_ALL:
         ld      hl,$0000                ; no last point
         ld      (COORDS),hl
@@ -804,12 +940,37 @@ CL_ALL:
         inc     hl
         ld      (hl),d
         ld      (iy+$52),$01            ; SCR_CT: ask "scroll?" after one more
-        ld      bc,$1821                ; SHAPE: the top line, the left edge
+        ld      bc,$1800+LEFT               ; SHAPE: the top line, the left edge
 
 ; ------------------------------------------------------------------------------
 ; CL_SET -- B, C = a position: work out its address and store all three
 ; (PO_STORE). For the lower screen B counts from the lower screen's top.
 ; ------------------------------------------------------------------------------
+        IFDEF   COL64
+CL_SET:
+        bit     1,(iy+$01)              ; FLAGS
+        jr      nz,CL_SET_P             ; the printer
+        ld      a,b                     ; the line
+        bit     0,(iy+$02)              ; TV_FLAG
+        jr      z,CL_SET_1
+        add     a,(iy+$31)              ; DF_SZ: the lower screen: from its own top
+        sub     $18
+CL_SET_1:
+        push    bc
+        ld      b,a
+        call    CL_ADDR
+        pop     bc
+CL_SET_2:
+        ld      a,LEFT                  ; 65 - C: the column, 0 to 63
+        sub     c
+        rra                             ; a byte holds two columns (the carry was clear)
+        jr      nc,CL_SET_3
+        set     5,h                     ; an odd column: the second display file
+CL_SET_3:
+        add     a,l                     ; a row starts at a multiple of 32
+        ld      l,a
+        jp      PO_STORE                ; store B, C, HL
+        ELSE
 CL_SET:
         ld      hl,$5B00                ; the printer's buffer
         bit     1,(iy+$01)              ; FLAGS
@@ -831,6 +992,7 @@ CL_SET_2:
         ld      d,$00
         add     hl,de
         jp      PO_STORE                ; store B, C, HL
+        ENDIF
 
 ; ------------------------------------------------------------------------------
 ; CL_SC_ALL -- scroll 23 lines up by one. CL_SCROLL -- the lowest B lines.
@@ -839,6 +1001,87 @@ CL_SET_2:
 ; lines is moved a block at a time. The attributes follow, and the bottom
 ; line is cleared (CL_LINE with B = 1).
 ; ------------------------------------------------------------------------------
+        IFDEF   COL64
+; 64 columns: two display files and no attributes, a line at a time.
+CL_SC_ALL:
+        ld      b,$17                   ; 23 lines
+; PO_SCR_4A asks for 24 when the lower screen grows up to the print line. The
+; top line has nowhere to go: the standard code moves it to an address in the
+; ROM. Here that address would be RAM (58E0h up, and 78E0h up for the second
+; file: the system variables and the program), so 24 is taken as 23.
+CL_SCROLL:
+        ld      a,b
+        cp      $18
+        jr      nz,CL_SCR_0
+        dec     b
+CL_SCR_0:
+        push    bc
+        call    CL_ADDR                 ; line B: from
+        push    hl
+        inc     b
+        call    CL_ADDR                 ; the line above it: to
+        ex      de,hl
+        pop     hl
+        ld      a,$08                   ; 8 pixel lines
+CL_SCR_1:
+        call    CL_MOVE                 ; the first file's 32 bytes
+        set     5,h
+        set     5,d
+        call    CL_MOVE                 ; the second file's
+        res     5,h
+        res     5,d
+        inc     h                       ; the next pixel line
+        inc     d
+        dec     a
+        jr      nz,CL_SCR_1
+        pop     bc
+        djnz    CL_SCR_0                ; the next line down
+        inc     b                       ; B = 1: clear the bottom line
+        jr      CL_LINE
+; 32 bytes from HL to DE; both kept, and A.
+CL_MOVE:
+        push    hl
+        push    de
+        ld      bc,$0020
+        ldir
+        pop     de
+        pop     hl
+        ret
+        PADTO   $097F
+
+; CL_LINE -- clear the lowest B lines, in both files. Out: C = 65.
+CL_LINE:
+        push    bc
+CL_LINE_1:
+        push    bc
+        call    CL_ADDR
+        ld      a,$08                   ; 8 pixel lines
+CL_LINE_2:
+        call    CL_ZERO                 ; the first file's 32 bytes
+        set     5,h
+        call    CL_ZERO                 ; the second file's
+        res     5,h
+        inc     h
+        dec     a
+        jr      nz,CL_LINE_2
+        pop     bc
+        djnz    CL_LINE_1               ; the next line down
+        pop     bc
+        ld      c,LEFT
+        ret
+; 32 zeros at HL; HL and A kept.
+CL_ZERO:
+        push    hl
+        ld      d,h
+        ld      e,l
+        inc     e
+        ld      (hl),$00
+        ld      bc,$001F
+        ldir
+        pop     hl
+        ret
+        PADTO   $09D6
+        ELSE
 CL_SC_ALL:
         ld      b,$17                   ; SHAPE: 23 lines
 CL_SCROLL:
@@ -961,6 +1204,7 @@ CL_ATTR:
         ld      b,h
         ld      c,l
         ret
+        ENDIF
 
 ; CL_ADDR -- HL = the display file address of the start of line B.
 CL_ADDR:

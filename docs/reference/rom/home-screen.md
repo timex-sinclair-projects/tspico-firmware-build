@@ -13,12 +13,15 @@ changes, and it is the same bytes in ROM 2.0 (the SYNC layer), 2.4 and 2.5.
 The TS-Pico changed one word of it: PRINT-OUT's first `CALL`, which goes to
 the character router at 0A09h ([home.md](home.md#0a02h0a2fh-copy-the-character-router-copy-buff)).
 
-`screen.asm` is that run as assembler source. It changes no image:
+`screen.asm` is that run as assembler source. It changes no standard image:
 `build-rom.py` assembles it on every build and stops unless the result is
 the image's 0500h–09E6h byte for byte. It is in the tree to be varied. A ROM
 image for another screen shape
 ([64-column-proposal.md](../../64-column-proposal.md)) is this file with its
-`SHAPE` lines changed, and everything outside it left alone.
+`SHAPE` lines changed, and little outside it. The first is in the file:
+assembled with `-DCOL64` it is the block of the TS-Pico 64 image, 64 columns
+in the 2068's 512-pixel mode
+([below](#the-64-column-block--dcol64)).
 
 ## Positions
 
@@ -122,6 +125,12 @@ routine starts.
 | `BLOCK` | 0500h | the `ORG` |
 | `BLOCK_SIZE` | 04E7h | 09E7h less `BLOCK`. An `ASSERT` holds the assembly to it |
 | `BLOCK_END` | 09E7h | one past the last byte |
+| `COLS` | 32, or 64 with `-DCOL64` | the screen's columns |
+| `LEFT` | `COLS` + 1 | `C` at the left edge: 33 or 65 |
+
+`PADTO addr` is a macro: FFh bytes up to `addr`, and an assembly error if
+the code is already past it. The 64-column branches use it to keep every
+routine after a rewritten one at its address.
 
 ## The routines, in address order
 
@@ -243,7 +252,7 @@ in channel K or S across a `CLS`: both write `PRINT_OUT`'s address back.
 | Label | HOME | What it does |
 |---|---|---|
 | `CL_SC_ALL` | 0939h | Scroll 23 lines up by one |
-| `CL_SCROLL` | 093Bh | Scroll the lowest `B` lines up by one. Each of the 8 pixel lines is moved in turn |
+| `CL_SCROLL` | 093Bh | Scroll the lowest `B` lines up by one. Each of the 8 pixel lines is moved in turn. `PO_SCR_4A` asks for 24: the top line then has nowhere to go, and its move is to 38E0h up, in the ROM, where it does nothing |
 | `CL_SCR_1` | 0940h | One pixel line |
 | `CL_SCR_2` | 0948h | A row at the top of a block of 8 rows goes to the last row of the block above |
 | `CL_SCR_3` | 0954h | The other rows of a block move 32 bytes back in one `LDIR`. After the 8 pixel lines the attributes move up a row, and the bottom line is cleared by falling into `CL_LINE` with `B` = 1 |
@@ -269,12 +278,92 @@ things, and a variant for another screen changes exactly these:
 The printer's lines (`PR_ALL_6`, and 5B00h in `CL_SET`) are marked too: its
 buffer is 32 columns whatever the screen is.
 
-Code outside the block also knows the shape, in about a dozen places a
-variant has to patch as well: the editor's echo (0C8Fh, 0C9Fh, 0CAFh,
-0CDEh, 0CEFh), INPUT (224Ch, 2254h, 2259h), 2319h, 14D3h, SCREEN$ (288Eh)
-and PLOT's address routine (2603h) in HOME; in the EXROM, the display
-constants of the printer and COPY code at 0322h, 175Ah, 177Ah, 1797h, 17CEh
-and 1C4Ch. The disk module does not touch the screen.
+Little outside the block knows the shape. The editor, the listing and
+INPUT keep positions as `B` and `C` and pass them back to `CL_SET` (0CEAh,
+2265h, 231Bh), so they follow the block. One instruction sets a screen
+column itself: INPUT's `LD C,21h` at 2254h, the left edge. Two routines
+work out display file addresses of their own: PLOT's (2603h, which DRAW and
+CIRCLE use) and SCREEN$ (288Eh). In the EXROM, COPY and the TS2040 code
+carry the display's size (0322h, 175Ah, 177Ah, 1797h). The disk module does
+not touch the screen.
+
+## The 64-column block: `-DCOL64`
+
+`sjasmplus -DCOL64` assembles the block for the TS-Pico 64 image
+(`build-rom.py --col64`, [overview.md](overview.md#ts-pico-64---col64)). It
+is the same 1,255 bytes at the same place with the same nineteen entry
+points, for a screen of 64 columns by 24 lines in video mode 6. The source
+is one file: each routine that differs has an `IFDEF COL64` branch beside
+the standard one, and the lines that differ only in a number use `COLS` and
+`LEFT`.
+
+**The screen.** Mode 6 shows 512 pixels a line: byte *n* of the first
+display file (4000h), then byte *n* of the second (6000h). So column *c* is
+in file *c* mod 2 at byte *c* div 2 of the row, and the second file's
+address is the first's with bit 5 of `H` set. `C` is 65 at the left edge
+and 1 when the row is full. There are no attributes in this mode, and the
+block writes none: `PO_ATTR` is a `RET`, the scroll and the clear leave
+5800h–5AFFh alone, and INK, PAPER, FLASH and BRIGHT set their variables to
+no effect. INVERSE and OVER work, since they are done on the pixels.
+
+**The printer.** The TS2040's buffer at 5B00h is 32 columns whatever the
+screen is, and the same routines print to it (FLAGS bit 1). Where the
+standard code has 31 or 33 as a number, the 64-column code asks `LEFT_M2`,
+and `CL_SET` and the plotter's last step have a branch for the buffer. So
+`LPRINT` and `LLIST` to a TS2040 are 32 columns as before.
+
+**Room.** The standard block has no spare byte, and 64 columns with the
+attribute code kept would be about 84 bytes over. Without it there are 113
+bytes to spare (FFh, in the holes `PADTO` leaves; the longest are 46 bytes
+at 09A8h and 28 at 0817h).
+
+What differs, routine by routine:
+
+| Label | HOME | In the 64-column block |
+|---|---|---|
+| `PO_BACK` | 053Ah | `JP PO_BACK_X`: cursor left no longer fits here |
+| `LEFT_M2` | 053Dh | `A` = the last column's number: 63, or 31 if FLAGS bit 1 (the printer) is set |
+| `PO_SPACE` | 0547h | `PO_FILL`'s loop, moved into the space `PO_BACK` left |
+| `PO_COMMA` | 0576h | Zones of 16 across 64: `A` = (17 − `C`) AND 30h, the next of columns 0, 16, 32, 48. (On the printer too, where `PO_FILL` takes it mod 32) |
+| `PO_AT` | 05B2h | The column is checked against `LEFT_M2`: `AT` takes 0 to 63 |
+| `PO_FILL` | 05DBh | Spaces to column `A`, mod 64 (`LEFT_M2` as the mask): `TAB` 0 to 63 |
+| `PR_ALL` | 06B4h | After `COPY_BUFF` the printer's left edge is 33, not `LEFT` |
+| `PR_ALL_5` | 06F8h | After the 8 bytes: one column on. The printer (`H` = 5Bh): the next byte. The screen: the other file, by flipping bit 5 of `H`, and the next byte when that brings it back to the first file |
+| `PR_ALL_7` | 070Ah | `INC HL / RET` |
+| `PO_ATTR` | 0710h | `RET`. PLOT's end (265Dh) and Timex's function table still come here |
+| `PR_ALL_6` | 0711h | The printer's next buffer line, 32 on, as before; moved |
+| `PO_BACK_X` | 0719h | Cursor left: the left edge is `LEFT_M2` + 2, and the last column of the line above is `C` = 2 |
+| `PO_SCR_3` | 080Dh | `CL_SC_ALL` and the freed line's `B`, `C`; no attributes to exchange |
+| `CLS_LOWER` | 08A9h | No attribute fill. `CL_CHAN` and `CL_CHAN_A` follow it 18 bytes sooner (08BDh, 08C9h) |
+| `CL_SET_P` | 08D8h | `CL_SET` for the printer: `HL` = 5B00h, `A` = 33 − `C` |
+| `CL_SET` | 0914h | The line's address from `CL_ADDR`, then the column: (65 − `C`) div 2 added to `L`, and bit 5 of `H` set for an odd column |
+| `CL_SET_3` | 0934h | `L` = `L` + `A`, and `PO_STORE` |
+| `CL_SC_ALL`, `CL_SCROLL` | 0939h, 093Bh | A line at a time from the top: each of its 8 pixel rows moved up a line in both files (`CL_MOVE` twice), then the bottom line cleared by `CL_LINE`. 24 lines are taken as 23: worked out the standard way, the top line's move would be to 58E0h up and, for the second file, 78E0h up, which here is RAM (Timex's variables, the channels and the program) |
+| `CL_SCR_0` | 0941h | The loop: one line |
+| `CL_MOVE` | 0967h | 32 bytes from `HL` to `DE`; `HL`, `DE` and `A` kept |
+| `CL_LINE` | 097Fh | Clears the lowest `B` lines in both files, a line at a time (`CL_ZERO` twice for each pixel row). Out: `C` = 65 |
+| `CL_ZERO` | 099Bh | 32 zero bytes at `HL`; `HL` and `A` kept |
+
+`CL_ADDR` (09D6h) is unchanged: a line's address in the first file is what
+it was. Everything else is the standard code, at its standard address
+unless a routine before it in the same section changed length: `PO_AT_ERR`
+to `PO_FILL` are one byte later, `PR_ALL_1` to `PR_ALL_5` two, `PO_BACK_2`
+and `PO_BACK_3` are in `PO_BACK_X` (0731h, 0737h), `CL_SET_1` and
+`CL_SET_2` at 0926h and 092Ch, `CL_SCR_1` at 094Eh, `CL_LINE_1` and
+`CL_LINE_2` at 0980h and 0986h. `PO_ATTR_1`, `PO_ATTR_2`, `PO_SCR_3A`,
+`CLS_1` to `CLS_3`, `CL_SCR_2`, `CL_SCR_3`, `CL_LINE_3` and `CL_ATTR` are
+not in it.
+
+The scroll is slower than the standard one, which moves each third of the
+screen with a few long `LDIR`s: this one makes 368 calls of 32 bytes for a
+whole screen, twice the bytes and more overhead. Counted in the
+interpreter's T states it is about 2.3 times the standard scroll.
+
+What the block does not do, and nothing else in the image does either:
+PLOT, DRAW and CIRCLE write to the first display file only, so a picture
+shows in the even character columns, as stripes 8 pixels wide with a gap of
+8 between them; SCREEN$ reads the first file only; COPY and the EXROM's screen dump are unchanged. These are
+the image's known gaps ([64-column-proposal.md](../../64-column-proposal.md)).
 
 ## The build and the test
 
@@ -285,8 +374,12 @@ image's HOME 0500h–09E6h. Both ROM 2.4's and ROM 2.5's builds run it, so CI
 fails if the source and either committed ROM part company
 ([overview.md](overview.md#toolsbuild-rompy-the-disk-command-layer)).
 
-`rom_screen_hosttest.py` checks three things, in the Z80 interpreter where
-it needs one:
+`build-rom.py --col64` runs `screen_check` too, on the image before the
+64-column block goes in, and then `screen_splice`: the file assembled with
+`-DCOL64`, 1,255 bytes, in place of HOME 0500h–09E6h.
+
+`rom_screen_hosttest.py` checks the standard block in three ways and then
+the 64-column block, in the Z80 interpreter where it needs one:
 
 1. **The bytes.** The assembly is 0500h–09E6h of `TSPICO-SYNC.ROM`,
    `TSPICO-24.ROM` and `TSPICO-25.ROM`.
@@ -295,17 +388,38 @@ it needs one:
 3. **The screen.** ROM 2.5's HOME with the assembled block in place, RAM
    set up as after a `CLS` (the channel records, the streams, CHARS, a UDG),
    and characters sent through `RST 10h`. After each step the whole display
-   file, the attributes and `S_POSN` are compared with a model of the
-   32-column screen written in Python: characters, a full row and its wrap,
-   ENTER, ENTER after a full row, AT, TAB forward and back, commas,
-   keywords and their spaces, Timex's keyword codes, a UDG and block
-   graphics, INVERSE and OVER, the scroll at the foot by ENTER and by a
-   wrap, CLS, and the lower screen.
+   file, the attributes, `S_POSN` and `DF_CC` are compared with a model of
+   the screen written in Python (`class Screen`): characters, a full row
+   and its wrap, ENTER, ENTER after a full row, AT, cursor left and right,
+   TAB forward and back, commas, keywords and their spaces, Timex's keyword
+   codes, a UDG and block graphics, INVERSE and OVER, the scroll at the
+   foot by ENTER and by a wrap, thirty scrolls in a row, CLS, and the lower
+   screen.
+4. **The printer.** The same block printing to the TS2040's buffer (FLAGS
+   bit 1 set): characters, TAB, a comma, cursor left, AT's column, a full
+   line and ENTER, with `COPY_BUFF` caught and the 256-byte buffer compared.
+5. **The 64-column block.** The file assembled with `-DCOL64`: 1,255
+   bytes, the nineteen `ASSERT`s (they are in the assembly), `EXROM_RET`
+   and `PO_ATTR` both a `RET`, `PRINT_OUT` to `CTLCHRTAB` unchanged. Then
+   steps 3 and 4 again with this block: the screen against the model at 64
+   columns and two display files, where the attribute check becomes "no
+   byte of 5800h–5AFFh was written", and the printer against the same
+   32-column buffer as before.
+6. **The lower screen growing.** Twenty-two lines on the upper screen,
+   then four on the lower, so that it grows until it meets the print line
+   and `PO_SCR_4A` asks for a scroll of all 24. The standard block and the
+   64-column one must show the same 24 rows of text and end with the same
+   DF_SZ and lines.
 
-The model (`class Screen`) is the part a variant's test replaces: the same
-steps against a 64- or 80-column model.
+Steps 3, 4 and 6 also watch every write: one to Timex's variables (5CC0h
+up), to the stack's and bank code's page, or anywhere above the channel
+records and below the test's stack fails the step. That is the check that
+finds a variant scrolling or clearing a line that is not on the screen;
+step 6 is there because the first 64-column block did exactly that.
 
-Not tested here: "scroll?" and its key, the automatic listing's stop, the
-lower screen growing, the printer's side of each routine, and colours other
-than the default. Nothing in this chapter has run on a 2068 as source; the
-bytes it assembles to are the ROM's, which has.
+Not tested here: "scroll?" and its key, the automatic listing's stop, and
+colours other than the default. The 64-column
+block has also run in the emulator, in the TS-Pico 64 image
+([overview.md](overview.md#ts-pico-64---col64)). Nothing in this chapter
+has run on a 2068 as source; the standard block's bytes are the ROM's,
+which has, and the 64-column block has not run on a 2068 at all.

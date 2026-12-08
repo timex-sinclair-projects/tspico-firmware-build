@@ -834,7 +834,7 @@ RCH_FILL:
         rr      l
         srl     h
         rr      l
-        ld      a,(MB_MBBASE)
+        ld      a,(MB_MBBASE+RBASE)
         add     a,l
         ld      (ix+RR_FBNK),a
         ld      (ix+RR_FPTR),e
@@ -1128,7 +1128,7 @@ BOARD_IO:
         rr      l
         srl     h
         rr      l                  ; L = the page / 8 (pages < 512)
-        ld      a,(MB_MBBASE)
+        ld      a,(MB_MBBASE+RBASE)
         add     a,l
         ld      l,a                ; L = its bank
         xor     a

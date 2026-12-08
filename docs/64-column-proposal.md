@@ -1,8 +1,11 @@
 # Proposal: 64- and 80-column ROM images
 
-Status: proposal, 2026-12-08, second draft. Nothing here is built. Sketches
-of both text back-ends ran in ZEsarUX (below); nothing has run on a 2068 or
-a PicoVideo.
+Status: proposal, 2026-12-08, second draft, with build steps 1 and 2 done.
+**TS-Pico 64 builds** (`python3 tools/build-rom.py --col64`, which writes
+`build/TSPICO-64.ROM`) **and runs in ZEsarUX**; what it does and does not
+do is in [TS-Pico 64, as built](#ts-pico-64-as-built). TS-Pico 80 is not
+built: sketches of its text back-end ran in ZEsarUX. Nothing has run on a
+2068 or a PicoVideo.
 
 The first draft put 64 columns into the standard ROM as a mode. This one
 takes the OS-64 route instead: **separate boot images**, each with its own
@@ -23,10 +26,10 @@ swapped:
 | Needs | any 2068 | a PicoVideo |
 | Screen | 64 × 24, the 2068's own 512-pixel mode (6) | 80 × 24, PicoVideo's text mode (5) |
 | Edit line, `INPUT`, reports | 64 columns | 80 columns |
-| Colour | one ink and paper for the screen; per character on a PicoVideo (mode 7) | per character |
+| Colour | one ink and paper for the screen (as built: none per character, on a PicoVideo either) | per character |
 | RAM for BASIC | about 31.7K (the second display file and the moved bank code take 6.9K) | the full 38.6K |
 | Printing a character | 8 bytes written, as now | 2 bytes written |
-| `PLOT`, `DRAW`, `CIRCLE` | work, in the left half of each character cell | none: a text screen |
+| `PLOT`, `DRAW`, `CIRCLE` | draw in the first display file only: the picture is twice as wide, with every other 8 pixels blank | none: a text screen |
 | Can be tried in ZEsarUX | yes | only by reading memory |
 
 Switching is a restart: `SAVE "tpi:boot" CODE m,s: NEW`. The BASIC program
@@ -81,11 +84,12 @@ code. The result is better than expected:
   The list, and how it was made, is in
   [reference/rom/home-screen.md](reference/rom/home-screen.md). (An
   earlier draft said nine; that count missed the EXROM's side.)
-- **Outside the block, about a dozen places know the screen's shape**: the
-  editor's copy of the edit line (0C83h–0CF0h), `INPUT` (224Ch–2259h), the
-  automatic listing (14D3h) and `SCREEN$` (288Eh). Most pass positions
-  through CL-SET and need no change if the block keeps its register
-  convention; the ones with a literal 33 do.
+- **Outside the block, very little knows the screen's shape.** The editor's
+  copy of the edit line (0C83h–0CF0h), `INPUT` and the automatic listing
+  pass positions through CL-SET and need no change, since the block keeps
+  its register convention. Building TS-Pico 64 found one literal 33, in
+  `INPUT` (2254h). `PLOT`'s address routine (2603h) and `SCREEN$` (288Eh)
+  work out display addresses of their own.
 - **The module does not touch the screen directly** (`fddcmd.asm`,
   `rchan.asm`: no display addresses, no S_POSN). The EXROM's printer and
   `COPY` code does (1750h–17D0h) and needs a decision per image.
@@ -95,17 +99,20 @@ entry points where they were, a dozen small patches, and a boot hook.
 `build-rom.py` already splices assembled modules into the ROM and checks
 anchors; an image is a build variant, not a fork of the tree.
 
-**Does the new block fit in 1,255 bytes?** Not established: no block has
-been written. My estimate:
+**Does the new block fit in 1,255 bytes?**
 
-- 80 columns: smaller than stock by some 200 bytes. Plotting a character
-  becomes two stores, and the scroller and clearer become block moves.
-- 64 columns: about stock size, give or take 60 bytes. Both files have to
-  be written, scrolled and cleared; in mode 6 the attribute writer goes.
+- 64 columns: yes, as built, with 113 bytes to spare. The standard block
+  has no spare byte, and 64 columns with the attribute code kept came out
+  about 84 bytes over. Mode 6 shows no attributes, so the block writes
+  none; that frees about 140 bytes and pays for the two files and for
+  keeping the TS2040's 32-column buffer right.
+- 80 columns: not established, no block has been written. My estimate is
+  smaller than stock by some 200 bytes: plotting a character becomes two
+  stores, and the scroller and clearer become block moves.
 
-If the 64-column block overflows, the scroller and clearer (138 bytes) can
-move to the EXROM behind a thunk, the way `COPY` and BEEP already did.
-They are slow operations; the crossing is not felt.
+If a block overflows, the scroller and clearer can move to the EXROM
+behind a thunk, the way `COPY` and BEEP already did. They are slow
+operations; the crossing is not felt.
 
 ## TS-Pico 64
 
@@ -137,7 +144,62 @@ used per cell, so `INK` and `PAPER` would work per character. What a stock
 it finds a PicoVideo (ULA+ register 7Fh reads back its firmware version).
 
 **Speed.** Printing costs what it does now. A scroll moves both files,
-about twice the stock scroll.
+about twice the stock scroll (2.3 times, as built).
+
+### TS-Pico 64, as built
+
+`python3 tools/build-rom.py --col64 --verify` makes `build/TSPICO-64.ROM`:
+ROM 2.5 with the block assembled from `screen.asm -DCOL64`, eight patches
+and a 92-byte boot hook in the module. The reference has the detail:
+[the block](reference/rom/home-screen.md#the-64-column-block--dcol64),
+[the patches](reference/rom/overview.md#ts-pico-64---col64),
+[the hook](reference/rom/exrom-fdd.md#the-ts-pico-64-build--dcol64). The
+image is not committed and is in no flash slot. Load it as a boot image to
+try it.
+
+What it does:
+
+- Boots, and comes back from `NEW`, in 64 columns: Timex's and the
+  TS-Pico's lines, then the editor. The banner reads "TS-Pico 64 ROM
+  v2.5".
+- `PRINT`, `AT` (columns 0–63), `TAB`, commas (four zones of 16), cursor
+  left and right, INVERSE and OVER, UDGs and block graphics, the scroll
+  and "scroll?", `CLS`, `LIST` and the automatic listing, the edit line
+  (which grows past 64 columns onto a second row), `INPUT`, and the
+  reports all use the full width.
+- The cursor is an inverse letter. There is no FLASH in mode 6.
+- `LPRINT` and `LLIST` to a TS2040 are 32 columns, as in the standard ROM:
+  the printer's buffer is not the screen.
+- RAMTOP is F717h and P_RAMT F7BFh. BASIC has 31,742 bytes, 6,912 fewer
+  than under ROM 2.5. `CLEAR` cannot go above the UDGs.
+- The Pico's commands (`tpi:`, `CAT`, `LOAD`, `SAVE`) work as in ROM 2.5;
+  the Megabank code is in the image and its RAM addresses follow the mode.
+
+What it does not do:
+
+- **Colour per character.** INK, PAPER, BRIGHT and FLASH set their
+  variables and change nothing on the screen. On a
+  PicoVideo, mode 7 would need the attribute code back, which is what did
+  not fit; it would go to the EXROM.
+- **`PLOT`, `DRAW`, `CIRCLE`**: unchanged, so they draw in the first
+  display file only. `SCREEN$` reads the first file only, so it sees even
+  columns.
+- **`COPY`** is unchanged: it sends the first display file.
+- **Dock cartridges** start before the hook, in mode 0 with the 64-column
+  block. Hold D at the boot to skip the cartridge, or use the standard
+  ROM.
+- **The Pico's own listings** (`CAT`, help) are laid out for 32 columns.
+  They print correctly, on the left half.
+- **Programs that POKE the display file or the attributes**, or change
+  the video mode themselves, will not show what they expect.
+
+One bug was found in the emulator and fixed. When the edit line grows the
+lower screen up to the print line, HOME asks the scroller for all 24
+lines. The standard code then moves the top line to an address in the ROM,
+where it does nothing. My first 64-column scroller moved it into RAM, over
+Timex's variables and the start of the BASIC program. The scroller now
+takes 24 as 23, and the host test watches for any write outside the
+display.
 
 ## TS-Pico 80
 
@@ -186,6 +248,38 @@ the screen.
 
 ## What ran
 
+### TS-Pico 64, the built image
+
+In the Z80 interpreter (`src/test/rom_screen_hosttest.py`, which CI runs):
+the 64-column block against a model of the 64-column screen, 26 steps from
+single characters to thirty scrolls; the same block printing to the
+TS2040's 32-column buffer; and the lower screen growing to the print line,
+against the standard block. 98 checks with the standard block's, all
+passing.
+
+In ZEsarUX, with the real firmware behind the ROM (`tools/emu/`) and no
+Megabank model, by scripts that are not in the tree. The screen was read
+back from the two display files and matched against the ROM's font:
+
+| | result |
+|---|---|
+| The boot | mode 6, the three lines, the cursor; CHANS 7B00h, RAMTOP F717h, P_RAMT F7BFh, UDG F718h |
+| `PRINT AT 3,40`, `TAB 60`, `TAB 5` after it, five commas, INVERSE, a UDG, a block graphic | all placed correctly |
+| `LOAD` of a 30-line program from the Pico, `LIST` through three pages of "scroll?", the automatic listing, a line entered | correct; lines wrap at column 64 |
+| An 80-character edit line | the lower screen grows to two rows and the listing moves up; found the scroll bug above, correct since the fix |
+| A program printing 40 two-row lines, through three "scroll?" prompts, then `INPUT` with a prompt | correct |
+| `SAVE "tpi:info"`, `SAVE "tpi:path"`, `CAT`, `SAVE` of a program to the card | correct; the Pico's text is on the left half |
+| `DIM a$(31000)`, then `DIM b$(3000)` | the first fits; the second is `4 Out of memory`. The UDGs and the bank code are intact |
+| `CLEAR 60000`; `CLEAR 63500` | RAMTOP EA60h; `M RAMTOP no good` |
+| `PLOT 10,10: DRAW 100,50` | as expected for an unchanged PLOT: the line is drawn in the first file only, twice as wide and in dashes of 8 pixels |
+| `NEW`, twice, once with RAMTOP at 60000 | back in mode 6 with the same layout, RAMTOP kept, the UDGs' contents kept, `tpi:path` works |
+
+**Not tried:** a 2068; the Megabank (`r:` names, the mover) in this image;
+a TS2040 (`LPRINT` was run with no printer); a dock cartridge; `COPY`;
+colour; BREAK during a scroll; programs longer than a few screens.
+
+### The sketches, before anything was built
+
 All in ZEsarUX with the TS-Pico bridge and ROM 2.5 with the direct
 crossing; no Megabank model. Both sketches are RAM drivers hung on a
 9-byte patch of HOME's character router, which is the first draft's
@@ -201,13 +295,18 @@ or the boot hooks.
 | 64 columns ([`drv64.asm`](64-column-proposal/drv64.asm), 436 bytes): `AT`, `TAB`, commas, wrap at 64, a UDG, `CLS`, 31 lines typed in and the automatic listing, `LIST`, a 30-row scroll, `tpi:path` | all placed correctly, read back from the two display files against the ROM's font |
 | 80 columns ([`drv80.asm`](64-column-proposal/drv80.asm), 391 bytes), stock layout: `AT 5,70`, `TAB 60`, six comma zones, wrap at 80, 26 lines typed in and the automatic listing, `LIST`, a 30-row scroll, `tpi:path` | all placed correctly, read back as character codes from 4000h, with the attribute beside each |
 
-**Not tried anywhere:** a replaced block; the lower screen at either
-width; the boot hooks; lowering P_RAMT; mode 5 or mode 7 on a PicoVideo;
-the font load; anything on a 2068.
+**Not tried anywhere:** the 80-column block, its lower screen and boot
+hook; mode 5 or mode 7 on a PicoVideo; the font load; anything on a 2068.
 
 ## Risks
 
-- **The fit of the 64-column block** in 1,255 bytes is an estimate.
+- **TS-Pico 64 has only run in an emulator.** ZEsarUX runs the ROM's
+  code faithfully, but the picture, the timing of the mode switch during
+  the boot and the Megabank's part have not been seen on a 2068.
+- **The standard code leans on the ROM being read-only** in at least one
+  place (the 24-line scroll above). A variant's block can turn such a
+  stray write into damage. The host test now fails on any write outside
+  the display, but only on the paths it runs.
 - **The 80 image cannot be seen in the emulator.** Its logic can be tested
   by reading the text out of memory, but the first look at it is on
   hardware. A mode-5 renderer in the lab's ZEsarUX build would fix that;
@@ -229,8 +328,10 @@ the font load; anything on a 2068.
    entry points a variant keeps, and `rom_screen_hosttest.py` prints
    through it against a model of the 32-column screen, which a variant's
    test swaps for its own.
-2. **TS-Pico 64**, in the emulator: the block, the dozen outside patches,
-   the boot hook. Host tests on the block, then ZEsarUX end to end.
+2. **TS-Pico 64**, in the emulator. Done: the block (`screen.asm
+   -DCOL64`), eight patches, the boot hook (`C64_BOOT`), the build
+   (`build-rom.py --col64`, which CI runs), host tests on the block at 64
+   columns, and ZEsarUX end to end ([what ran](#what-ran)).
 3. **TS-Pico 64 on a 2068**, v3 then v2, with and without the Megabank.
 4. **TS-Pico 80**: the text block, the font load, the detection. Host
    tests and memory-level emulator runs, then a 2068 with a PicoVideo.
