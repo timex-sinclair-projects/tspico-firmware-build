@@ -716,10 +716,10 @@ What it adds over 2.4:
    instead of 3.88 million with no board, and 1.93 million instead of 6.45
    million with one. On a 2068 (2026-12-08,
    `basic/SD/TAP/test/xcross.bas`) `tpi:info`'s screen is sent and printed
-   in 492 ms instead of 2,199 on the v3 card with the board, and in 512
-   instead of 2,203 on the v2 board; every bank switch measured, 4,096 over
-   the two boards, had taken effect by the first read. Not yet run in
-   64-column mode.
+   in 492 ms instead of 2,199 on the v3 card and in 512 instead of 2,203 on
+   the v2 board, the Megabank board fitted for both; every bank switch
+   measured, 4,096 over the two boards, had taken effect by the first read.
+   Not yet run in 64-column mode, nor on a 2068 without the board.
 
 The patches (`MB_PATCHES` in build-rom.py), after the 2.4 patches:
 

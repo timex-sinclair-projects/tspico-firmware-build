@@ -1747,9 +1747,9 @@ breakpoints around the command, one run each for the new figures):
 CALL_BANK, SAVE_STATUS or RESTORE_STATUS; what the board still costs is
 HOME's four direct BANK_ENABLE calls a command.
 
-**On a 2068** (2026-12-08), 32 columns, firmware 2.5.4 on both boards:
-the v3 card with the Megabank board fitted, and the v2 board (V2.2; whether
-the Megabank board was fitted there was not noted).
+**On a 2068** (2026-12-08), 32 columns, firmware 2.5.4 on both boards and
+the Megabank board fitted for every run: the v3 card, and the v2 board
+(V2.2).
 [`xcross.bas`](../../../basic/SD/TAP/test/xcross.bas) run on each, once on
 ROM 2.5 as it was (crc `24DF0AA6` on v3; flash slot 1 on v2) and once with
 the direct crossing (slot 1's file on v3; SRAM slot 5 on v2), the card's
