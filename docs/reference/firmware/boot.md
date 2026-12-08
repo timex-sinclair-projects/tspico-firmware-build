@@ -362,7 +362,9 @@ says so (below). The steps, in order:
    `rom_bankapi_hosttest.py` (the Timex bank API, from RAM 6200h and from
    the 64-column copy), `rom_xcross_hosttest.py` (the direct crossing and
    the frame interrupt, against CALL_BANK and HOME's own interrupt routine,
-   with the card's late switch modelled) and `rom_rchan_hosttest.py` (the
+   with the card's late switch modelled), `xcross_hw_hosttest.py` (the
+   crossing's hardware test, `basic/SD/TAP/test/xcross.bas`: its DATA lines
+   against its assembly, and its routines) and `rom_rchan_hosttest.py` (the
    `r:` channels, against the firmware's own `ramdisk.Disk`).
    ROM 2.4 and its two halves, and ROM 2.5, are uploaded as `tspico-fdd-rom`.
 7. **MicroPython v1.29.0**, cloned shallow.

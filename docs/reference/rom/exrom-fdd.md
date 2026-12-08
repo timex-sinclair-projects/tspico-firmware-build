@@ -1747,8 +1747,50 @@ breakpoints around the command, one run each for the new figures):
 CALL_BANK, SAVE_STATUS or RESTORE_STATUS; what the board still costs is
 HOME's four direct BANK_ENABLE calls a command.
 
-Not yet run on a 2068. The card's late switch (below) is modelled in the
-host test; ZEsarUX switches at once.
+**On a 2068** (2026-12-08): the v3 card, firmware 2.5.4, 32 columns;
+whether the Megabank board was in the 2068 was not noted.
+[`xcross.bas`](../../../basic/SD/TAP/test/xcross.bas) run once on ROM 2.5 as
+it was (crc `24DF0AA6`) and once with the direct crossing, the card's
+telemetry on for the Pico's clock:
+
+| | Before | The direct crossing |
+|---|---|---|
+| `tpi:info`'s screen (529 bytes) taken and printed: the last byte queued to the command's end, median of 10 | 2,149 ms | 443 ms |
+| one turn of the test's `tpi:info` loop | 2,981 ms | 1,256 ms |
+| `tpi:path`'s answer taken and printed, median of 30 | 219 ms | 111 ms |
+| one turn of its `tpi:path` loop | 537 ms | 413 ms |
+| FRAMES behind the Pico's clock (at 60 a second) over the `tpi:info` loop | 32.6% | 5.3% |
+| the same over the `tpi:path` loop | 15.4% | 1.6% |
+| `tpi:path` screens that differed from the first | 0 of 30 | 0 of 30 |
+| bank switches the first read after the `OUT` already saw (about 2 µs) | 1,024 of 1,024 | 1,024 of 1,024 |
+
+So on the v3 card the wait below never loops, and FRAMES, which loses time
+while the module prints under either ROM, loses less *(why either loses
+frames is not traced)*. Not yet run on the v2 board, where the late switch
+was seen, nor in 64-column mode; the host test models the late switch and
+ZEsarUX switches at once.
+
+**The hardware test.** `xcross.bas` POKEs
+[`xcross.asm`](../../../basic/SD/TAP/test/xcross.asm) (not the kernel: the
+test's own code, beside it in `basic/SD/TAP/test/`) in at 60000 and saves
+its results as `xcres.tap`:
+
+| `USR` | What |
+|---|---|
+| 60000 | 256 trials, interrupts off for each: chunks 0–1 to the EXROM and back, twice, watching one of `WAITROM`'s probe bytes each time. One byte a switch at 61200: 0–4, which of five `LD r,(HL)` 7 T-states apart first read the new ROM (the first about 7 T after the `OUT`); 5–254, the turn of a 37 T loop after those (its first read about 170 T after); 255, never |
+| 60003 | FRAMES' three bytes to the next place from 62300 |
+| 60006 | BC = the sum of the display file's 6,144 bytes |
+
+It then runs `SAVE "tpi:path"` 30 times and `SAVE "tpi:info"` 10 times,
+each character printed being one crossing, summing the screen and noting
+FRAMES after each. `tpi:info`'s screens differ from one to the next (it
+shows the Pico's free RAM); `tpi:path`'s must not.
+[`tools/xcross-hw.py`](../../../tools/xcross-hw.py) `report` reads the
+tape and, given `pico-serial.py watch`'s log of the run, sets FRAMES
+against the Pico's clock; its docstring has the steps of a run. `data`
+writes the program's DATA lines from the assembly, and
+`xcross_hw_hosttest.py` (CI) checks they agree and runs the three routines
+against the host test's late card.
 
 | Routine | RAM | What |
 |---|---|---|
