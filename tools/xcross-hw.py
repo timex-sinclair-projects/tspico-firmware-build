@@ -27,8 +27,11 @@ tools/pico-serial.py's; the firmware is stopped while files move):
 
 Telemetry gives the report the Pico's clock (each command's PROCESS_CMD
 lines); without watch.log it reports the switch and the screens only. Put
-TELEMETRY back to false afterwards if it was. To compare two ROMs, write the
-other one to slot 1, power-cycle the 2068 and run it again.
+TELEMETRY back to false afterwards if it was. To compare two ROMs, run it
+again on the other one: on the v3 card write that ROM to /slots/F01.bin and
+power-cycle the 2068; on the v2 board put it on the card as a .ROM, mount it,
+LOAD "" for the ROM loader, write it to an SRAM slot and boot that slot (a
+power cycle goes back to flash slot 1).
 
 `data` and `check` need sjasmplus.
 """
@@ -148,8 +151,12 @@ def telemetry(log):
 
 def phases(ev, cmd, n):
     """The last n `tpi:<cmd>` commands in the telemetry: each one's
-    (enter, the message queued, exit) in microseconds; None where the log has
-    no such line."""
+    (enter, SEND_MSG2's start, exit) in microseconds; None where the log has
+    no such line (tpi:path answers through SEND_MSG, whose one telemetry line
+    is not at the same point on both boards). The send's start and not the
+    last byte queued: the v3 card queues the whole answer at once and the v2
+    board hands it over as the 2068 takes it, so only start to exit means the
+    same on both."""
     starts = [i for i, e in enumerate(ev) if "PROCESS_CMD enter" in e[1] and "tpi:" + cmd in e[1]]
     out = []
     for a in starts[-n:]:
@@ -158,7 +165,7 @@ def phases(ev, cmd, n):
 
         def at(key):
             return next((t for t, s in seg if key in s), None)
-        out.append((seg[0][0], at("end_char written") or at("SEND_MSG2 enter") or at("SEND_MSG enter"), at("PROCESS_CMD exit")))
+        out.append((seg[0][0], at("SEND_MSG2 enter"), at("PROCESS_CMD exit")))
     return out
 
 
@@ -200,9 +207,11 @@ def cmd_report(args):
         f = fr[lo + n] - fr[lo + 1]
         want = us * 60 / 1e6
         each = us / 1e3 / (n - 1)
+        whole = [(e - a) / 1e3 for a, _, e in ph if e]
         printing = [(e - q) / 1e3 for _, q, e in ph if q and e]
-        print("  tpi:%s: %.0f ms a turn of the loop%s" % (
-            cmd, each, "; the 2068 took the answer and printed it in %.0f ms (median)" % statistics.median(printing) if printing else ""))
+        print("  tpi:%s: %.0f ms a turn of the loop; the command on the Pico, arrival to end, %.0f ms%s (medians)" % (
+            cmd, each, statistics.median(whole),
+            ", of which the answer sent, taken and printed %.0f ms" % statistics.median(printing) if printing else ""))
         print("      %d turns: %.3f s on the Pico, FRAMES counted %d; %.0f at 60 a second, so %.1f%% behind" % (
             n - 1, us / 1e6, f, want, 100 * (want - f) / want))
 

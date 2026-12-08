@@ -1747,28 +1747,33 @@ breakpoints around the command, one run each for the new figures):
 CALL_BANK, SAVE_STATUS or RESTORE_STATUS; what the board still costs is
 HOME's four direct BANK_ENABLE calls a command.
 
-**On a 2068** (2026-12-08): the v3 card, firmware 2.5.4, the Megabank
-board fitted, 32 columns.
-[`xcross.bas`](../../../basic/SD/TAP/test/xcross.bas) run once on ROM 2.5 as
-it was (crc `24DF0AA6`) and once with the direct crossing, the card's
+**On a 2068** (2026-12-08), 32 columns, firmware 2.5.4 on both boards:
+the v3 card with the Megabank board fitted, and the v2 board (V2.2; whether
+the Megabank board was fitted there was not noted).
+[`xcross.bas`](../../../basic/SD/TAP/test/xcross.bas) run on each, once on
+ROM 2.5 as it was (crc `24DF0AA6` on v3; flash slot 1 on v2) and once with
+the direct crossing (slot 1's file on v3; SRAM slot 5 on v2), the card's
 telemetry on for the Pico's clock:
 
-| | Before | The direct crossing |
-|---|---|---|
-| `tpi:info`'s screen (529 bytes) taken and printed: the last byte queued to the command's end, median of 10 | 2,149 ms | 443 ms |
-| one turn of the test's `tpi:info` loop | 2,981 ms | 1,256 ms |
-| `tpi:path`'s answer taken and printed, median of 30 | 219 ms | 111 ms |
-| one turn of its `tpi:path` loop | 537 ms | 413 ms |
-| FRAMES behind the Pico's clock (at 60 a second) over the `tpi:info` loop | 32.6% | 5.3% |
-| the same over the `tpi:path` loop | 15.4% | 1.6% |
-| `tpi:path` screens that differed from the first | 0 of 30 | 0 of 30 |
-| bank switches the first read after the `OUT` already saw (about 2 µs) | 1,024 of 1,024 | 1,024 of 1,024 |
+| | v3, before | v3, the crossing | v2, before | v2, the crossing |
+|---|---|---|---|---|
+| `tpi:info`'s screen (529 bytes; 531 on v2) sent, taken and printed: `SEND_MSG2`'s start to the command's end, median of 10 | 2,199 ms | 492 ms | 2,203 ms | 512 ms |
+| the whole `tpi:path` command on the Pico, median of 30 | 225 ms | 118 ms | 227 ms | 119 ms |
+| one turn of the test's `tpi:info` loop | 2,981 ms | 1,256 ms | 2,689 ms | 988 ms |
+| one turn of its `tpi:path` loop | 537 ms | 413 ms | 540 ms | 414 ms |
+| FRAMES behind the Pico's clock (at 60 a second) over the `tpi:info` loop | 32.6% | 5.3% | 34.2% | 5.2% |
+| the same over the `tpi:path` loop | 15.4% | 1.6% | 14.5% | 1.4% |
+| `tpi:path` screens that differed from the first | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 |
+| bank switches the first read after the `OUT` already saw | 1,024 of 1,024 | 1,024 of 1,024 | 1,024 of 1,024 | 1,024 of 1,024 |
 
-So on the v3 card the wait below never loops, and FRAMES, which loses time
-while the module prints under either ROM, loses less *(why either loses
-frames is not traced)*. Not yet run on the v2 board, where the late switch
-was seen, nor in 64-column mode; the host test models the late switch and
-ZEsarUX switches at once.
+The first read is sampled about 7 T-states (2 µs) after the `OUT`, so a
+switch about a microsecond late is not told apart from one at once; what
+the 4,096 switches show is that none was later than that, on either board,
+from flash or from SRAM, with the Pico otherwise idle. So the wait below
+did not loop in these runs. FRAMES loses time while the module prints
+under either ROM, and less with the crossing *(why either loses frames is
+not traced)*. Not yet run in 64-column mode; the host test models the late
+switch and ZEsarUX switches at once.
 
 **The hardware test.** `xcross.bas` POKEs
 [`xcross.asm`](../../../basic/SD/TAP/test/xcross.asm) (not the kernel: the
