@@ -1128,8 +1128,20 @@ async function init() {
     // marked, not chosen.
     const detected = detectOS()
     if (detected) $(detected === 'windows' ? 'os-windows' : 'os-mac').classList.add('detected')
+    // ?via=serial needs no boot ROM, so Windows runs in the page too (passed
+    // on Windows 2026-12-08); the updater program stays a link away.
+    if (VIA_SERIAL) {
+        $('os-windows').dataset.os = 'browser'
+        $('os-windows').querySelector('.sub').textContent = 'Update in the browser: Chrome or Edge.'
+        $('os-lead').innerHTML = 'The update runs right in this page, on Windows too. ' +
+            'Prefer the program? <a href="' + $('win-download').href + '">Download TS-Pico-Updater.exe</a>.'
+    }
     for (const id of ['os-windows', 'os-mac']) {
-        $(id).addEventListener('click', () => chooseOS($(id).dataset.os, true))
+        $(id).addEventListener('click', () => {
+            chooseOS($(id).dataset.os, true)
+            $('os-windows').setAttribute('aria-pressed', String(id === 'os-windows'))
+            $('os-mac').setAttribute('aria-pressed', String(id === 'os-mac'))
+        })
     }
     $('win-anyway').addEventListener('click', (e) => {
         e.preventDefault()

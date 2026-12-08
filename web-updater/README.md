@@ -137,6 +137,10 @@ it ([serialinstall.js](serialinstall.js), [selfinstall.py](selfinstall.py)):
    port stays listed, and even opens, for the whole copy (about 14 s for
    firmware 2.5.4), until the watchdog reset.
 
+With `?via=serial`, Step 1's Windows card runs this route in the page
+instead of offering the updater program (the program stays a link in Step
+1's text); without it the page is unchanged.
+
 So a run does ROM updater → ROM update on the 2068 → firmware, each over
 serial, then the files step as usual; the wipe is part of each install.
 Nothing new has to be on the Pico first: it uses only what stock MicroPython
