@@ -14,7 +14,10 @@ two lines at a time as well, it measured faster than ROM 2.5 on the 2068
 (39 ms a scrolled line against 57), but David prefers a line at a time, so
 that is what the image is built with now. That build measures 77 ms a
 scrolled line on the 2068, 1.35 times ROM 2.5's.
-Nothing has run on a v2 card or a PicoVideo.
+On a v2 card the image boots into 64 columns, its three memory checks
+read the same, `NEW` comes back in the mode, and the scroll times the
+same; the rest of the checklist is open there too. Nothing has run on a
+PicoVideo.
 
 The first draft put 64 columns into the standard ROM as a mode. This one
 takes the OS-64 route instead: **separate boot images**, each with its own
@@ -400,7 +403,19 @@ Still open on the v3 card: the long edit line (3), `LIST` and the
 automatic listing (5), the Pico's commands (6), the Megabank (7, and
 whether the board was fitted for the runs above), the two power cycles
 (9), and the screen's colours; the image as now built has only been
-booted and timed. Not started: a v2 card.
+booted and timed.
+
+On a v2 card, 2026-12-08: the image (crc32 92735BF0) went onto the SD card
+as `/TAP/TS64.ROM`, for the ROM Loader to write; the slot suggested was
+SRAM slot 5, as for the direct crossing's test on that card. David's
+report is the timing program's three figures, "45, 401, 77": the same
+frame counts and the same 77 ms as on the v3 card. The 60 lines at 401
+frames are the 64-column scroll (ROM 2.5 would be nearer 330), so the
+image booted from the slot and loaded a program from the card there. He
+then confirmed the rest of what was asked: "can confirm the proper banner
+and peek values. NEW worked." So points 1, 2, 4 and 8 hold on the v2 card
+(1 without the detail of the colours). Points 3, 5 to 7 and the colours
+are open there, as on the v3; point 9 does not apply to an SRAM slot.
 
 **Loading it, v3 card.** A boot image is a 32K file in `/slots` on the
 Pico's flash. With the card on USB:
@@ -425,7 +440,11 @@ or shows nothing is undone by switching off and on twice.
 
 **Loading it, v2 card.** Mount `TSPICO-64.ROM` and `LOAD ""` runs the ROM
 updater, which writes the flash slot you pick; use an empty one, then
-`SAVE "tpi:boot" CODE 2,n: NEW`. I have not tried this with this image.
+`SAVE "tpi:boot" CODE 2,n: NEW`. As run on 2026-12-08: the file was
+`/TAP/TS64.ROM`, `LOAD "tpi:TS64.ROM"` then `LOAD ""`, an SRAM slot
+(answer 1, then 5), and `y` at the Loader's "Boot to ROM ... NOW". An
+SRAM slot erases nothing in flash and is gone at power-off, when the v2
+boots ROM 2.5 again.
 
 **What to check**, in this order, with the result or a photo of anything
 that differs:

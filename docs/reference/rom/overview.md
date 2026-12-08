@@ -508,7 +508,10 @@ the image with the faster scroll then ran there moving two lines at a time
 (`SCROLL_BY` 2) and was timed; the image as committed, a line at a time,
 booted there, loaded the timing program from the card and was timed (77 ms
 a scrolled line against ROM 2.5's 57), and the rest of the checklist has
-not been run on it. Nothing has run on a v2 card. Known gaps: PLOT, DRAW, CIRCLE
+not been run on it. On a v2 card the same image was loaded by the ROM
+Loader the same day: it booted into 64 columns, the three memory checks
+matched, `NEW` came back in the mode, and the timing program gave the same
+frame counts and 77 ms. Known gaps: PLOT, DRAW, CIRCLE
 and SCREEN$ use the first display file only; COPY is unchanged; a dock
 cartridge starts before `C64_BOOT`; the Pico's own listings are laid out
 for 32 columns; and the EXROM's calls to fixed bank-code addresses on

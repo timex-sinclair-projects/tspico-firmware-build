@@ -406,7 +406,8 @@ readings):
 | TS-Pico 64 with the faster mover, `SCROLL_BY` 2 | 39 |
 | TS-Pico 64 as committed, `SCROLL_BY` 1 | 77 |
 
-So on the 2068 the image's scroll is 1.35 times ROM 2.5's, a line. The
+The third row read the same on a v2 card, to the frame (45 and 401). So
+on the 2068 the image's scroll is 1.35 times ROM 2.5's, a line. The
 first two rows are from the program as first written, which reads FRAMES'
 three bytes one after another. The third is from a second version that
 reads FRAMES until two reads agree and prints the frame counts: 45 frames
@@ -510,5 +511,6 @@ has run on a 2068 as source; the standard block's bytes are the ROM's,
 which has. On a 2068 with a v3 card, 2026-12-08, the 64-column block ran
 as first built, then with the faster mover at `SCROLL_BY` 2, then as
 committed at `SCROLL_BY` 1; there it was only loaded, run through the
-timing program and timed
+timing program and timed, and the same on a v2 card, where it also came
+back from `NEW`
 ([64-column-proposal.md](../../64-column-proposal.md)).
