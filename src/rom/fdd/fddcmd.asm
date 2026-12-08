@@ -142,7 +142,16 @@ STREAM_N        EQU $5CCB          ; OPEN/CLOSE #: the stream ($140F)
 H_EXPT_1NUM     EQU $1BE5          ; HOME: syntax class $06 -- a numeric expression
 H_FIND_INT2     EQU $1F23          ; HOME: the number on the stack -> BC, Report B
 ERR_SP          EQU $5C3D
-BANK_SP         EQU $65CE          ; the RAM bank-call stack pointer
+; The TS-Pico 64 image (-DCOL64, with -DMEGABANK) runs in the 2068's 64-column
+; mode from its boot on. The video-mode service has then moved the stack and
+; the bank code from 6000h-683Fh to F7C0h, so what this module reads there at
+; run time is RBASE higher. (MB_DETECT writes its two bytes before the move.)
+    IFDEF COL64
+RBASE           EQU $97C0
+    ELSE
+RBASE           EQU 0
+    ENDIF
+BANK_SP         EQU $65CE+RBASE    ; the RAM bank-call stack pointer
 H_TRAP          EQU $14B2          ; HOME: GUARDED's error trap
 BEEPER          EQU $2000          ; EXROM: JP to the relocated HOME BEEPER
 READ_DELAY      EQU 16             ; x 16 T-states between data-phase reads (~75 us)
@@ -2878,6 +2887,78 @@ MB_CALL_HOME:
         ret
 
     ENDIF   ; MEGABANK
+
+    IFDEF COL64
+;------------------------------------------------------------------------------
+; C64_BOOT -- the TS-Pico 64 image: into the 64-column mode at the end of the
+; boot, and of NEW, which runs the same path. build-rom.py --col64 points the
+; boot's last jump (EXROM 091Bh, JP 099Ah) here. BASIC's pointers are set and
+; empty, the bank code is at 6200h, and nothing has been printed: the image's
+; HOME does not clear the screen or print the copyright line at 0DDFh, because
+; its print routines write to the second display file, which until now was the
+; stack and the bank code.
+;
+; Timex's video-mode service (0E8Eh, A = 6) does the work: UDG to P_RAMT
+; moves down 840h, the stack and bank code go to F7C0h-FFFFh, BASIC moves up
+; past the second display file, VIDMOD = 6 and port FFh is set. It leaves
+; RAMTOP and P_RAMT alone, so BASIC could grow over what it moved; they are
+; lowered here. After NEW, UDG and P_RAMT are still the lowered ones: the
+; UDGs are put back up first, for the service to move down again.
+;------------------------------------------------------------------------------
+X_VIDSVC        EQU $0E8E          ; EXROM: the video-mode service, A = the mode
+X_EX_CLS        EQU $220A          ; EXROM: HOME's CLS, through the thunk
+X_EX_PO_MSG     EQU $03ED          ; EXROM: HOME's PO-MSG, the same way
+X_BOOT_END      EQU $099A          ; EXROM: the boot's way back to HOME (0E2Fh)
+X_BANNER        EQU $1C5D          ; EXROM: the banner's 41 bytes, which run at 5B00h
+H_COPYRIGHT     EQU $1117          ; HOME: Timex's copyright line, a message table
+RAMTOP          EQU $5CB2
+P_RAMT          EQU $5CB4
+UDG_SV          EQU $5C7B
+C64_TOP         EQU $F7BF          ; the last byte below the moved stack and bank code
+C64_SHIFT       EQU $0840          ; how far the service moves UDG to P_RAMT down
+
+C64_BOOT:
+        ld      hl,(P_RAMT)
+        ld      a,h
+        inc     a
+        jr      z,.sw              ; FFxxh: power-on, nothing moved yet
+        ld      de,(UDG_SV)        ; NEW: put UDG..P_RAMT back up
+        and     a
+        sbc     hl,de
+        inc     hl
+        ld      b,h
+        ld      c,l                ; BC = their length
+        ld      hl,C64_SHIFT
+        add     hl,de
+        ld      (UDG_SV),hl
+        ex      de,hl              ; HL = from, DE = to, 840h higher
+        ldir
+        ld      hl,$FFFF
+        ld      (P_RAMT),hl
+.sw:    ld      a,6
+        call    X_VIDSVC
+        ld      hl,C64_TOP
+        ld      (P_RAMT),hl
+        ld      hl,(UDG_SV)
+        dec     hl                 ; RAMTOP: no higher than the byte below the UDGs
+        ld      de,(RAMTOP)
+        and     a
+        sbc     hl,de
+        jr      nc,.rt             ; a CLEAR kept across NEW is lower: leave it
+        add     hl,de
+        ld      (RAMTOP),hl
+.rt:    call    X_EX_CLS           ; what 0DDFh-0DECh did, now that there is a screen
+        xor     a
+        ld      de,H_COPYRIGHT
+        call    X_EX_PO_MSG
+        ld      hl,X_BANNER        ; and the TS-Pico's line (EXROM 1C49h, which
+        ld      de,$5B00           ; this image skips)
+        ld      bc,$0029
+        ldir
+        call    $5B00
+        set     5,(iy+$02)         ; TV_FLAG: the lower screen is to be cleared
+        jp      X_BOOT_END
+    ENDIF   ; COL64
 
 
 FDD_END:

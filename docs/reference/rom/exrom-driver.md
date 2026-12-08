@@ -119,7 +119,10 @@ chunk from any board bank mapped there ([exrom-fdd.md](exrom-fdd.md#mb_call_home
 
 The genuine CALL_B: `PUSH AF / LD A,(5CC2h) / AND A / JR Z / POP AF /
 JP FD90h` (64-column video) or `POP AF / JP 65D0h` — the RAM copy of the
-2068's CALL_BANK. Touches no ports itself. 0F8Ah is the no-return
+2068's CALL_BANK. In ROM 2.5 the two `JP`s go to F9C0h and 6200h, `X_CALL`,
+which makes the EXROM's calls into HOME itself and passes the rest to
+CALL_BANK ([exrom-fdd.md](exrom-fdd.md#the-direct-crossing-xcrossasm)).
+Touches no ports itself. 0F8Ah is the no-return
 GOTO_B (to FD32h/6572h). HOME keeps a byte-for-byte copy at 040Dh
 ([home.md](home.md#03fch-into-the-exrom-and-back-v11)).
 

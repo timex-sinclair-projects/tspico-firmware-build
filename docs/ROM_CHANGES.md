@@ -28,7 +28,7 @@ sources are listed [at the end](#sources).
 | **2.2** | `src/rom/TSPICO-22.ROM`, crc 8363E100 | 2.1 plus a 16th patch (EXROM 20BEh) and two module fixes: `tpi:tape` keeps the printer switch ([TAPE_MODE](#tape_mode-tpitape-keeps-the-printer-switch), #176) and a pre-load of 0 is Report J ([PRELOAD](#preload-a-pre-load-of-0-is-report-j), #179). The module is 1919 bytes, 3000h–377Eh. It shipped with firmware 2.2 and 2.2.1. |
 | **2.3** | `src/rom/TSPICO-23.ROM` until 2.4, crc D7352D58 (as released in 2.3.1) | 2.2 plus four patches and `PS_READ`: keys go to the Pico as typed (0572h) and function 86h/88h goes on round its loop after `N`, the Pico ending it with 03h (21F0h, #227); command pre-headers carry the ROM's version, 23h, in byte 2 (1BB5h and the module); the string reader passes control-code values and bytes ≥ 80h through (045Fh → `PS_READ` at 377Fh, #228). FDD_VERSION 8. It shipped with firmware 2.3 and 2.3.1. |
 | **2.4** | `src/rom/TSPICO-24.ROM`, crc 96D7CEAA | 2.3 plus three patches and module code: COPY goes through the disk hook (19D7h, 25D6h) and MOVE renames ([below](#rom-24-copy-and-move)); `LIST "x"` shows a file and `RESTORE #n` rewinds one (19AFh, 19D0h, [below](#rom-24-list-and-restore)); `OPEN #n,"v:"` opens the v3 card's speech ([below](#rom-24-the-speech-channel), #375) and `OPEN #n,"x:"` a command channel ([below](#rom-24-the-command-channel), #404); `CAT #n` writes a listing into a file ([below](#rom-24-cat-n), #404). Version marker 24h. The module is 2456 bytes, 3000h–3997h, FDD_VERSION 9. Needs the matching firmware. It shipped with firmware 2.4; it is still built and checked in CI as the previous release. |
-| **2.5** | `src/rom/TSPICO-25.ROM`, crc 24DF0AA6 (`TSPICO-MB.ROM`, the Megabank test ROM, until it was promoted) | 2.4 built with `tools/build-rom.py --megabank`: the module assembled `-DMEGABANK`, with the TS-2068 Megabank's code after it, `rchan.asm` at EXROM 2400h, `bankapi.asm` over the RAM bank code, and 21 more patches ([below](#rom-25-the-ts-2068-megabank)). Rebuilt for #446 (no keyboard echo after `INPUT #`, item 7 [below](#rom-25-the-ts-2068-megabank)), #455 (the Pico's text leaves the scroll count alone, item 8) and #444 (`CAT ""` sends `tpi:idir`, six bytes at EXROM 3705h in the module); the image in release v2.5 was crc 44F90522, with the same version marker. Version marker 25h, FDD_VERSION 9. It runs with or without the board. This is the release ROM and the slot-1 image. |
+| **2.5** | `src/rom/TSPICO-25.ROM`, crc 888F8389 (`TSPICO-MB.ROM`, the Megabank test ROM, until it was promoted) | 2.4 built with `tools/build-rom.py --megabank`: the module assembled `-DMEGABANK`, with the TS-2068 Megabank's code after it, `rchan.asm` at EXROM 2400h, `bankapi.asm` and `xcross.asm` over the RAM bank code, and 20 more patches ([below](#rom-25-the-ts-2068-megabank)). Rebuilt for #446 (no keyboard echo after `INPUT #`, item 7 [below](#rom-25-the-ts-2068-megabank)), #455 (the Pico's text leaves the scroll count alone, item 8), #444 (`CAT ""` sends `tpi:idir`, six bytes at EXROM 3705h in the module) and the direct crossing (item 9); the image in release v2.5 was crc 44F90522, with the same version marker. Version marker 25h, FDD_VERSION 9. It runs with or without the board. This is the release ROM and the slot-1 image. |
 | **ZX v3** | `src/rom/TSPICO-ZX48-V3.BIN`, from `tspico-zx48-v3.asm` | The ZX v2 Spectrum ROM (crc B3D40C73), with a WAIT_RDY fix and `LOAD "tpi:…"`. |
 | **ZX v4** | `src/rom/TSPICO-ZX48-V4.BIN`, from the same source with `-DZXV=4` | v3 plus `SAVE "tpi:dir"`: it sends the op with bit 7 set and reads the reply in pieces (length 1–255, the bytes, … then 0), so a reply can be longer than 255 bytes. Flash slot 0's image (the flash image and the upgrade UF2) from 2026-10-03. |
 
@@ -699,6 +699,27 @@ What it adds over 2.4:
    screen. `PS_READ` now keeps the count it found and puts it back on both
    exits (`PS_END`, `PS_LOOPEND`, in the free bytes before 377Fh, so nothing
    after `PS_READ` moves). ROM 2.4 keeps the bug.
+9. **The direct crossing.** `src/rom/fdd/xcross.asm`, in the RAM of Timex's
+   function dispatcher (6200h, which nothing called) and interrupt handler.
+   The EXROM's calls into HOME, one for every character the module prints,
+   went through CALL_BANK: a frame, 17 port reads, BANK_ENABLE and
+   RESTORE_STATUS, about 4,000 T-states with no board and 8,400 with one,
+   when all that has to change is two bits of F4h and one of FFh. `X_CALL`
+   takes the call when it has no parameters and asks only for HOME's chunks
+   0–1 (or for every chunk when the rest are HOME already) and passes
+   anything else to CALL_BANK; `X_INT` does the same for the frame
+   interrupt while the EXROM is paged, which Timex's handler paid for 60
+   times a second. Each switch waits for the card with interrupts off
+   (item 6's late switch). One crossing is 895 T-states with or without the
+   board, the interrupt 1,176 instead of 3,533 or 7,672 (the Z80
+   interpreter). In ZEsarUX `SAVE "tpi:info"` takes 1.91 million T-states
+   instead of 3.88 million with no board, and 1.93 million instead of 6.45
+   million with one. On a 2068 (2026-12-08,
+   `basic/SD/TAP/test/xcross.bas`) `tpi:info`'s screen is sent and printed
+   in 492 ms instead of 2,199 on the v3 card and in 512 instead of 2,203 on
+   the v2 board, the Megabank board fitted for both; every bank switch
+   measured, 4,096 over the two boards, had taken effect by the first read.
+   Not yet run in 64-column mode, nor on a 2068 without the board.
 
 The patches (`MB_PATCHES` in build-rom.py), after the 2.4 patches:
 
@@ -708,7 +729,6 @@ The patches (`MB_PATCHES` in build-rom.py), after the 2.4 patches:
 | EXROM 0068h | `JP 1879h` → `JP 39F5h` | SA-BYTES → `R_SA` |
 | EXROM 00FCh | `JP 196Dh` → `JP 3A06h` | LD-BYTES → `R_LD` |
 | EXROM 1115h (RAM 6315h) | `FFh` → `00h` | the bank count starts at 0 |
-| EXROM 10B7h (RAM 62B7h) | 8 bytes → `LD DE,19` and NOPs | the interrupt handler's frame |
 | EXROM 13F8h (RAM 65F8h) | 8 bytes → `LD BC,19` and NOPs | CALL_BANK's frame |
 | EXROM 152Fh (RAM 672Fh) | 6 bytes → `LD BC,17` and NOPs | XFER_BYTES's frame |
 | EXROM 1522h, 152Bh, 15FFh | `F5`, `0A`, `F1` → `00`, `08`, `00` | XFER_BYTES: no `PUSH AF`/`POP AF`, so A returns the result |
@@ -725,9 +745,17 @@ The patches (`MB_PATCHES` in build-rom.py), after the 2.4 patches:
 
 Seven 2.4 patches have other bytes in 2.5 (`mb_after`): 2213h (`JP FN_EXT`),
 the channel stubs at HOME 1488h and the BEEPER tail at 041Ch (both to
-`FASTH`), and the four version patches (25h). `bankapi.asm` is assembled
-twice, at 0 and 97C0h, and the 64-column relocation table at EXROM 1D00h is
-rebuilt from the difference: 66 entries.
+`FASTH`), and the four version patches (25h). `bankapi.asm` and
+`xcross.asm` are each assembled twice, at 0 and 97C0h, and the 64-column
+relocation table at EXROM 1D00h is rebuilt from the difference: 71 entries.
+`xcross.asm`'s four `JP`s are not in `MB_PATCHES`: `xcross_splice` writes
+them from the assembly's symbols, after checking the bytes they replace:
+
+| Site | Before → after | What |
+|---|---|---|
+| EXROM 1000h–1106h (RAM 6200h–6306h) | Timex's function dispatcher and interrupt handler → `xcross.asm` | `X_CALL`, `X_INT`, `X_TICK` |
+| EXROM 0FA1h, 0FA5h | `JP FD90h`, `JP 65D0h` → `JP F9C0h`, `JP 6200h` | the bank-call dispatcher → `X_CALL` (64 columns, normal) |
+| EXROM 0042h, 0046h | `JP FA6Eh`, `JP 62AEh` → `JP FA49h`, `JP 6289h` | the interrupt entry → `X_INT` (64 columns, normal) |
 
 ## ZX Spectrum ROM v3
 

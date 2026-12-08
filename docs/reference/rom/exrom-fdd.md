@@ -44,30 +44,31 @@ the Pico Interface BIOS.
 
 | Source lines | EXROM | What |
 |---|---|---|
-| 44–170 | — | the `EQU`s: base, ROM addresses, system variables, the channel record, tokens |
-| 177–198 | 3000h–3020h | the vector table |
-| 200–211 | 3021h | `TAPE_MODE` |
-| 226–253 | 3029h | `G_BEEP` |
-| 255–331 | | the `G_*` entries, `GUARDED`, `JP_HL` |
-| 333–353 | | `FDD_MAIN`, the signature, `FDD_VERSION` (30AFh) |
-| 355–452 | | `FDD_CAT`, `FDD_ONE_ARG`, `FDD_MOVE`, `TWO_NAMES`, `MOVE_TO`, `NONSENSE`, `TOO_LONG` |
-| 454–528 | | the parsing helpers |
-| 530–635 | | building and sending a command: `BUILD_START` … `TPI_SEND`, `COPY_CSTR` |
-| 637–887 | | `f:` files: `F_HOOK`, `PEEK_NAME`, `SEND_FOPEN`, `TXX`, `TX_STR`, `WF_FAIL`, `C_FAIL`, `C_END2`, `FOPEN_TXT` |
-| 889–909 | | `LOWER_LOOP` (function 88h) |
-| 911–1480 | | the channel driver |
-| 1482–1500 | | `HEXDIG`, `STRLEN` |
-| 1502–1519 | to 3769h | the command strings, `MODE_R` |
-| 1521–1534 | 376Ah–3770h | `PRELOAD` |
-| 1536–1554 | 3771h–377Eh | 14 free bytes (`FFh`): `PS_READ` stays at 377Fh. With `-DMEGABANK`, `PS_READ`'s exits `PS_LOOPEND`, `PS_END`, `PS_PUT` (3771h–377Ch, #455), then 2 free |
-| 1556–1627 | 377Fh–37B4h | `PS_READ` (ROM 2.3's string reader) |
-| 1629–1836 | 37B5h–38ECh | `FDD_ENTRY`, `FDD_COPY` (COPY), `FDD_LIST` (LIST), `FDD_RESTORE` (RESTORE), `STRM_REC`, `STR_NEXT`, `HC_USE_ZERO`, `CMD_LIST`, `CMD_CD_MENU` |
-| 1838–1903 | 38EDh–3928h | the speech and command channels' helpers: `SPEC_KIND`, `DV_TEST`, `PUSH_LETTER`, `REC_FLAGS` (#375, #404) |
-| 1905–1910 | 3929h–3931h | `IN_DROP` (#404) |
-| 1912–1972 | 3932h–3997h | `CAT_HASH`, `CMD_CHCAT`: `CAT #n` (#404) |
-| 1974–2880 | 3998h–3E52h | only with `-DMEGABANK`: the Megabank build (`MB_BOOT`, `R_SA`, `R_LD`, `FN_EXT`, `MOVER`, …, `MB_DETECT`, `MB_CALL_HOME`) |
-| 2883–2884 | 3998h (3E53h) | `FDD_END` |
-| 2886–2898 | 2400h–2C77h | only with `-DMEGABANK`: `RCH_BASE`, `rchan.asm` included, `RCH_END` ([the `r:` channels](#the-r-channels-rchanasm-phase-9)) |
+| 44–179 | — | the `EQU`s: base, ROM addresses, system variables, the channel record, tokens |
+| 186–207 | 3000h–3020h | the vector table |
+| 209–220 | 3021h | `TAPE_MODE` |
+| 235–262 | 3029h | `G_BEEP` |
+| 264–340 | | the `G_*` entries, `GUARDED`, `JP_HL` |
+| 342–362 | | `FDD_MAIN`, the signature, `FDD_VERSION` (30AFh) |
+| 364–461 | | `FDD_CAT`, `FDD_ONE_ARG`, `FDD_MOVE`, `TWO_NAMES`, `MOVE_TO`, `NONSENSE`, `TOO_LONG` |
+| 463–537 | | the parsing helpers |
+| 539–644 | | building and sending a command: `BUILD_START` … `TPI_SEND`, `COPY_CSTR` |
+| 646–896 | | `f:` files: `F_HOOK`, `PEEK_NAME`, `SEND_FOPEN`, `TXX`, `TX_STR`, `WF_FAIL`, `C_FAIL`, `C_END2`, `FOPEN_TXT` |
+| 898–918 | | `LOWER_LOOP` (function 88h) |
+| 920–1489 | | the channel driver |
+| 1491–1509 | | `HEXDIG`, `STRLEN` |
+| 1511–1528 | to 3769h | the command strings, `MODE_R` |
+| 1530–1543 | 376Ah–3770h | `PRELOAD` |
+| 1545–1563 | 3771h–377Eh | 14 free bytes (`FFh`): `PS_READ` stays at 377Fh. With `-DMEGABANK`, `PS_READ`'s exits `PS_LOOPEND`, `PS_END`, `PS_PUT` (3771h–377Ch, #455), then 2 free |
+| 1565–1636 | 377Fh–37B4h | `PS_READ` (ROM 2.3's string reader) |
+| 1638–1845 | 37B5h–38ECh | `FDD_ENTRY`, `FDD_COPY` (COPY), `FDD_LIST` (LIST), `FDD_RESTORE` (RESTORE), `STRM_REC`, `STR_NEXT`, `HC_USE_ZERO`, `CMD_LIST`, `CMD_CD_MENU` |
+| 1847–1912 | 38EDh–3928h | the speech and command channels' helpers: `SPEC_KIND`, `DV_TEST`, `PUSH_LETTER`, `REC_FLAGS` (#375, #404) |
+| 1914–1919 | 3929h–3931h | `IN_DROP` (#404) |
+| 1921–1981 | 3932h–3997h | `CAT_HASH`, `CMD_CHCAT`: `CAT #n` (#404) |
+| 1983–2889 | 3998h–3E52h | only with `-DMEGABANK`: the Megabank build (`MB_BOOT`, `R_SA`, `R_LD`, `FN_EXT`, `MOVER`, …, `MB_DETECT`, `MB_CALL_HOME`) |
+| 2891–2961 | 3E53h–3EAEh | only with `-DCOL64`: `C64_BOOT` and its `EQU`s ([the TS-Pico 64 build](#the-ts-pico-64-build--dcol64)) |
+| 2964–2965 | 3998h (3E53h) | `FDD_END` |
+| 2967–2979 | 2400h–2C77h | only with `-DMEGABANK`: `RCH_BASE`, `rchan.asm` included, `RCH_END` ([the `r:` channels](#the-r-channels-rchanasm-phase-9)) |
 
 Labels inside a routine (`.bare`, `.loop`) are explained with it. Names
 that also exist elsewhere — CALL_HOME, SESSION_SETUP, READ_STATUS_BYTE,
@@ -1159,7 +1160,7 @@ statement and returns, and at run time **`tpi:list x`** goes to the Pico
 Why not scan the expression and look at its type: a scan in syntax mode
 done at run time inserts a second hidden number after each number in the
 line (the line has them already), and a scan in run mode evaluates the
-expression a second time (the comment at 1685–1689). So the test is lexical, and `LIST (a$)` counts as a number:
+expression a second time (the comment at 1694–1698). So the test is lexical, and `LIST (a$)` counts as a number:
 HOME's LIST then says Report C at the syntax pass.
 
 ### `FDD_RESTORE` (3819h)
@@ -1433,7 +1434,7 @@ zero words, then goes on as the thunk did (`EXX`, `CALL BANK_SWITCH`,
 `POP IX`, `RET`). It can't be patched in place: the thunk's `LD H,0` makes
 its zeros from FF00h's L, so FFFCh would push a parameter count of FCh, and
 CALL_BANK's copy of 266 bytes from SP, which on the 2068 sits just below
-6200h, moves the bank code (the interrupt handler at 62AEh included) for the
+6200h, moves the bank code (the interrupt handler included) for the
 whole call: a hang and reset, found by the ZEsarUX smoke test
 (`SAVE "tpi:ram"`) and now caught by `rom_bankapi_hosttest.py`. Reached from EXROM code, where
 chunk 1 is the EXROM.
@@ -1649,9 +1650,10 @@ share FFh bit 7, so one of them at a time. The crossings ask for both chunks (FE
 FFFCh after the patches below), so they are unaffected.
 
 **The frame.** SAVE_STATUS's frame was the bank count + 2 bytes; it is 19
-now whatever the count, and `build-rom.py` patches the three places that
-made room for it to constants (the interrupt handler at 62B7h, CALL_BANK
-at 65F8h, XFER_BYTES at 672Fh). With no board the 17 board bytes are saved
+now whatever the count, and `build-rom.py` patches the two places that
+made room for it to constants (CALL_BANK at 65F8h, XFER_BYTES at 672Fh);
+the third, the interrupt handler, is `X_INT` now
+([below](#the-direct-crossing-xcrossasm)), which makes its own. With no board the 17 board bytes are saved
 all the same (whatever the bus gives), but `RESTORE_BOARD` skips the 16
 registers (`NOBOARD`) and writes only the select (FDh, which `MB_DETECT`
 writes on any 2068) and the HSR. Earlier 2.5 builds sent the 16 to the
@@ -1661,12 +1663,14 @@ key loop.
 
 **64 columns.** The video-mode service copies 6000h–683Fh to F7C0h and
 adds 97C0h to each word the table at EXROM 1D00h lists. `build-rom.py`
-assembles bankapi.asm twice, with `RB` = 0 and 97C0h, and every word that
-differs by 97C0h goes in the table: 33 from bankapi.asm, plus the old
-entries outside 6316h–6571h, less the three frame operands, with the
+assembles bankapi.asm and xcross.asm twice each, with `RB` = 0 and 97C0h,
+and every word that differs by 97C0h goes in the table: 34 from
+bankapi.asm and 12 from xcross.asm, plus the old entries outside
+6200h–6306h and 6316h–6571h, less the two frame operands, with the
 genuine table's wrong entry 674Fh (a `CALL`'s opcode) corrected to 6744h
-(SAVE_STATUS's call in XFER_BYTES): 66 entries, ending 1D85h, in zeros that
-run to 1EDBh. `rom_bankapi_hosttest.py` runs the API from both copies.
+(SAVE_STATUS's call in XFER_BYTES): 71 entries, ending 1D8Dh, in zeros that
+run to 1EDBh. `rom_bankapi_hosttest.py` runs the API from both copies, and
+`rom_xcross_hosttest.py` the crossing.
 
 **Other bytes it patches** (`MB_PATCHES`):
 
@@ -1686,7 +1690,9 @@ What it doesn't change: the bank stack (65CEh's pointer, starting at 65CEh
 and growing down through the FFh bytes 658Eh–65CDh, which only look free),
 GOTO_BANK, CALL_BANK and XFER_BYTES apart from the bytes above, and HOME's
 own `LD BC,FF00h / CALL 6499h` sites (HOME taking all chunks, as Timex
-meant). The ROM writes the HSR directly only at boot (HOME 0E0Bh, 0E25h,
+meant). CALL_BANK is still what HOME's crossings into the EXROM run
+(03FCh, through HOME's own dispatcher at 040Dh); the EXROM's calls into
+HOME try `X_CALL` first ([below](#the-direct-crossing-xcrossasm)). The ROM writes the HSR directly only at boot (HOME 0E0Bh, 0E25h,
 EXROM 0049h, before `MB_BOOT` clears the owners) and in the mover. LEAP's
 own direct writes (F4h = 40h, then 0) would break the HSR rule for a board
 bank mapped elsewhere: a matter for a LEAP build for the board.
@@ -1708,6 +1714,190 @@ bank mapped elsewhere: a matter for a LEAP build for the board.
 | `RESTORE_BOARD` | RESTORE_STATUS's second half: FFh bit 7, the 16 registers (OWN0–7 first, each setting its SUB, then SUB0–7), the select, then the HSR whole. With no board (count 0) it jumps to `NOBOARD` before the registers |
 | `RESTORE_TAIL` | RAM 63F0h, inside RESTORE_BOARD: from here on the select and the HSR, IX stepped to the frame's last byte. Both paths, the board's and `NOBOARD`'s, end through it |
 | `NOBOARD` | RAM 6566h, in RESTORE_STATUS's spare bytes after its `JP RESTORE_BOARD`: IX += 16, past the registers no board needs, then `JP RESTORE_TAIL`. Without it the 16 went to the select port (FDh) with interrupts off, about 1300 T-states every bank crossing; the folder menu's key loop (POLL_KEYPRESS to KEY-SCAN through CALL_HOME) crosses without a pause, and in ZEsarUX with no board half the frame interrupts were lost (`FRAMES` up 24 a second; 52 with `NOBOARD`), enough to miss a key (`tools/emu/smoke.py`) |
+
+### The direct crossing (`xcross.asm`)
+
+`src/rom/fdd/xcross.asm`, assembled only by `build-rom.py --megabank`, is the
+EXROM's call into HOME and the frame interrupt with the EXROM paged, without
+Timex's bank call. It takes RAM 6200h–6306h (EXROM 1000h–1106h, in the block
+the boot copies to 6200h): Timex's function dispatcher (6200h–62ADh), which
+neither ROM calls, and its interrupt handler (62AEh–6306h), which `X_INT`
+replaces. The NMI handler at 6307h and everything above it stay where they
+were. It fills the 263 bytes exactly (an `ASSERT` at 6307h).
+
+Why. CALL_BANK is general: a 19-byte frame, the caller's parameters copied
+down and back, SAVE_STATUS (17 port reads), BANK_ENABLE, RESTORE_STATUS.
+The EXROM calls HOME once for every character the module prints, and none
+of those calls has parameters or leaves HOME's chunks 0–1: all that has to
+change is F4h's bits 0–1 and FFh bit 7. Timex's interrupt handler did the
+same work for HOME's keyboard scan, 60 times a second while the EXROM was
+paged. In the Z80 interpreter (`rom_xcross_hosttest.py`'s harness; the
+"before" column is the ROM before this file):
+
+| | Before, no board | Before, board | Now |
+|---|---|---|---|
+| `CALL_HOME` to a `RET` and back | 4,017 T | 8,456 T | 895 T |
+| the same with a board page mapped in chunk 5 | — | 8,407 T | 871 T |
+| the frame interrupt, EXROM 0038h to its `RET`, no key down | 3,533 T | 7,672 T | 1,176 T |
+
+Whole commands in ZEsarUX's Megabank build (T-states between two
+breakpoints around the command, one run each for the new figures):
+`SAVE "tpi:info"` went from 3,883,655 to 1,914,444 with no board and from
+6,445,930 to 1,930,509 with one; `SAVE "tpi:path"` from about 906,000 to
+749,000 and from about 1,125,000 to 763,000. In both, no call reached
+CALL_BANK, SAVE_STATUS or RESTORE_STATUS; what the board still costs is
+HOME's four direct BANK_ENABLE calls a command.
+
+**On a 2068** (2026-12-08), 32 columns, firmware 2.5.4 on both boards and
+the Megabank board fitted for every run: the v3 card, and the v2 board
+(V2.2).
+[`xcross.bas`](../../../basic/SD/TAP/test/xcross.bas) run on each, once on
+ROM 2.5 as it was (crc `24DF0AA6` on v3; flash slot 1 on v2) and once with
+the direct crossing (slot 1's file on v3; SRAM slot 5 on v2), the card's
+telemetry on for the Pico's clock:
+
+| | v3, before | v3, the crossing | v2, before | v2, the crossing |
+|---|---|---|---|---|
+| `tpi:info`'s screen (529 bytes; 531 on v2) sent, taken and printed: `SEND_MSG2`'s start to the command's end, median of 10 | 2,199 ms | 492 ms | 2,203 ms | 512 ms |
+| the whole `tpi:path` command on the Pico, median of 30 | 225 ms | 118 ms | 227 ms | 119 ms |
+| one turn of the test's `tpi:info` loop | 2,981 ms | 1,256 ms | 2,689 ms | 988 ms |
+| one turn of its `tpi:path` loop | 537 ms | 413 ms | 540 ms | 414 ms |
+| FRAMES behind the Pico's clock (at 60 a second) over the `tpi:info` loop | 32.6% | 5.3% | 34.2% | 5.2% |
+| the same over the `tpi:path` loop | 15.4% | 1.6% | 14.5% | 1.4% |
+| `tpi:path` screens that differed from the first | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 |
+| bank switches the first read after the `OUT` already saw | 1,024 of 1,024 | 1,024 of 1,024 | 1,024 of 1,024 | 1,024 of 1,024 |
+
+The first read is sampled about 7 T-states (2 µs) after the `OUT`, so a
+switch about a microsecond late is not told apart from one at once; what
+the 4,096 switches show is that none was later than that, on either board,
+from flash or from SRAM, with the Pico otherwise idle. So the wait below
+did not loop in these runs. FRAMES loses time while the module prints
+under either ROM, and less with the crossing *(why either loses frames is
+not traced)*. Not yet run in 64-column mode; the host test models the late
+switch and ZEsarUX switches at once.
+
+**The hardware test.** `xcross.bas` POKEs
+[`xcross.asm`](../../../basic/SD/TAP/test/xcross.asm) (not the kernel: the
+test's own code, beside it in `basic/SD/TAP/test/`) in at 60000 and saves
+its results as `xcres.tap`:
+
+| `USR` | What |
+|---|---|
+| 60000 | 256 trials, interrupts off for each: chunks 0–1 to the EXROM and back, twice, watching one of `WAITROM`'s probe bytes each time. One byte a switch at 61200: 0–4, which of five `LD r,(HL)` 7 T-states apart first read the new ROM (the first about 7 T after the `OUT`); 5–254, the turn of a 37 T loop after those (its first read about 170 T after); 255, never |
+| 60003 | FRAMES' three bytes to the next place from 62300 |
+| 60006 | BC = the sum of the display file's 6,144 bytes |
+
+It then runs `SAVE "tpi:path"` 30 times and `SAVE "tpi:info"` 10 times,
+each character printed being one crossing, summing the screen and noting
+FRAMES after each. `tpi:info`'s screens differ from one to the next (it
+shows the Pico's free RAM); `tpi:path`'s must not.
+[`tools/xcross-hw.py`](../../../tools/xcross-hw.py) `report` reads the
+tape and, given `pico-serial.py watch`'s log of the run, sets FRAMES
+against the Pico's clock; its docstring has the steps of a run. `data`
+writes the program's DATA lines from the assembly, and
+`xcross_hw_hosttest.py` (CI) checks they agree and runs the three routines
+against the host test's late card.
+
+| Routine | RAM | What |
+|---|---|---|
+| `X_CALL` | 6200h | CALL_BANK's fast path. CALL_BANK's stack on entry: the return, the result count, the parameter count, the bank word (chunk byte low, bank high), the routine |
+| `X_INT` | 6289h | the frame interrupt with the EXROM paged |
+| `X_TICK` | 62F1h | what HOME's own interrupt routine (0038h) does: FRAMES + 1 (three bytes) and `KEYBOARD`. HOME must be in chunks 0–2. BC, DE kept; HL isn't |
+| `X_END` | 6307h | the end of the code: the NMI handler's address, so no padding |
+
+**How it is reached.** `build-rom.py` (`xcross_splice`) writes the code and
+points four `JP`s at it, the normal one and the 64-column copy's in each of
+the EXROM's two dispatchers. Each is checked against the base first, and
+the targets come from the assembly's symbols:
+
+| EXROM | Before | Now |
+|---|---|---|
+| 0FA1h (`BANK_SWITCH`, VIDMOD non-zero) | `JP FD90h` (CALL_BANK's copy) | `JP F9C0h` (`X_CALL`'s) |
+| 0FA5h (`BANK_SWITCH`) | `JP 65D0h` (CALL_BANK) | `JP 6200h` (`X_CALL`) |
+| 0042h (the interrupt entry, VIDMOD non-zero) | `JP FA6Eh` | `JP FA49h` (`X_INT`'s copy) |
+| 0046h (the interrupt entry) | `JP 62AEh` | `JP 6289h` (`X_INT`) |
+
+HOME's copy of the dispatcher (040Dh) is not touched: HOME's crossings into
+the EXROM (03FCh, bank word FEFCh) go to CALL_BANK as before. So do the
+crossings that don't return (08DDh through 0F8Ah, and 001Eh), which go to
+GOTO_BANK (6572h).
+
+**`X_CALL`.** The fast path is taken when all of these hold; anything else
+is `JP CALL_BANK` with the stack and every register as they came:
+
+- both counts are 0 (all four bytes);
+- the bank is FFh, HOME;
+- the chunks the call asks to be HOME that aren't HOME now are exactly
+  chunks 0 and 1 (`(F4h OR chunk byte) XOR chunk byte` = 03h; a clear bit in
+  the chunk byte asks for that chunk). So FFFCh (`CALL_HOME`, through
+  `MB_CALL_HOME`) is fast whatever chunks 2–7 hold: a board page in the
+  mover's window stays mapped for the call, as CALL_BANK left it. FF00h
+  (the EXROM's 14 own `CALL 0F99h` sites, 034Dh–08D0h) is fast when chunks
+  2–7 are HOME already and goes to CALL_BANK when one isn't, since that
+  chunk has to change hands.
+
+The caller is EXROM code (only `BANK_SWITCH` comes here), so bits 0–1 set
+with FFh bit 7 set mean the EXROM in chunks 0–1 *(inferred: nothing in
+either ROM maps a board page in chunk 1 while EXROM code runs; one there
+would stop the return's wait)*.
+
+Fast: with interrupts off (`DI_SAVE`), F4h's bits 0–1 are cleared and, if
+that leaves F4h = 0, FFh bit 7 (the rule `TO_HOME` keeps: clear when no
+chunk is left off HOME, which ZX48 mode needs at rest). `WAITROM` waits for
+the card, the interrupt state goes back as it was (`EI_RESTORE`), the stack
+is cut down to the return with IX = the routine, and the routine is called.
+On its return: `DI_SAVE`, FFh bit 7 set, F4h's bits 0–1 set, `WAITROM`,
+`EI_RESTORE`, `RET`. FFh goes before F4h on the way back and after it on
+the way out, so chunk 0 is never the DOCK in between.
+
+- A, F, BC, DE, HL and the alternate set pass both ways. IX is the
+  routine's address in the routine, as CALL_BANK left it (both end in
+  `JP (IX)`), and is not kept: the callers `PUSH IX` / `POP IX` around the
+  call.
+- The interrupt state is the caller's in the routine and the routine's
+  afterwards, as with CALL_BANK.
+- Nothing goes on the bank stack (65CEh), so a report raised in HOME has
+  nothing to unwind, and finds HOME in chunks 0–1 with FFh bit 7 as at
+  rest. `GUARDED`'s trap is unaffected: it puts 65CEh back to what the
+  module's entry left, and nothing has moved it.
+- The board's registers are neither read nor written: with or without a
+  board the path is the same.
+
+**`X_INT`.** With the EXROM in chunks 0–1 and chunk 2 HOME (F4h AND 07h =
+03h): F4h's bits 0–1 cleared, `WAITROM`, `X_TICK`, the bits set, `WAITROM`,
+`EI`, `RET`. FFh is left alone (interrupts are off throughout, and the
+keyboard scan doesn't care). Any other map takes Timex's way, as its
+handler did: a 19-byte frame, SAVE_STATUS, GET_STATUS for HOME's chunks,
+BANK_ENABLE with chunks 0–2 added, `X_TICK`, RESTORE_STATUS (which leaves
+IX on the frame's last byte, so `INC IX / LD SP,IX` drops it).
+
+**The switch.** The TS-Pico serves both ROMs and follows a write to F4h
+some time after it, with nothing to bound it
+([the fast entry](#the-r-channels-rchanasm-phase-9) has the history). This
+code runs from RAM, so its own fetches don't care, but the routine it
+calls and the interrupt vector (0038h) do. `WAITROM` reads one byte in
+each chunk that differs between the two ROMs until both read as the ROM
+asked for, 54 T-states when the card has already switched; the bytes are
+the fast entry's own (`XP0`, `XP1` below), and `build-rom.py`
+(`xcross_check_probes`) checks all four in the image it writes. In
+`X_CALL` interrupts are off from the `OUT` to the last read: an interrupt
+in between would fetch 0038h from whichever ROM the card still had.
+
+**64 columns.** Assembled twice like bankapi.asm; its 12 address words are
+in the relocation table (above), and `BANK_SWITCH` and the interrupt entry
+pick the copy by VIDMOD as they did.
+
+#### Its constants
+
+| Name | What |
+|---|---|
+| `RB` | 0, or 97C0h for the 64-column assembly (`-DRB=`), as bankapi.asm |
+| `HSR`, `DEC` | F4h and FFh |
+| `FRAMES` | 5C78h, the frame counter |
+| `KEYBOARD` | HOME 02E1h, the keyboard scan the interrupt routine calls |
+| `XP0`, `XP0_HOME`, `XP0_EXROM` | 128Eh in chunk 0, the displacement of the fast entry's switch loop: FCh in HOME, 04h in the EXROM |
+| `XP1`, `XP1_HOME`, `XP1_EXROM` | 2C8Ch in chunk 1: HOME's `JP (HL)` (E9h), the EXROM's `JP FX_ENTRY` (C3h) |
+| `GET_STATUS`, `BANK_ENABLE`, `SAVE_STATUS`, `RESTORE_STATUS`, `CALL_BANK` | RB + 6405h, 6499h, 651Eh, 654Ah, 65D0h: the bank code's entries, for `X_INT`'s slow path and `X_CALL`'s fallback |
 
 ### The `r:` channels (`rchan.asm`, phase 9)
 
@@ -1968,6 +2158,83 @@ letter, its length):
 | `CMD_RCHGROW` | 2C52h | `"tpi:rchgrow ",0` |
 | `CMD_RCHCLOSE` | 2C5Fh | `"tpi:rchclose ",0` |
 | `CMD_RMASK` | 2C6Dh | `"tpi:rmask ",0` |
+
+## The TS-Pico 64 build (`-DCOL64`)
+
+`tools/build-rom.py --col64` assembles the module with `-DMEGABANK` and
+`-DCOL64` for the TS-Pico 64 image, `build/TSPICO-64.ROM`: ROM 2.5 with a
+64-column screen ([overview.md](overview.md#ts-pico-64---col64),
+[home-screen.md](home-screen.md#the-64-column-block--dcol64),
+[64-column-proposal.md](../../64-column-proposal.md)). Without the define
+nothing here is assembled and the module is ROM 2.5's byte for byte. With
+it the module differs in two ways: three run-time addresses are 97C0h
+higher (`RBASE`), and `C64_BOOT` is appended at 3E53h–3EAEh (92 bytes; 337
+free to 3FFFh). No 2.5 address moves. It has run in the emulator only.
+
+### `RBASE`
+
+97C0h with `-DCOL64`, otherwise 0. The image is in video mode 6 from the
+end of its boot, and Timex's video-mode service has then moved the machine
+stack and the bank code from 6000h–683Fh to F7C0h–FFFFh. The module reads
+two things in that block at run time, and with `-DCOL64` reads them at
+their moved addresses: `BANK_SP` (65CEh + `RBASE` = FD8Eh), which `GUARDED`
+and `GUARD0` take the bank stack from, and `MB_MBBASE` + `RBASE` (FBC4h) in
+the `r:` channels' `RCH_FILL` and `BOARD_IO`. `MB_DETECT` writes
+`MB_MBBASE` and `MB_NBANKS` during the boot, before the move, at their
+6xxxh addresses, and that is unchanged. The bank code itself (bankapi.asm,
+xcross.asm) is moved and relocated by the service's table, as in ROM 2.5,
+and `MB_CALL_HOME` reaches it through Timex's entry at 0F99h, which picks
+the address by VIDMOD.
+
+### `C64_BOOT` (3E53h)
+
+The end of the image's boot, and of NEW, which runs the same path:
+`build-rom.py` points the boot's last jump (EXROM 091Bh, `JP 099Ah`) here.
+At that point BASIC's pointers are set and empty (`CALL 096Ch`), the bank
+code is at 6200h, the display is in mode 0 and nothing has been printed:
+the image's HOME does not clear the screen or print the copyright line at
+0DDFh–0DECh, and its EXROM skips the banner at 1C49h, because the
+64-column print routines write to the second display file, which until now
+holds the stack and the bank code.
+
+1. If P_RAMT is not FFxxh this is NEW, and UDG to P_RAMT are where an
+   earlier pass left them, 840h lower. They are copied back up (`LDIR`
+   from UDG to UDG + 840h, P_RAMT − UDG + 1 bytes), UDG is set 840h higher
+   and P_RAMT to FFFFh, so that the service finds the machine as it is at
+   power-on.
+2. `LD A,6 / CALL X_VIDSVC`. Timex's service checks there is room, moves
+   BASIC (CHANS to STKEND) up 12C0h past the second display file, moves UDG
+   to P_RAMT down 840h, moves 6000h–683Fh to F7C0h with `SP` and the saved
+   stack pointers, relocates the bank code, clears 6000h–7AFFh, sets VIDMOD
+   = 6 and writes the mode to port FFh.
+3. The service leaves RAMTOP and P_RAMT alone, so BASIC could grow over
+   what it moved. P_RAMT = `C64_TOP` (F7BFh), and RAMTOP = UDG − 1 (F717h)
+   unless it is already lower (a `CLEAR` kept across NEW).
+4. What the skipped code did: `X_EX_CLS`, the copyright line (`XOR A`,
+   `DE` = `H_COPYRIGHT`, `X_EX_PO_MSG`), and the TS-Pico's line, by copying
+   the banner's 41 bytes from `X_BANNER` to 5B00h and calling them there, as
+   1C49h does in ROM 2.5.
+5. TV_FLAG bit 5 set (the lower screen is to be cleared at the next key),
+   and `JP X_BOOT_END`, the boot's way back to HOME.
+
+So after the boot: VIDMOD 6, CHANS 7B00h, PROG 7B16h, STKEND 7B19h, UDG
+F718h, RAMTOP F717h, P_RAMT F7BFh (read back in the emulator). STKEND to
+RAMTOP is 31,742 bytes, 6,912 fewer than ROM 2.5's 38,654: the size of the
+second display file, 6000h–7AFFh.
+
+| Name | Value | What |
+|---|---|---|
+| `X_VIDSVC` | 0E8Eh | EXROM: Timex's video-mode service, `A` = the mode |
+| `X_EX_CLS` | 220Ah | EXROM: HOME's CLS through the thunk (`LD HL,08A6h / JP 03DDh`) |
+| `X_EX_PO_MSG` | 03EDh | EXROM: HOME's PO-MSG the same way |
+| `X_BOOT_END` | 099Ah | EXROM: where the boot's last jump went; it returns to HOME 0E2Fh |
+| `X_BANNER` | 1C5Dh | EXROM: the banner's code and text, 41 bytes that run at 5B00h |
+| `H_COPYRIGHT` | 1117h | HOME: Timex's copyright line, as a message table |
+| `RAMTOP` | 5CB2h | the 2068's RAMTOP |
+| `P_RAMT` | 5CB4h | the last byte of RAM |
+| `UDG_SV` | 5C7Bh | UDG, the user-defined graphics' address |
+| `C64_TOP` | F7BFh | the last byte below the moved stack and bank code |
+| `C64_SHIFT` | 0840h | how far the service moves UDG to P_RAMT down |
 
 ## Where comments, documents and the code disagree
 

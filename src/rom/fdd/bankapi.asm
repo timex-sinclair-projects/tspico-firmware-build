@@ -505,8 +505,9 @@ BANK_ENABLE:
 ;------------------------------------------------------------------------------
 ; SAVE_STATUS (651Eh): IX = 19 bytes: FFh, F4h, the board's registers 00h-
 ; 0Fh (OWN0-7, SUB0-7) and its register select (FDh). Out: IX = the last.
-; AF, BC, DE kept. CALL_BANK, XFER_BYTES and the interrupt handler at 62AEh
-; make room for 19 (patched in build-rom.py: they made the bank count + 2).
+; AF, BC, DE kept. CALL_BANK and XFER_BYTES make room for 19 (patched in
+; build-rom.py: they made the bank count + 2), and so does the interrupt
+; handler's slow path (X_INT, xcross.asm).
 ; With no board the 17 are written all the same (what the bus gives).
 ;------------------------------------------------------------------------------
 SAVE_STATUS:

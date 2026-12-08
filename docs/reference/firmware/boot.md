@@ -360,10 +360,23 @@ says so (below). The steps, in order:
    --verify`, `cmp` of `build/TSPICO-25.ROM` against `src/rom/TSPICO-25.ROM`
    (the slot-1 image must be exactly what the sources build),
    `rom_megabank_hosttest.py` (the boot reset, the mover and the `r:`
-   gates against a board model with the HSR rule) and
+   gates against a board model with the HSR rule),
+   `rom_screen_hosttest.py` (HOME's screen block from source, which both
+   builds compare with their image: the same bytes in three ROMs, its entry
+   points, and what it prints against a model of the screen, at 32 columns
+   and at 64 for the block assembled with `-DCOL64`, with its scroll and
+   "scroll?" at one, two and three lines a time;
+   [../rom/home-screen.md](../rom/home-screen.md)),
+   `build-rom.py --col64 --verify` (the TS-Pico 64 image, built to keep its
+   patches fitting and compared with nothing, since it is not committed;
+   [../rom/overview.md](../rom/overview.md#ts-pico-64---col64)) and
    `rom_bankapi_hosttest.py` (the Timex bank API, from RAM 6200h and from
-   the 64-column copy) and `rom_rchan_hosttest.py` (the `r:` channels,
-   against the firmware's own `ramdisk.Disk`).
+   the 64-column copy), `rom_xcross_hosttest.py` (the direct crossing and
+   the frame interrupt, against CALL_BANK and HOME's own interrupt routine,
+   with the card's late switch modelled), `xcross_hw_hosttest.py` (the
+   crossing's hardware test, `basic/SD/TAP/test/xcross.bas`: its DATA lines
+   against its assembly, and its routines) and `rom_rchan_hosttest.py` (the
+   `r:` channels, against the firmware's own `ramdisk.Disk`).
    ROM 2.4 and its two halves, and ROM 2.5, are uploaded as `tspico-fdd-rom`.
 7. **MicroPython v1.29.0**, cloned shallow.
 8. **The build stamp**: `cmp` of `src/TS/tspico.py` with
@@ -677,7 +690,7 @@ and DOCK slots by the `bank_sm` word, a nibble each
 | Slot | Size | Contents | Source | crc32 |
 |---|---|---|---|---|
 | 0 | 32K | TS-Pico ZX Spectrum ROM v4 | `src/rom/TSPICO-ZX48-V4.BIN` | `083655BF` |
-| 1 | 32K | TS-Pico TS-2068 ROM 2.5 | `src/rom/TSPICO-25.ROM` | `24DF0AA6` |
+| 1 | 32K | TS-Pico TS-2068 ROM 2.5 | `src/rom/TSPICO-25.ROM` | `888F8389` |
 | 2 | 32K | ZX Diagnostics v0.37 | base image | `FA54FB1D` |
 | 3 | 32K | Rodolfo Guerra's TK90/95 ROM | base image | `9554B434` |
 | 4–9 | — | spare | — | — |
