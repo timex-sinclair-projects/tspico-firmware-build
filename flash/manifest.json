@@ -17,7 +17,7 @@
       "size": 32768,
       "name": "TS-Pico TS-2068 ROM 2.5",
       "file": "../src/rom/TSPICO-25.ROM",
-      "crc32": "24DF0AA6"
+      "crc32": "EE83AACC"
     },
     {
       "slot": 2,

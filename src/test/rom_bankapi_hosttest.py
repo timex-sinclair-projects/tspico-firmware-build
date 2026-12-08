@@ -311,6 +311,65 @@ def suite(rom, wide):
           tag + "RESTORE_STATUS: OWN, SUB, the HSR and the select back; IX = the 19th byte")
     check(m.dec == 0xC0 and m.cpu.iff, tag + "RESTORE_STATUS: FFh bit 7 back, the rest as now (6.5.5); interrupts on again")
 
+    # --- the fast paths: a crossing with nothing owned ---
+    def fc_writes(m):
+        return [v for p, v in m.port_log if p == 0xFC]
+
+    m = Machine(rom, wide=wide)
+    m.call(SAVE_STATUS, ix=0x5E00)
+    m.port_log = []
+    m.be(EXROM, 0x03)                                   # a ROM crossing: CALL_BANK's FEFC
+    check(fc_writes(m) == [] and m.own == [0] * 8 and m.hsr == 0x03,
+          tag + "fast path: BANK_ENABLE EXROM with nothing owned writes no board register")
+    m.call(RESTORE_STATUS, ix=0x5E00)
+    check(fc_writes(m) == [] and m.own == [0] * 8 and m.hsr == 0 and m.cpu.ix == 0x5E12,
+          tag + "fast path: RESTORE_STATUS with nothing owned before or after writes no board register")
+
+    m = Machine(rom, wide=wide)
+    m.call(SAVE_STATUS, ix=0x5E00)                      # nothing owned in the frame
+    m.be(6, 0x20)                                       # the call maps bank 6 in chunk 5 ...
+    m.cpu.iff = False
+    m.port_out(0xFD, 0x0D)
+    m.port_out(0xFC, 3)                                 # ... page 3
+    m.call(RESTORE_STATUS, ix=0x5E00)
+    check(m.own == [0] * 8 and m.sub[5] == 5 and m.hsr == 0 and m.hsr_rule(),
+          tag + "RESTORE_STATUS: a chunk owned now, none in the frame: OWN5 = 0, SUB5 = 5 (from the frame)")
+
+    m = Machine(rom, wide=wide)
+    m.be(6, 0x20)
+    m.cpu.iff = False
+    m.port_out(0xFD, 0x0D)
+    m.port_out(0xFC, 3)
+    m.call(SAVE_STATUS, ix=0x5E00)                      # bank 6 page 3 in chunk 5 in the frame
+    m.be(HOME, 0x20)                                    # the call gives chunk 5 back
+    check(m.own[5] == 0, tag + "(chunk 5 HOME in between)")
+    m.call(RESTORE_STATUS, ix=0x5E00)
+    check(m.own[5] == 6 and m.sub[5] == 3 and m.hsr == 0x20 and m.hsr_rule(),
+          tag + "RESTORE_STATUS: owned in the frame, none now: OWN5 = 6, SUB5 = 3, its HSR bit after")
+
+    m = Machine(rom, wide=wide)
+    m.cpu.iff = False
+    m.port_out(0xFD, 2)
+    m.port_out(0xFC, 0xFE)                              # OWN2 = FEh: no owner
+    m.port_log = []
+    m.be(HOME, 0x01)
+    check(fc_writes(m) == [] and m.own[2] == 0xFE,
+          tag + "fast path: OWN2 = FEh is no owner, and BANK_ENABLE HOME leaves it (not made 0)")
+    m.call(SAVE_STATUS, ix=0x5E00)
+    m.cpu.iff = False
+    m.port_out(0xFD, 2)
+    m.port_out(0xFC, 0)                                 # 0 now, FEh in the frame
+    m.call(RESTORE_STATUS, ix=0x5E00)
+    check(m.own[2] == 0xFE and m.hsr_rule(), tag + "RESTORE_STATUS: an OWNn of FEh in the frame is written back")
+
+    m = Machine(rom, base=193, size=61, wide=wide)
+    m.be(253, 0x20)
+    check(m.own[5] == 253 and m.hsr == 0x20, tag + "ISBOARD: BASE 193, 61 banks: bank 253 (the last) is the board's")
+    m.be(192, 0x40)
+    check(m.own[6] == 0 and m.own[5] == 253, tag + "ISBOARD: bank 192 (below BASE) is not")
+    m.be(EXROM, 0x01)
+    check(m.own[5] == 253 and m.dec & 0x80, tag + "ISBOARD: EXROM (FEh, BASE + 61) is not: bank 253 kept")
+
     # --- XFER_BYTES ---
     for name, src, dst, srcb, dstb in (("direct (chunks 4 and 5)", 0x8000, 0xA100, 6, 8),
                                        ("through the buffer (both chunk 4)", 0x8000, 0x8100, 6, 8)):

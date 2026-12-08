@@ -144,20 +144,18 @@ PUT_WORD:
 ;------------------------------------------------------------------------------
 
 ; ISBOARD -- B: a bank number. Out: B as it was if it is one of the board's
-; banks (BASE to BASE + count - 1), else 0. A, F changed.
+; banks (BASE to BASE + count - 1), else 0. A, F changed. With no board the
+; count is 0 and nothing is below it, so no board needs no test of its own.
 ISBOARD:
-        ld      a,(NBANKS)
-        and     a
-        jr      z,.no
         push    hl
         ld      a,b
         ld      hl,MBBASE
         sub     (hl)
         ld      hl,NBANKS
-        cp      (hl)
+        cp      (hl)               ; carry: B - BASE < the count
         pop     hl
         ret     c
-.no:    ld      b,0
+        ld      b,0
         ret
 
 ; OWNMAP -- A: a bank (0: any bank). Out: A = the chunks it owns, bit n for
@@ -240,26 +238,35 @@ SAVE_BOARD:
         pop     af
         ret
 
-; RESTORE_BOARD -- RESTORE_STATUS's second half. D = the saved FFh, E = the
-; saved HSR (already ANDed in), IX at the saved HSR.
+; RESTORE_BOARD -- RESTORE_STATUS's third part, after its second (at 6563h,
+; FFh and IX). A = the bank count, BC = 8, E = the saved HSR (already ANDed
+; in), IX at the saved OWN7, 8 bytes on: the saved SUBn is at IX + n + 1 and
+; its OWNn 8 below.
+;
+; The fast path, chunk by chunk: OWNn 0 now and 0 in the frame (no owner
+; before or after) is left, and so is SUBn, which only shows in an owned
+; chunk (and a write to OWNn sets it to n anyway). Any other chunk gets OWNn
+; (which sets SUBn = n) and then SUBn from the frame, as the 16-register loop
+; did: an OWNn of FEh or FFh, now or in the frame, is written, not skipped.
+; With nothing owned, a crossing's restore reads 8 registers and writes none.
 RESTORE_BOARD:
-        in      a,(DEC)
-        xor     d
-        and     $7F
-        xor     d
-        out     (DEC),a            ; bit 7 from the frame, the rest as now
-        ld      c,PORT_DAT
-        ld      a,(NBANKS)
         and     a
-        jp      z,NOBOARD          ; no board: nothing to write
-        ld      b,0
-.lp:    inc     ix
+        jr      z,NOBOARD          ; no board: nothing to write
+.lp:    inc     ix                 ; IX at the saved SUBn
         ld      a,b
         out     (PORT_SEL),a
+        in      a,(PORT_DAT)       ; OWNn now
+        or      (ix-8)             ; and as saved
+        jr      z,.nx              ; 0 both: no owner before or after
+        ld      a,(ix-8)
+        out     (PORT_DAT),a       ; OWNn (sets SUBn = n)
+        ld      a,b
+        or      8
+        out     (PORT_SEL),a
         ld      a,(ix+0)
-        out     (c),a              ; OWN0-7 (each sets its SUB), then SUB0-7
-        inc     b
-        bit     4,b
+        out     (PORT_DAT),a       ; SUBn
+.nx:    inc     b
+        bit     3,b
         jr      z,.lp
 RESTORE_TAIL:
         inc     ix
@@ -272,6 +279,16 @@ RESTORE_TAIL:
         pop     bc
         pop     af
         ret
+
+; With no board, RESTORE_BOARD skips the 16 registers: IX past them (BC = 8),
+; then the select and the HSR as with one. Writing them anyway (to the select,
+; harmless) kept interrupts off for about 1300 T-states a crossing: the
+; folder menu's key loop crosses to HOME's KEY-SCAN without a pause, and in
+; ZEsarUX with no board half the frame interrupts landed in it and were
+; lost, in runs long enough to miss a key press (tools/emu/smoke.py).
+NOBOARD:
+        add     ix,bc
+        jr      RESTORE_TAIL
 
         ASSERT  $ <= RB+$6404
 
@@ -422,6 +439,11 @@ GET_NUMBER:
 ; (else to no board bank), and a board bank's chunks not asked for go back
 ; (NEWOWN) to HOME: their HSR bits, kept by TIMEX_HSR, are cleared. The HSR rule: every chunk the board owns afterwards keeps its HSR
 ; bit; bits are cleared before the owners change and set after.
+;
+; The fast path: for a bank that isn't one of the board's (HOME, EXROM, DOCK:
+; every ROM crossing) with no chunk owned by any bank (OWNMAP), the loops
+; would change nothing, so they are skipped. (The loops would also rewrite an
+; OWNn of FEh or FFh, both "none", as 0; the fast path leaves it.)
 ;------------------------------------------------------------------------------
 BANK_ENABLE:
         push    af
@@ -437,8 +459,14 @@ BANK_ENABLE:
         and     a
         jr      z,.f4
         call    ISBOARD            ; B: the board's bank, or 0
-        ld      l,0                ; L = the chunks the board will own
-        ld      c,0
+        ld      a,b
+        and     a
+        jr      nz,.slow           ; a board bank: the loops
+        call    OWNMAP             ; A = 0: the chunks any bank owns
+        and     a
+        jr      z,.f4              ; none, and none asked for: no OWNn changes
+.slow:  ld      l,0                ; L = the chunks the board will own
+        ld      c,l
         ld      d,1
 .pa:    ld      a,c
         out     (PORT_SEL),a
@@ -546,7 +574,7 @@ TIMEX_HSR:
         ld      a,c
         inc     a
         ret     z                  ; none: the select as it is
-        in      a,(DEC)
+SETDEC:in      a,(DEC)            ; (RESTORE_STATUS's entry, B = the saved FFh)
         xor     b
         and     $7F
         xor     b
@@ -572,19 +600,13 @@ RESTORE_STATUS:
         ld      e,(ix+0)           ; F4h
         in      a,(HSR)
         and     e
-        out     (HSR),a
+        out     (HSR),a            ; bits that go, before their owners do
+        ld      b,d
+        call    SETDEC             ; FFh bit 7 from the frame, the rest as now
+        ld      bc,8
+        add     ix,bc              ; IX at the saved OWN7
+        ld      a,(NBANKS)
         jp      RESTORE_BOARD
-
-; With no board, RESTORE_BOARD skips the 16 registers: IX past them, then
-; the select and the HSR as with one. Writing them anyway (to the select,
-; harmless) kept interrupts off for about 1300 T-states a crossing: the
-; folder menu's key loop crosses to HOME's KEY-SCAN without a pause, and in
-; ZEsarUX with no board half the frame interrupts landed in it and were
-; lost, in runs long enough to miss a key press (tools/emu/smoke.py).
-NOBOARD:
-        ld      bc,16
-        add     ix,bc
-        jp      RESTORE_TAIL
         ASSERT  $ <= RB+$6572
 
 

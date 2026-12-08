@@ -1635,6 +1635,26 @@ last the HSR whole. That is the HSR rule: OWN before its bit on the way in,
 the bit before OWN on the way out. With no board (count 0) only the HSR and
 FFh change.
 
+**The fast path.** When B isn't one of the board's banks (HOME, EXROM or
+DOCK, as in every ROM crossing) and `OWNMAP` with A = 0 says no chunk is
+owned by any bank, neither pass could change an OWNn, so both are skipped
+and only the HSR is written. That is the usual case (nothing mapped). The
+passes would also have rewritten an OWNn of FEh or FFh (both "none") as 0;
+the fast path leaves it. `RESTORE_BOARD` has one of its own, chunk by
+chunk: an OWNn that is 0 now and 0 in the frame is left, and so is its SUBn
+(which only shows in an owned chunk, and which a write to OWNn sets to n
+anyway); any other chunk gets OWNn and then SUBn from the frame, as before.
+So a crossing with nothing mapped reads the 8 OWN registers on the way back
+and writes none.
+
+With the board fitted, every crossing (each character a `tpi:` command
+prints, for one) paid both: measured in ZEsarUX, `SAVE "tpi:path"` took
+215,800 T-states more with the board than without it, 127,100 more with
+`BANK_ENABLE`'s fast path and 91,800 more with both; `SAVE "tpi:info"`
+(588 crossings) 2.56M, 1.25M and 0.97M more. What is left, about 1,600
+T-states a crossing, is `OWNMAP` in `BANK_ENABLE` and the 8 reads in
+`RESTORE_BOARD` (`SAVE_STATUS` reads the 17 with or without a board).
+
 **DOCK and EXROM get exactly the chunks asked for.** Timex's code tied the
 EXROM to chunks 0–1 (chunk 0 asked for meant both, and HOME taking chunk 0
 back also selected the DOCK). `TIMEX_HSR` doesn't: the EXROM can be put in
@@ -1699,15 +1719,16 @@ bank mapped elsewhere: a matter for a LEAP build for the board.
 | `PORT_SEL`, `PORT_DAT` | FDh and FCh, the board's ports (`MB_SEL`, `MB_DATA`) |
 | `HSR`, `DEC` | F4h and FFh |
 | `NBANKS` | RB + 6315h, the count |
-| `ISBOARD` | B = a bank: kept if BASE ≤ B < BASE + count, else 0 |
+| `ISBOARD` | B = a bank: kept if BASE ≤ B < BASE + count, else 0. No test for no board: with a count of 0 nothing is below it |
 | `OWNMAP` | A = a bank (0: any): the chunks it owns, bit n for chunk n; 0 with no board. OWNn of FEh or FFh counts as none |
 | `NEWOWN` | BANK_ENABLE's rule for one chunk: A = its OWNn, B the board bank (or 0), D its bit, E the chunks asked for; A = what OWNn must be |
 | `TIMEX_HSR` | BANK_ENABLE's first half (above): H = the HSR, FFh bit 7 set or cleared. Sits in SAVE_STATUS's slot |
 | `TO_HOME` | TIMEX_HSR's HOME and expansion-bank tail, in GET_STATUS's spare bytes (RAM 6440h): with H = 0, no DOCK or EXROM chunk left, FFh bit 7 cleared (the DOCK selected, as Timex's code left it); otherwise nothing |
 | `SAVE_BOARD` | SAVE_STATUS's second half: the 16 registers and the select. Reads only, but for the select |
-| `RESTORE_BOARD` | RESTORE_STATUS's second half: FFh bit 7, the 16 registers (OWN0–7 first, each setting its SUB, then SUB0–7), the select, then the HSR whole. With no board (count 0) it jumps to `NOBOARD` before the registers |
-| `RESTORE_TAIL` | RAM 63F0h, inside RESTORE_BOARD: from here on the select and the HSR, IX stepped to the frame's last byte. Both paths, the board's and `NOBOARD`'s, end through it |
-| `NOBOARD` | RAM 6566h, in RESTORE_STATUS's spare bytes after its `JP RESTORE_BOARD`: IX += 16, past the registers no board needs, then `JP RESTORE_TAIL`. Without it the 16 went to the select port (FDh) with interrupts off, about 1300 T-states every bank crossing; the folder menu's key loop (POLL_KEYPRESS to KEY-SCAN through CALL_HOME) crosses without a pause, and in ZEsarUX with no board half the frame interrupts were lost (`FRAMES` up 24 a second; 52 with `NOBOARD`), enough to miss a key (`tools/emu/smoke.py`) |
+| `RESTORE_BOARD` | RESTORE_STATUS's third part, entered with A = the count, BC = 8 and IX on the saved OWN7 (RESTORE_STATUS's second part, in its own slot after the HSR write at 6563h, puts FFh bit 7 back through `SETDEC` and sets those). With no board (count 0) it goes to `NOBOARD`. Otherwise, chunk by chunk: OWNn 0 now and in the frame is left with its SUBn (the fast path, above); else OWNn (setting SUBn = n) and then SUBn from the frame. Then the select and the HSR whole (`RESTORE_TAIL`) |
+| `RESTORE_TAIL` | RAM 63EBh, inside RESTORE_BOARD: from here on the select and the HSR, IX stepped to the frame's last byte. Both paths, the board's and `NOBOARD`'s, end through it |
+| `NOBOARD` | RAM 63FEh, after RESTORE_TAIL: IX += 8 more (BC = 8), past the registers no board needs, then `JR RESTORE_TAIL`. Without it the 16 went to the select port (FDh) with interrupts off, about 1300 T-states every bank crossing; the folder menu's key loop (POLL_KEYPRESS to KEY-SCAN through CALL_HOME) crosses without a pause, and in ZEsarUX with no board half the frame interrupts were lost (`FRAMES` up 24 a second; 52 with `NOBOARD`), enough to miss a key (`tools/emu/smoke.py`) |
+| `SETDEC` | RAM 6540h, TIMEX_HSR's last six bytes: FFh bit 7 = B's, the rest as it is. RESTORE_STATUS calls it with B = the saved FFh |
 
 ### The `r:` channels (`rchan.asm`, phase 9)
 

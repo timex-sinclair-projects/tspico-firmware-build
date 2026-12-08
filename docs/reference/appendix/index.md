@@ -1405,22 +1405,23 @@ regenerate it when a line number moves (the test checks that it is current).
 | `NBANKS` | label | [55](../../../src/rom/fdd/bankapi.asm#L55) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
 | `GET_WORD` | label | [78](../../../src/rom/fdd/bankapi.asm#L78) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
 | `PUT_WORD` | label | [113](../../../src/rom/fdd/bankapi.asm#L113) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `ISBOARD` | label | [148](../../../src/rom/fdd/bankapi.asm#L148) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `OWNMAP` | label | [165](../../../src/rom/fdd/bankapi.asm#L165) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `NEWOWN` | label | [202](../../../src/rom/fdd/bankapi.asm#L202) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `SAVE_BOARD` | label | [223](../../../src/rom/fdd/bankapi.asm#L223) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `RESTORE_BOARD` | label | [245](../../../src/rom/fdd/bankapi.asm#L245) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `RESTORE_TAIL` | label | [264](../../../src/rom/fdd/bankapi.asm#L264) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `MBBASE` | label | [283](../../../src/rom/fdd/bankapi.asm#L283) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `GET_STATUS` | label | [296](../../../src/rom/fdd/bankapi.asm#L296) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `TO_HOME` | label | [343](../../../src/rom/fdd/bankapi.asm#L343) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `GET_CHUNK` | label | [357](../../../src/rom/fdd/bankapi.asm#L357) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `GET_NUMBER` | label | [380](../../../src/rom/fdd/bankapi.asm#L380) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `BANK_ENABLE` | label | [426](../../../src/rom/fdd/bankapi.asm#L426) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `SAVE_STATUS` | label | [512](../../../src/rom/fdd/bankapi.asm#L512) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `TIMEX_HSR` | label | [536](../../../src/rom/fdd/bankapi.asm#L536) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `RESTORE_STATUS` | label | [565](../../../src/rom/fdd/bankapi.asm#L565) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
-| `NOBOARD` | label | [584](../../../src/rom/fdd/bankapi.asm#L584) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `ISBOARD` | label | [149](../../../src/rom/fdd/bankapi.asm#L149) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `OWNMAP` | label | [163](../../../src/rom/fdd/bankapi.asm#L163) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `NEWOWN` | label | [200](../../../src/rom/fdd/bankapi.asm#L200) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `SAVE_BOARD` | label | [221](../../../src/rom/fdd/bankapi.asm#L221) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `RESTORE_BOARD` | label | [252](../../../src/rom/fdd/bankapi.asm#L252) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `RESTORE_TAIL` | label | [271](../../../src/rom/fdd/bankapi.asm#L271) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `NOBOARD` | label | [289](../../../src/rom/fdd/bankapi.asm#L289) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `MBBASE` | label | [300](../../../src/rom/fdd/bankapi.asm#L300) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `GET_STATUS` | label | [313](../../../src/rom/fdd/bankapi.asm#L313) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `TO_HOME` | label | [360](../../../src/rom/fdd/bankapi.asm#L360) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `GET_CHUNK` | label | [374](../../../src/rom/fdd/bankapi.asm#L374) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `GET_NUMBER` | label | [397](../../../src/rom/fdd/bankapi.asm#L397) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `BANK_ENABLE` | label | [448](../../../src/rom/fdd/bankapi.asm#L448) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `SAVE_STATUS` | label | [540](../../../src/rom/fdd/bankapi.asm#L540) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `TIMEX_HSR` | label | [564](../../../src/rom/fdd/bankapi.asm#L564) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `SETDEC` | label | [577](../../../src/rom/fdd/bankapi.asm#L577) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
+| `RESTORE_STATUS` | label | [593](../../../src/rom/fdd/bankapi.asm#L593) | [rom/exrom-fdd.md](../rom/exrom-fdd.md) |
 
 ## `src/rom/fdd/rchan.asm`
 
