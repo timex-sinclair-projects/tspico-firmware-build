@@ -1433,7 +1433,7 @@ zero words, then goes on as the thunk did (`EXX`, `CALL BANK_SWITCH`,
 `POP IX`, `RET`). It can't be patched in place: the thunk's `LD H,0` makes
 its zeros from FF00h's L, so FFFCh would push a parameter count of FCh, and
 CALL_BANK's copy of 266 bytes from SP, which on the 2068 sits just below
-6200h, moves the bank code (the interrupt handler at 62AEh included) for the
+6200h, moves the bank code (the interrupt handler included) for the
 whole call: a hang and reset, found by the ZEsarUX smoke test
 (`SAVE "tpi:ram"`) and now caught by `rom_bankapi_hosttest.py`. Reached from EXROM code, where
 chunk 1 is the EXROM.
@@ -1649,9 +1649,10 @@ share FFh bit 7, so one of them at a time. The crossings ask for both chunks (FE
 FFFCh after the patches below), so they are unaffected.
 
 **The frame.** SAVE_STATUS's frame was the bank count + 2 bytes; it is 19
-now whatever the count, and `build-rom.py` patches the three places that
-made room for it to constants (the interrupt handler at 62B7h, CALL_BANK
-at 65F8h, XFER_BYTES at 672Fh). With no board the 17 board bytes are saved
+now whatever the count, and `build-rom.py` patches the two places that
+made room for it to constants (CALL_BANK at 65F8h, XFER_BYTES at 672Fh);
+the third, the interrupt handler, is `X_INT` now
+([below](#the-direct-crossing-xcrossasm)), which makes its own. With no board the 17 board bytes are saved
 all the same (whatever the bus gives), but `RESTORE_BOARD` skips the 16
 registers (`NOBOARD`) and writes only the select (FDh, which `MB_DETECT`
 writes on any 2068) and the HSR. Earlier 2.5 builds sent the 16 to the
@@ -1661,12 +1662,14 @@ key loop.
 
 **64 columns.** The video-mode service copies 6000h–683Fh to F7C0h and
 adds 97C0h to each word the table at EXROM 1D00h lists. `build-rom.py`
-assembles bankapi.asm twice, with `RB` = 0 and 97C0h, and every word that
-differs by 97C0h goes in the table: 33 from bankapi.asm, plus the old
-entries outside 6316h–6571h, less the three frame operands, with the
+assembles bankapi.asm and xcross.asm twice each, with `RB` = 0 and 97C0h,
+and every word that differs by 97C0h goes in the table: 34 from
+bankapi.asm and 12 from xcross.asm, plus the old entries outside
+6200h–6306h and 6316h–6571h, less the two frame operands, with the
 genuine table's wrong entry 674Fh (a `CALL`'s opcode) corrected to 6744h
-(SAVE_STATUS's call in XFER_BYTES): 66 entries, ending 1D85h, in zeros that
-run to 1EDBh. `rom_bankapi_hosttest.py` runs the API from both copies.
+(SAVE_STATUS's call in XFER_BYTES): 71 entries, ending 1D8Dh, in zeros that
+run to 1EDBh. `rom_bankapi_hosttest.py` runs the API from both copies, and
+`rom_xcross_hosttest.py` the crossing.
 
 **Other bytes it patches** (`MB_PATCHES`):
 
@@ -1686,7 +1689,9 @@ What it doesn't change: the bank stack (65CEh's pointer, starting at 65CEh
 and growing down through the FFh bytes 658Eh–65CDh, which only look free),
 GOTO_BANK, CALL_BANK and XFER_BYTES apart from the bytes above, and HOME's
 own `LD BC,FF00h / CALL 6499h` sites (HOME taking all chunks, as Timex
-meant). The ROM writes the HSR directly only at boot (HOME 0E0Bh, 0E25h,
+meant). CALL_BANK is still what HOME's crossings into the EXROM run
+(03FCh, through HOME's own dispatcher at 040Dh); the EXROM's calls into
+HOME try `X_CALL` first ([below](#the-direct-crossing-xcrossasm)). The ROM writes the HSR directly only at boot (HOME 0E0Bh, 0E25h,
 EXROM 0049h, before `MB_BOOT` clears the owners) and in the mover. LEAP's
 own direct writes (F4h = 40h, then 0) would break the HSR rule for a board
 bank mapped elsewhere: a matter for a LEAP build for the board.
@@ -1708,6 +1713,143 @@ bank mapped elsewhere: a matter for a LEAP build for the board.
 | `RESTORE_BOARD` | RESTORE_STATUS's second half: FFh bit 7, the 16 registers (OWN0–7 first, each setting its SUB, then SUB0–7), the select, then the HSR whole. With no board (count 0) it jumps to `NOBOARD` before the registers |
 | `RESTORE_TAIL` | RAM 63F0h, inside RESTORE_BOARD: from here on the select and the HSR, IX stepped to the frame's last byte. Both paths, the board's and `NOBOARD`'s, end through it |
 | `NOBOARD` | RAM 6566h, in RESTORE_STATUS's spare bytes after its `JP RESTORE_BOARD`: IX += 16, past the registers no board needs, then `JP RESTORE_TAIL`. Without it the 16 went to the select port (FDh) with interrupts off, about 1300 T-states every bank crossing; the folder menu's key loop (POLL_KEYPRESS to KEY-SCAN through CALL_HOME) crosses without a pause, and in ZEsarUX with no board half the frame interrupts were lost (`FRAMES` up 24 a second; 52 with `NOBOARD`), enough to miss a key (`tools/emu/smoke.py`) |
+
+### The direct crossing (`xcross.asm`)
+
+`src/rom/fdd/xcross.asm`, assembled only by `build-rom.py --megabank`, is the
+EXROM's call into HOME and the frame interrupt with the EXROM paged, without
+Timex's bank call. It takes RAM 6200h–6306h (EXROM 1000h–1106h, in the block
+the boot copies to 6200h): Timex's function dispatcher (6200h–62ADh), which
+neither ROM calls, and its interrupt handler (62AEh–6306h), which `X_INT`
+replaces. The NMI handler at 6307h and everything above it stay where they
+were. It fills the 263 bytes exactly (an `ASSERT` at 6307h).
+
+Why. CALL_BANK is general: a 19-byte frame, the caller's parameters copied
+down and back, SAVE_STATUS (17 port reads), BANK_ENABLE, RESTORE_STATUS.
+The EXROM calls HOME once for every character the module prints, and none
+of those calls has parameters or leaves HOME's chunks 0–1: all that has to
+change is F4h's bits 0–1 and FFh bit 7. Timex's interrupt handler did the
+same work for HOME's keyboard scan, 60 times a second while the EXROM was
+paged. In the Z80 interpreter (`rom_xcross_hosttest.py`'s harness; the
+"before" column is the ROM before this file):
+
+| | Before, no board | Before, board | Now |
+|---|---|---|---|
+| `CALL_HOME` to a `RET` and back | 4,017 T | 8,456 T | 895 T |
+| the same with a board page mapped in chunk 5 | — | 8,407 T | 871 T |
+| the frame interrupt, EXROM 0038h to its `RET`, no key down | 3,533 T | 7,672 T | 1,176 T |
+
+Whole commands in ZEsarUX's Megabank build (T-states between two
+breakpoints around the command, one run each for the new figures):
+`SAVE "tpi:info"` went from 3,883,655 to 1,914,444 with no board and from
+6,445,930 to 1,930,509 with one; `SAVE "tpi:path"` from about 906,000 to
+749,000 and from about 1,125,000 to 763,000. In both, no call reached
+CALL_BANK, SAVE_STATUS or RESTORE_STATUS; what the board still costs is
+HOME's four direct BANK_ENABLE calls a command.
+
+Not yet run on a 2068. The card's late switch (below) is modelled in the
+host test; ZEsarUX switches at once.
+
+| Routine | RAM | What |
+|---|---|---|
+| `X_CALL` | 6200h | CALL_BANK's fast path. CALL_BANK's stack on entry: the return, the result count, the parameter count, the bank word (chunk byte low, bank high), the routine |
+| `X_INT` | 6289h | the frame interrupt with the EXROM paged |
+| `X_TICK` | 62F1h | what HOME's own interrupt routine (0038h) does: FRAMES + 1 (three bytes) and `KEYBOARD`. HOME must be in chunks 0–2. BC, DE kept; HL isn't |
+| `X_END` | 6307h | the end of the code: the NMI handler's address, so no padding |
+
+**How it is reached.** `build-rom.py` (`xcross_splice`) writes the code and
+points four `JP`s at it, the normal one and the 64-column copy's in each of
+the EXROM's two dispatchers. Each is checked against the base first, and
+the targets come from the assembly's symbols:
+
+| EXROM | Before | Now |
+|---|---|---|
+| 0FA1h (`BANK_SWITCH`, VIDMOD non-zero) | `JP FD90h` (CALL_BANK's copy) | `JP F9C0h` (`X_CALL`'s) |
+| 0FA5h (`BANK_SWITCH`) | `JP 65D0h` (CALL_BANK) | `JP 6200h` (`X_CALL`) |
+| 0042h (the interrupt entry, VIDMOD non-zero) | `JP FA6Eh` | `JP FA49h` (`X_INT`'s copy) |
+| 0046h (the interrupt entry) | `JP 62AEh` | `JP 6289h` (`X_INT`) |
+
+HOME's copy of the dispatcher (040Dh) is not touched: HOME's crossings into
+the EXROM (03FCh, bank word FEFCh) go to CALL_BANK as before. So do the
+crossings that don't return (08DDh through 0F8Ah, and 001Eh), which go to
+GOTO_BANK (6572h).
+
+**`X_CALL`.** The fast path is taken when all of these hold; anything else
+is `JP CALL_BANK` with the stack and every register as they came:
+
+- both counts are 0 (all four bytes);
+- the bank is FFh, HOME;
+- the chunks the call asks to be HOME that aren't HOME now are exactly
+  chunks 0 and 1 (`(F4h OR chunk byte) XOR chunk byte` = 03h; a clear bit in
+  the chunk byte asks for that chunk). So FFFCh (`CALL_HOME`, through
+  `MB_CALL_HOME`) is fast whatever chunks 2–7 hold: a board page in the
+  mover's window stays mapped for the call, as CALL_BANK left it. FF00h
+  (the EXROM's 14 own `CALL 0F99h` sites, 034Dh–08D0h) is fast when chunks
+  2–7 are HOME already and goes to CALL_BANK when one isn't, since that
+  chunk has to change hands.
+
+The caller is EXROM code (only `BANK_SWITCH` comes here), so bits 0–1 set
+with FFh bit 7 set mean the EXROM in chunks 0–1 *(inferred: nothing in
+either ROM maps a board page in chunk 1 while EXROM code runs; one there
+would stop the return's wait)*.
+
+Fast: with interrupts off (`DI_SAVE`), F4h's bits 0–1 are cleared and, if
+that leaves F4h = 0, FFh bit 7 (the rule `TO_HOME` keeps: clear when no
+chunk is left off HOME, which ZX48 mode needs at rest). `WAITROM` waits for
+the card, the interrupt state goes back as it was (`EI_RESTORE`), the stack
+is cut down to the return with IX = the routine, and the routine is called.
+On its return: `DI_SAVE`, FFh bit 7 set, F4h's bits 0–1 set, `WAITROM`,
+`EI_RESTORE`, `RET`. FFh goes before F4h on the way back and after it on
+the way out, so chunk 0 is never the DOCK in between.
+
+- A, F, BC, DE, HL and the alternate set pass both ways. IX is the
+  routine's address in the routine, as CALL_BANK left it (both end in
+  `JP (IX)`), and is not kept: the callers `PUSH IX` / `POP IX` around the
+  call.
+- The interrupt state is the caller's in the routine and the routine's
+  afterwards, as with CALL_BANK.
+- Nothing goes on the bank stack (65CEh), so a report raised in HOME has
+  nothing to unwind, and finds HOME in chunks 0–1 with FFh bit 7 as at
+  rest. `GUARDED`'s trap is unaffected: it puts 65CEh back to what the
+  module's entry left, and nothing has moved it.
+- The board's registers are neither read nor written: with or without a
+  board the path is the same.
+
+**`X_INT`.** With the EXROM in chunks 0–1 and chunk 2 HOME (F4h AND 07h =
+03h): F4h's bits 0–1 cleared, `WAITROM`, `X_TICK`, the bits set, `WAITROM`,
+`EI`, `RET`. FFh is left alone (interrupts are off throughout, and the
+keyboard scan doesn't care). Any other map takes Timex's way, as its
+handler did: a 19-byte frame, SAVE_STATUS, GET_STATUS for HOME's chunks,
+BANK_ENABLE with chunks 0–2 added, `X_TICK`, RESTORE_STATUS (which leaves
+IX on the frame's last byte, so `INC IX / LD SP,IX` drops it).
+
+**The switch.** The TS-Pico serves both ROMs and follows a write to F4h
+some time after it, with nothing to bound it
+([the fast entry](#the-r-channels-rchanasm-phase-9) has the history). This
+code runs from RAM, so its own fetches don't care, but the routine it
+calls and the interrupt vector (0038h) do. `WAITROM` reads one byte in
+each chunk that differs between the two ROMs until both read as the ROM
+asked for, 54 T-states when the card has already switched; the bytes are
+the fast entry's own (`XP0`, `XP1` below), and `build-rom.py`
+(`xcross_check_probes`) checks all four in the image it writes. In
+`X_CALL` interrupts are off from the `OUT` to the last read: an interrupt
+in between would fetch 0038h from whichever ROM the card still had.
+
+**64 columns.** Assembled twice like bankapi.asm; its 12 address words are
+in the relocation table (above), and `BANK_SWITCH` and the interrupt entry
+pick the copy by VIDMOD as they did.
+
+#### Its constants
+
+| Name | What |
+|---|---|
+| `RB` | 0, or 97C0h for the 64-column assembly (`-DRB=`), as bankapi.asm |
+| `HSR`, `DEC` | F4h and FFh |
+| `FRAMES` | 5C78h, the frame counter |
+| `KEYBOARD` | HOME 02E1h, the keyboard scan the interrupt routine calls |
+| `XP0`, `XP0_HOME`, `XP0_EXROM` | 128Eh in chunk 0, the displacement of the fast entry's switch loop: FCh in HOME, 04h in the EXROM |
+| `XP1`, `XP1_HOME`, `XP1_EXROM` | 2C8Ch in chunk 1: HOME's `JP (HL)` (E9h), the EXROM's `JP FX_ENTRY` (C3h) |
+| `GET_STATUS`, `BANK_ENABLE`, `SAVE_STATUS`, `RESTORE_STATUS`, `CALL_BANK` | RB + 6405h, 6499h, 651Eh, 654Ah, 65D0h: the bank code's entries, for `X_INT`'s slow path and `X_CALL`'s fallback |
 
 ### The `r:` channels (`rchan.asm`, phase 9)
 

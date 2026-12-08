@@ -379,15 +379,6 @@ MB_PATCHES = [
              "so the copy starts at 0 too.",
     ),
     dict(
-        name="interrupt handler (RAM $62B7): the frame is 19 bytes, not the bank count + 2",
-        bank="exrom", addr=0x10B7,
-        before="3a 15 63 5f 16 00 13 13", after="11 13 00 00 00 00 00 00",
-        note="LD A,($6315) / LD E,A / LD D,0 / INC DE / INC DE -> LD DE,19 and "
-             "NOPs. SAVE_STATUS/RESTORE_STATUS now save FFh, F4h, the board's 16 "
-             "registers and its select whatever the bank count. The X1D00 entry "
-             "for $62B8 is dropped with it.",
-    ),
-    dict(
         name="CALL_BANK (RAM $65F8): the frame is 19 bytes",
         bank="exrom", addr=0x13F8,
         before="3a 15 63 4f 06 00 03 03", after="01 13 00 00 00 00 00 00",
@@ -650,24 +641,56 @@ RELOC_LIMIT    = 0x1EDC                     # first byte the table can't use
 # Entries outside bankapi.asm: the frame-size operands the patches turn into
 # constants, and the genuine table's one wrong entry (674Fh is the CALL's
 # opcode; the SAVE_STATUS call's operand at 6744h was missing).
-RELOC_DROP     = {0x62B8, 0x65F9, 0x6730}
+RELOC_DROP     = {0x65F9, 0x6730}
 RELOC_FIX      = {0x674F: 0x6744}
 
+# The direct crossing (xcross.asm): the EXROM's calls into HOME and the frame
+# interrupt with the EXROM paged, without Timex's bank call. It takes the RAM
+# of Timex's function dispatcher (6200h-62ADh, which neither ROM calls) and
+# interrupt handler (62AEh-6306h) and is assembled twice like bankapi.asm.
+# The EXROM's bank-call dispatcher (0F99h) and interrupt entry (0038h) each
+# end in two JPs, the 64-column copy's and the normal one: each row is the
+# EXROM address of a JP, where the base sends it, and the label it goes to
+# now (plus RELOC_DELTA for the copy).
+XCROSS_SRC     = ROOT / "src" / "rom" / "fdd" / "xcross.asm"
+XCROSS_RAM     = (0x6200, 0x6307)
+XCROSS_JUMPS   = [
+    (0x0FA1, 0x65D0 + RELOC_DELTA, "X_CALL", RELOC_DELTA),
+    (0x0FA5, 0x65D0,               "X_CALL", 0),
+    (0x0042, 0x62AE + RELOC_DELTA, "X_INT",  RELOC_DELTA),
+    (0x0046, 0x62AE,               "X_INT",  0),
+]
+# xcross.asm waits out the TS-Pico's late switch on one byte a ROM chunk that
+# differs between the two ROMs (its XP0, XP1): bank, address, symbol.
+XCROSS_PROBES  = [
+    ("home",  "XP0", "XP0_HOME"), ("exrom", "XP0", "XP0_EXROM"),
+    ("home",  "XP1", "XP1_HOME"), ("exrom", "XP1", "XP1_EXROM"),
+]
 
-def assemble_bankapi(workdir, rb):
-    d = workdir / ("bankapi_%x" % rb)
+
+def assemble_ram(workdir, src, rb):
+    """Assemble one of the RAM bank-code sources at RB; return (bytes, symbols)."""
+    stem = src.stem
+    d = workdir / ("%s_%x" % (stem, rb))
     d.mkdir()
+    symf = d / (stem + ".sym")
     r = subprocess.run(["sjasmplus", "--nologo", f"-DRB={rb:#x}",
-                        f"--sym={d / 'bankapi.sym'}", str(BANKAPI_SRC)],
+                        f"--sym={symf}", str(src)],
                        cwd=d, capture_output=True, text=True)
     if r.returncode != 0:
-        die("sjasmplus failed on bankapi.asm (RB=%#x):\n" % rb + r.stdout + r.stderr)
-    return (d / "bankapi.bin").read_bytes()
+        die("sjasmplus failed on %s (RB=%#x):\n" % (src.name, rb) + r.stdout + r.stderr)
+    syms = {}
+    for line in symf.read_text().splitlines():
+        if ":" in line and "EQU" in line:
+            name, _, rest = line.partition(":")
+            syms[name.strip()] = int(rest.strip().split()[-1], 16)
+    return (d / (stem + ".bin")).read_bytes(), syms
 
 
-def bank_api_relocs(b0, b1):
+def bank_api_relocs(b0, b1, org=None, what="bankapi.asm"):
     """RAM addresses of the words that differ by RELOC_DELTA between the two
     assemblies; dies on any other difference."""
+    org = BANKAPI_RAM[0] if org is None else org
     relocs, i = [], 0
     while i < len(b0):
         if b0[i] == b1[i]:
@@ -676,16 +699,60 @@ def bank_api_relocs(b0, b1):
         w0 = b0[i] | b0[i + 1] << 8 if i + 1 < len(b0) else None
         w1 = b1[i] | b1[i + 1] << 8 if i + 1 < len(b1) else None
         if w0 is None or (w1 - w0) & 0xFFFF != RELOC_DELTA:
-            die("bankapi.asm: RAM $%04X differs between RB=0 and RB=$97C0 but "
-                "is not an address in the copied block" % (BANKAPI_RAM[0] + i))
-        relocs.append(BANKAPI_RAM[0] + i)
+            die("%s: RAM $%04X differs between RB=0 and RB=$97C0 but "
+                "is not an address in the copied block" % (what, org + i))
+        relocs.append(org + i)
         i += 2
     return relocs
 
 
+def xcross_splice(base, out, workdir, touched):
+    """xcross.asm over RAM 6200h-6306h (EXROM 1000h-1106h) and the four JPs
+    that reach it. Returns (its relocation entries, its symbols)."""
+    x0, syms = assemble_ram(workdir, XCROSS_SRC, 0)
+    x1, syms1 = assemble_ram(workdir, XCROSS_SRC, RELOC_DELTA)
+    size = XCROSS_RAM[1] - XCROSS_RAM[0]
+    if len(x0) != size or len(x1) != size:
+        die("xcross.bin is %d bytes, expected %d" % (len(x0), size))
+    off = file_offset("exrom", XCROSS_RAM[0] - BANK_RAM_DELTA)
+    out[off:off + size] = x0
+    touched.append((off, off + size - 1))
+    for addr, was, label, delta in XCROSS_JUMPS:
+        to = syms.get(label)
+        if to is None or not XCROSS_RAM[0] <= to < XCROSS_RAM[1] \
+                or syms1.get(label) != to + RELOC_DELTA:
+            die("xcross.asm: %s is not a label in $%04X-$%04X" % (label, *XCROSS_RAM))
+        o = file_offset("exrom", addr)
+        want = bytes((0xC3, was & 255, was >> 8))
+        if bytes(base[o:o + 3]) != want:
+            die("EXROM $%04X holds %s, expected JP $%04X (%s)"
+                % (addr, bytes(base[o:o + 3]).hex(" "), was, want.hex(" ")))
+        to += delta
+        out[o:o + 3] = bytes((0xC3, to & 255, to >> 8))
+        touched.append((o, o + 2))
+        print(f"xcross: EXROM ${addr:04X} JP ${was:04X} -> JP ${to:04X} ({label})")
+    relocs = bank_api_relocs(x0, x1, XCROSS_RAM[0], "xcross.asm")
+    print(f"direct crossing: {syms['X_END'] - XCROSS_RAM[0]} of {size} bytes at RAM "
+          f"${XCROSS_RAM[0]:04X} (EXROM ${XCROSS_RAM[0] - BANK_RAM_DELTA:04X}); "
+          f"{len(relocs)} relocation entries")
+    return relocs, syms
+
+
+def xcross_check_probes(out, syms):
+    """The bytes xcross.asm tells the two ROMs apart by, in the image built."""
+    for bank, a, v in XCROSS_PROBES:
+        got = out[file_offset(bank, syms[a])]
+        if got != syms[v]:
+            die("xcross.asm expects %s $%04X = %02Xh (%s); the image has %02Xh"
+                % (bank, syms[a], syms[v], v, got))
+    for a, h, e in (("XP0", "XP0_HOME", "XP0_EXROM"), ("XP1", "XP1_HOME", "XP1_EXROM")):
+        if syms[h] == syms[e] or syms[a] >> 13 != ("XP0", "XP1").index(a):
+            die("xcross.asm: %s must be in its chunk and differ between the ROMs" % a)
+
+
 def bank_api_splice(base, out, workdir, touched):
-    b0 = assemble_bankapi(workdir, 0)
-    b1 = assemble_bankapi(workdir, RELOC_DELTA)
+    b0, _ = assemble_ram(workdir, BANKAPI_SRC, 0)
+    b1, _ = assemble_ram(workdir, BANKAPI_SRC, RELOC_DELTA)
     size = BANKAPI_RAM[1] - BANKAPI_RAM[0]
     if len(b0) != size or len(b1) != size:
         die("bankapi.bin is %d bytes, expected %d" % (len(b0), size))
@@ -693,6 +760,7 @@ def bank_api_splice(base, out, workdir, touched):
     out[off:off + size] = b0
     touched.append((off, off + size - 1))
     new = bank_api_relocs(b0, b1)
+    xnew, xsyms = xcross_splice(base, out, workdir, touched)
 
     t = file_offset("exrom", RELOC_TABLE)
     old = []
@@ -703,8 +771,9 @@ def bank_api_splice(base, out, workdir, touched):
             break
         old.append(w)
     kept = [RELOC_FIX.get(w, w) for w in old
-            if not BANKAPI_RAM[0] <= w < BANKAPI_RAM[1] and w not in RELOC_DROP]
-    table = sorted(set(kept + new))
+            if not BANKAPI_RAM[0] <= w < BANKAPI_RAM[1]
+            and not XCROSS_RAM[0] <= w < XCROSS_RAM[1] and w not in RELOC_DROP]
+    table = sorted(set(kept + new + xnew))
     data = b"".join(bytes((w & 255, w >> 8)) for w in table) + b"\0\0"
     t = file_offset("exrom", RELOC_TABLE)
     if t + len(data) > file_offset("exrom", RELOC_LIMIT):
@@ -717,7 +786,9 @@ def bank_api_splice(base, out, workdir, touched):
     touched.append((t, t + len(data) - 1))
     print(f"bank API: {size} bytes at RAM ${BANKAPI_RAM[0]:04X} (EXROM "
           f"${BANKAPI_RAM[0] - BANK_RAM_DELTA:04X}); relocation table "
-          f"{len(old)} -> {len(table)} entries ({len(new)} from bankapi.asm)")
+          f"{len(old)} -> {len(table)} entries ({len(new)} from bankapi.asm, "
+          f"{len(xnew)} from xcross.asm)")
+    return xsyms
 
 
 def check_anchors(base, anchors=None):
@@ -918,7 +989,7 @@ def main():
         out[rstart:rend] = rch
         touched.append((rstart, rend - 1))
         print(f"r: channels: {len(rch)} bytes at EXROM ${RCH_ORG:04X}")
-        bank_api_splice(base, out, workdir, touched)
+        xsyms = bank_api_splice(base, out, workdir, touched)
 
     # --- 4. apply the manifest ---
     for p in PATCHES + (MB_PATCHES if mb else []):
@@ -940,6 +1011,9 @@ def main():
         touched.append((off, off + len(after) - 1))
         print(f"patch : {p['bank']} ${p['addr']:04X} {before.hex(' ')} -> "
               f"{after.hex(' ')}  ({p['name']})")
+
+    if mb:
+        xcross_check_probes(out, xsyms)
 
     # --- 5. write outputs ---
     OUT_DIR.mkdir(exist_ok=True)
