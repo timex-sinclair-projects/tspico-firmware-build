@@ -242,6 +242,20 @@ jobs:
       - name: Test the Megabank ROM's boot reset, mover and r-prefix gates in the Z80 interpreter
         run: python3 src/test/rom_megabank_hosttest.py
 
+      # HOME's screen block from source (src/rom/home/screen.asm, which both
+      # ROM builds above compare with the image): the same bytes in ROM 2.0,
+      # 2.4 and 2.5, its nineteen entry points, and what it prints against a
+      # model of the screen: 32 columns, and 64 for the block assembled with
+      # -DCOL64, with the TS2040's buffer 32 columns under both.
+      - name: Test HOME's screen block from source in the Z80 interpreter
+        run: python3 src/test/rom_screen_hosttest.py
+
+      # TS-Pico 64 (docs/64-column-proposal.md): ROM 2.5 with the 64-column
+      # block and a boot into the 2068's 512-pixel mode. Not committed and in
+      # no flash slot; the build is here so that its patches keep fitting.
+      - name: Build the TS-Pico 64 image
+        run: python3 tools/build-rom.py --col64 --verify
+
       # The Timex bank API on the board (bankapi.asm, Megabank spec phase 8):
       # BANK_ENABLE and the rest from RAM 6200h and from the 64-column copy.
       - name: Test the Megabank ROM's bank API in the Z80 interpreter

@@ -10,7 +10,10 @@ Pipeline (see docs/FDD_COMMANDS_DESIGN.md §8):
      after asserting that region is free ($FF)
   4. apply the declarative PATCHES manifest below; every patch states the bytes
      it expects to overwrite, so a ROM that has changed under us fails loudly
-  5. write build/TSPICO-fdd.ROM (+ split halves) and print a hunk report,
+  5. assemble src/rom/home/screen.asm, HOME's screen block (0500h-09E6h) from
+     source, and die unless it is the image's bytes there: no image changes
+     by it (docs/64-column-proposal.md, build step 1)
+  6. write build/TSPICO-fdd.ROM (+ split halves) and print a hunk report,
      asserting that ONLY the intended regions changed
 
 The result is ROM 2.4, the previous release: it is committed as
@@ -29,6 +32,8 @@ Usage:
                                           # the patch sites and update BASE_ROM_CRC
     python3 tools/build-rom.py --megabank --verify
                                           # ROM 2.5, the release ROM (below)
+    python3 tools/build-rom.py --col64 --verify
+                                          # TS-Pico 64, the 64-column image (below)
 
 ROM 2.5, the release ROM and the slot-1 image (--megabank): the same build with -DMEGABANK, which adds
 the TS-2068 Megabank's boot reset, SAVE/LOAD "r:name" and the mover after the
@@ -39,6 +44,13 @@ checks it too). It runs on a 2068 with or without the board. After a change:
     python3 tools/build-rom.py --megabank --verify
     cp build/TSPICO-25.ROM src/rom/TSPICO-25.ROM
 and update slot 1's crc32 in flash/manifest.json. Megabank spec phase 4.
+
+TS-Pico 64 (--col64): ROM 2.5's build, then HOME's screen block replaced by
+screen.asm assembled with -DCOL64 (64 columns in the 2068's 512-pixel mode),
+the module assembled with -DCOL64 too (C64_BOOT, and RBASE for the bank code's
+place in that mode), and COL64_PATCHES. It is build/TSPICO-64.ROM; it is not
+committed and is in no flash slot (docs/64-column-proposal.md, build step 2).
+It has run in the emulator only.
 """
 
 import argparse
@@ -56,6 +68,7 @@ ASM_SRC  = ROOT / "src" / "rom" / "fdd" / "fddcmd.asm"
 OUT_DIR  = ROOT / "build"
 OUT_ROM  = OUT_DIR / "TSPICO-fdd.ROM"
 OUT_MB   = OUT_DIR / "TSPICO-25.ROM"           # --megabank
+OUT_64   = OUT_DIR / "TSPICO-64.ROM"           # --col64
 
 # --- ROM geometry (see docs/rom-analysis/MEMORY_MAP.md) ----------------------
 # The 32K image is HOME (file $0000-$3FFF) + EXROM (file $4000-$7FFF). For each
@@ -791,6 +804,123 @@ def bank_api_splice(base, out, workdir, touched):
     return xsyms
 
 
+# HOME's screen block from source. The standard images must not change by it:
+# the assembly is compared with the image, not spliced.
+SCREEN_SRC   = ROOT / "src" / "rom" / "home" / "screen.asm"
+SCREEN_BLOCK = (0x0500, 0x09E7)        # HOME: first byte, one past the last
+
+
+def screen_check(out, workdir):
+    """Assemble screen.asm and die unless it is HOME 0500h-09E6h of `out`."""
+    d = workdir / "screen"
+    d.mkdir()
+    r = subprocess.run(["sjasmplus", "--nologo", str(SCREEN_SRC)],
+                       cwd=d, capture_output=True, text=True)
+    if r.returncode != 0:
+        die("sjasmplus failed on %s:\n" % SCREEN_SRC.name + r.stdout + r.stderr)
+    blk = (d / "screen.bin").read_bytes()
+    lo, hi = SCREEN_BLOCK
+    if len(blk) != hi - lo:
+        die("screen.bin is %d bytes, expected %d" % (len(blk), hi - lo))
+    want = bytes(out[file_offset("home", lo):file_offset("home", hi)])
+    if blk != want:
+        i = next(k for k in range(len(blk)) if blk[k] != want[k])
+        die("screen.asm is not the image's HOME $%04X-$%04X: at $%04X it has "
+            "%02Xh, the image %02Xh" % (lo, hi - 1, lo + i, blk[i], want[i]))
+    print(f"screen: HOME ${lo:04X}-${hi - 1:04X} ({hi - lo} bytes) from source "
+          f"is the image's")
+
+
+# --- TS-Pico 64, the 64-column image (--col64) --------------------------------
+# ROM 2.5 with HOME's screen block built for 64 columns (screen.asm -DCOL64)
+# and a boot that ends in the 2068's 512-pixel mode (C64_BOOT, in the module).
+# Applied after PATCHES and MB_PATCHES. docs/64-column-proposal.md.
+COL64_PATCHES = [
+    dict(
+        name="64: the boot's CLS at $0DDF is left to C64_BOOT",
+        bank="home", addr=0x0DDF,
+        before="cd a6 08", after="00 00 00",
+        note="The 64-column CL_LINE clears the second display file, "
+             "6000h-77FFh, which at this point in the boot is the machine "
+             "stack and where the bank code is about to go. C64_BOOT calls "
+             "CLS after the video-mode service has moved them.",
+    ),
+    dict(
+        name="64: the copyright line at $0DE7 is left to C64_BOOT",
+        bank="home", addr=0x0DE7,
+        before="11 17 11 cd 3f 07", after="00 00 00 00 00 00",
+        note="LD DE,1117h / CALL PO_MSG: printing writes to the second "
+             "display file too. XOR A and SET 4,(FLAGS) before it stay.",
+    ),
+    dict(
+        name="64: the cursor is printed in inverse video ($161E)",
+        bank="home", addr=0x161E,
+        before="36 00", after="36 04",
+        note="OUT-FLASH prints the K/L/C/E/G cursor with FLASH 1 in ATTR_T "
+             "and P_FLAG = 0. The 512-pixel mode has no attributes, so the "
+             "cursor would be a plain letter; P_FLAG = 4 is INVERSE 1.",
+    ),
+    dict(
+        name="64: INPUT's left edge at $2254, C = 65",
+        bank="home", addr=0x2254,
+        before="0e 21", after="0e 41",
+        note="The one place outside the block that sets a screen column "
+             "itself (LD C,21h before CL_SET). CLEAR_PRB's at $0A45 is the "
+             "printer's and stays 33.",
+    ),
+    dict(
+        name="64: the boot's last jump, $091B JP $099A -> JP C64_BOOT",
+        bank="exrom", addr=0x091B,
+        before="c3 9a 09", after=None, jp="C64_BOOT",
+        note="After CALL 096Ch has set BASIC's pointers. C64_BOOT switches "
+             "to video mode 6, lowers RAMTOP and P_RAMT, clears the screen, "
+             "prints the two lines the patches above and below skip, and "
+             "goes on to $099A. NEW runs the same path.",
+    ),
+    dict(
+        name="64: $09F1 CALL $6572 -> CALL $0F8A (GOTO_BANK wherever it is)",
+        bank="exrom", addr=0x09F1,
+        before="cd 72 65", after="cd 8a 0f",
+        note="The boot goes back to HOME through GOTO_BANK at its mode-0 "
+             "address. After C64_BOOT the bank code is 97C0h higher and "
+             "6572h is in the second display file; $0F8A is Timex's own "
+             "entry that picks by VIDMOD.",
+    ),
+    dict(
+        name="64: the banner at $1C49 is left to C64_BOOT",
+        bank="exrom", addr=0x1C49,
+        before="21 5d 1c", after="c3 57 1c",
+        note="JP $1C57: past the copy to 5B00h and CALL 5B00h, to LD "
+             "HL,5EEAh / JP 1C86h.",
+    ),
+    dict(
+        name="64: the banner says so",
+        bank="exrom", addr=0x1C79,
+        before=b" ROM v2.5   ".hex(), after=b" 64 ROM v2.5".hex(),
+        note="\"(c) 2026 TS-Pico 64 ROM v2.5\".",
+    ),
+]
+
+
+def screen_splice(out, workdir, touched):
+    """--col64: put screen.asm assembled with -DCOL64 in place of HOME's block."""
+    d = workdir / "screen64"
+    d.mkdir()
+    r = subprocess.run(["sjasmplus", "--nologo", "-DCOL64", str(SCREEN_SRC)],
+                       cwd=d, capture_output=True, text=True)
+    if r.returncode != 0:
+        die("sjasmplus -DCOL64 failed on %s:\n" % SCREEN_SRC.name + r.stdout + r.stderr)
+    blk = (d / "screen.bin").read_bytes()
+    lo, hi = SCREEN_BLOCK
+    if len(blk) != hi - lo:
+        die("the 64-column screen.bin is %d bytes, expected %d" % (len(blk), hi - lo))
+    out[file_offset("home", lo):file_offset("home", hi)] = blk
+    touched.append((file_offset("home", lo), file_offset("home", hi) - 1))
+    spare = sum(len(r) for r in re.findall(rb"\xff{2,}", blk))   # PADTO's fill; a lone FFh is code
+    print(f"screen: the 64-column block at HOME ${lo:04X}-${hi - 1:04X}, "
+          f"{spare} bytes of it unused")
+
+
 def check_anchors(base, anchors=None):
     """Messages for every anchor whose bytes differ in base (empty = all good)."""
     bad = []
@@ -813,14 +943,15 @@ def need_sjasmplus():
         die("sjasmplus not found. Install with: brew install sjasmplus")
 
 
-def assemble(workdir, megabank=False):
+def assemble(workdir, megabank=False, col64=False):
     """Assemble the module; return (bytes, symbols dict)."""
     binf = workdir / "fddcmd.bin"
     symf = workdir / "fddcmd.sym"
     # SAVEBIN in the source writes relative to CWD, so run in workdir.
     r = subprocess.run(
         ["sjasmplus", "--nologo", f"--sym={symf}"]
-        + (["-DMEGABANK"] if megabank else []) + [str(ASM_SRC)],
+        + (["-DMEGABANK"] if megabank else []) + (["-DCOL64"] if col64 else [])
+        + [str(ASM_SRC)],
         cwd=workdir, capture_output=True, text=True,
     )
     if r.returncode != 0:
@@ -924,6 +1055,9 @@ def main():
                     help="keep intermediate fddcmd.bin/.sym next to the output")
     ap.add_argument("--megabank", action="store_true",
                     help="build ROM 2.5 (the release ROM, with the Megabank), build/TSPICO-25.ROM")
+    ap.add_argument("--col64", action="store_true",
+                    help="build TS-Pico 64 (ROM 2.5 with a 64-column screen), "
+                         "build/TSPICO-64.ROM")
     ap.add_argument("--rebase", action="store_true",
                     help="after a new base ROM merges: re-check the patch sites "
                          "and rewrite BASE_ROM_CRC (no build)")
@@ -942,10 +1076,11 @@ def main():
         die(f"base ROM crc32 {crc:#010x} != expected {BASE_ROM_CRC:#010x}. "
             f"Refusing to patch an unexpected image.")
 
-    mb = args.megabank
-    out_rom = OUT_MB if mb else OUT_ROM
+    c64 = args.col64
+    mb = args.megabank or c64
+    out_rom = OUT_64 if c64 else OUT_MB if mb else OUT_ROM
     workdir = pathlib.Path(tempfile.mkdtemp(prefix="buildrom."))
-    module, syms = assemble(workdir, mb)
+    module, syms = assemble(workdir, mb, c64)
     entry = syms.get("FDD_DISPATCH")
     if entry != FDD_ORG:
         die(f"FDD_DISPATCH is {entry:#06x}, expected FDD_ORG {FDD_ORG:#06x}")
@@ -992,7 +1127,9 @@ def main():
         xsyms = bank_api_splice(base, out, workdir, touched)
 
     # --- 4. apply the manifest ---
-    for p in PATCHES + (MB_PATCHES if mb else []):
+    for p in PATCHES + (MB_PATCHES if mb else []) + (COL64_PATCHES if c64 else []):
+        if "jp" in p:              # a jump to a label of the module
+            p = dict(p, after="c3 %02x %02x" % (syms[p["jp"]] & 255, syms[p["jp"]] >> 8))
         if not p.get("enabled", True):
             print(f"skip  : {p['name']} (staged, not enabled)")
             continue
@@ -1015,10 +1152,15 @@ def main():
     if mb:
         xcross_check_probes(out, xsyms)
 
-    # --- 5. write outputs ---
+    # --- 5. HOME's screen block from source ---
+    screen_check(out, workdir)
+    if c64:
+        screen_splice(out, workdir, touched)
+
+    # --- 6. write outputs ---
     OUT_DIR.mkdir(exist_ok=True)
     out_rom.write_bytes(out)
-    stem = "TSPICO-25" if mb else "TSPICO-fdd"
+    stem = "TSPICO-64" if c64 else "TSPICO-25" if mb else "TSPICO-fdd"
     (OUT_DIR / f"{stem}-home.bin").write_bytes(out[0:0x4000])
     (OUT_DIR / f"{stem}-exrom.bin").write_bytes(out[0x4000:0x8000])
     print(f"\nwrote {out_rom.relative_to(ROOT)}  "

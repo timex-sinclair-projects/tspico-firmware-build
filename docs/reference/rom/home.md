@@ -242,6 +242,11 @@ print position (the printer's if FLAGS bit 1 says the printer is in use,
 the screen's otherwise). Now it calls 0A09h first, which decides whether
 the character goes to the Pico.
 
+0500h–09E6h, PRINT-OUT and everything else that puts characters on the
+screen, is also in the tree as source, `src/rom/home/screen.asm`, which the
+ROM build compares with the image. Its routines, and the nineteen addresses
+the rest of the ROM enters it at, are in [home-screen.md](home-screen.md).
+
 ### 0A02h–0A2Fh: COPY, the character router, COPY-BUFF
 
 The genuine K_DUMP (COPY: the screen to the ZX Printer, 176 pixel lines)

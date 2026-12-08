@@ -44,30 +44,31 @@ the Pico Interface BIOS.
 
 | Source lines | EXROM | What |
 |---|---|---|
-| 44–170 | — | the `EQU`s: base, ROM addresses, system variables, the channel record, tokens |
-| 177–198 | 3000h–3020h | the vector table |
-| 200–211 | 3021h | `TAPE_MODE` |
-| 226–253 | 3029h | `G_BEEP` |
-| 255–331 | | the `G_*` entries, `GUARDED`, `JP_HL` |
-| 333–353 | | `FDD_MAIN`, the signature, `FDD_VERSION` (30AFh) |
-| 355–452 | | `FDD_CAT`, `FDD_ONE_ARG`, `FDD_MOVE`, `TWO_NAMES`, `MOVE_TO`, `NONSENSE`, `TOO_LONG` |
-| 454–528 | | the parsing helpers |
-| 530–635 | | building and sending a command: `BUILD_START` … `TPI_SEND`, `COPY_CSTR` |
-| 637–887 | | `f:` files: `F_HOOK`, `PEEK_NAME`, `SEND_FOPEN`, `TXX`, `TX_STR`, `WF_FAIL`, `C_FAIL`, `C_END2`, `FOPEN_TXT` |
-| 889–909 | | `LOWER_LOOP` (function 88h) |
-| 911–1480 | | the channel driver |
-| 1482–1500 | | `HEXDIG`, `STRLEN` |
-| 1502–1519 | to 3769h | the command strings, `MODE_R` |
-| 1521–1534 | 376Ah–3770h | `PRELOAD` |
-| 1536–1554 | 3771h–377Eh | 14 free bytes (`FFh`): `PS_READ` stays at 377Fh. With `-DMEGABANK`, `PS_READ`'s exits `PS_LOOPEND`, `PS_END`, `PS_PUT` (3771h–377Ch, #455), then 2 free |
-| 1556–1627 | 377Fh–37B4h | `PS_READ` (ROM 2.3's string reader) |
-| 1629–1836 | 37B5h–38ECh | `FDD_ENTRY`, `FDD_COPY` (COPY), `FDD_LIST` (LIST), `FDD_RESTORE` (RESTORE), `STRM_REC`, `STR_NEXT`, `HC_USE_ZERO`, `CMD_LIST`, `CMD_CD_MENU` |
-| 1838–1903 | 38EDh–3928h | the speech and command channels' helpers: `SPEC_KIND`, `DV_TEST`, `PUSH_LETTER`, `REC_FLAGS` (#375, #404) |
-| 1905–1910 | 3929h–3931h | `IN_DROP` (#404) |
-| 1912–1972 | 3932h–3997h | `CAT_HASH`, `CMD_CHCAT`: `CAT #n` (#404) |
-| 1974–2880 | 3998h–3E52h | only with `-DMEGABANK`: the Megabank build (`MB_BOOT`, `R_SA`, `R_LD`, `FN_EXT`, `MOVER`, …, `MB_DETECT`, `MB_CALL_HOME`) |
-| 2883–2884 | 3998h (3E53h) | `FDD_END` |
-| 2886–2898 | 2400h–2C77h | only with `-DMEGABANK`: `RCH_BASE`, `rchan.asm` included, `RCH_END` ([the `r:` channels](#the-r-channels-rchanasm-phase-9)) |
+| 44–179 | — | the `EQU`s: base, ROM addresses, system variables, the channel record, tokens |
+| 186–207 | 3000h–3020h | the vector table |
+| 209–220 | 3021h | `TAPE_MODE` |
+| 235–262 | 3029h | `G_BEEP` |
+| 264–340 | | the `G_*` entries, `GUARDED`, `JP_HL` |
+| 342–362 | | `FDD_MAIN`, the signature, `FDD_VERSION` (30AFh) |
+| 364–461 | | `FDD_CAT`, `FDD_ONE_ARG`, `FDD_MOVE`, `TWO_NAMES`, `MOVE_TO`, `NONSENSE`, `TOO_LONG` |
+| 463–537 | | the parsing helpers |
+| 539–644 | | building and sending a command: `BUILD_START` … `TPI_SEND`, `COPY_CSTR` |
+| 646–896 | | `f:` files: `F_HOOK`, `PEEK_NAME`, `SEND_FOPEN`, `TXX`, `TX_STR`, `WF_FAIL`, `C_FAIL`, `C_END2`, `FOPEN_TXT` |
+| 898–918 | | `LOWER_LOOP` (function 88h) |
+| 920–1489 | | the channel driver |
+| 1491–1509 | | `HEXDIG`, `STRLEN` |
+| 1511–1528 | to 3769h | the command strings, `MODE_R` |
+| 1530–1543 | 376Ah–3770h | `PRELOAD` |
+| 1545–1563 | 3771h–377Eh | 14 free bytes (`FFh`): `PS_READ` stays at 377Fh. With `-DMEGABANK`, `PS_READ`'s exits `PS_LOOPEND`, `PS_END`, `PS_PUT` (3771h–377Ch, #455), then 2 free |
+| 1565–1636 | 377Fh–37B4h | `PS_READ` (ROM 2.3's string reader) |
+| 1638–1845 | 37B5h–38ECh | `FDD_ENTRY`, `FDD_COPY` (COPY), `FDD_LIST` (LIST), `FDD_RESTORE` (RESTORE), `STRM_REC`, `STR_NEXT`, `HC_USE_ZERO`, `CMD_LIST`, `CMD_CD_MENU` |
+| 1847–1912 | 38EDh–3928h | the speech and command channels' helpers: `SPEC_KIND`, `DV_TEST`, `PUSH_LETTER`, `REC_FLAGS` (#375, #404) |
+| 1914–1919 | 3929h–3931h | `IN_DROP` (#404) |
+| 1921–1981 | 3932h–3997h | `CAT_HASH`, `CMD_CHCAT`: `CAT #n` (#404) |
+| 1983–2889 | 3998h–3E52h | only with `-DMEGABANK`: the Megabank build (`MB_BOOT`, `R_SA`, `R_LD`, `FN_EXT`, `MOVER`, …, `MB_DETECT`, `MB_CALL_HOME`) |
+| 2891–2961 | 3E53h–3EAEh | only with `-DCOL64`: `C64_BOOT` and its `EQU`s ([the TS-Pico 64 build](#the-ts-pico-64-build--dcol64)) |
+| 2964–2965 | 3998h (3E53h) | `FDD_END` |
+| 2967–2979 | 2400h–2C77h | only with `-DMEGABANK`: `RCH_BASE`, `rchan.asm` included, `RCH_END` ([the `r:` channels](#the-r-channels-rchanasm-phase-9)) |
 
 Labels inside a routine (`.bare`, `.loop`) are explained with it. Names
 that also exist elsewhere — CALL_HOME, SESSION_SETUP, READ_STATUS_BYTE,
@@ -1159,7 +1160,7 @@ statement and returns, and at run time **`tpi:list x`** goes to the Pico
 Why not scan the expression and look at its type: a scan in syntax mode
 done at run time inserts a second hidden number after each number in the
 line (the line has them already), and a scan in run mode evaluates the
-expression a second time (the comment at 1685–1689). So the test is lexical, and `LIST (a$)` counts as a number:
+expression a second time (the comment at 1694–1698). So the test is lexical, and `LIST (a$)` counts as a number:
 HOME's LIST then says Report C at the syntax pass.
 
 ### `FDD_RESTORE` (3819h)
@@ -2157,6 +2158,83 @@ letter, its length):
 | `CMD_RCHGROW` | 2C52h | `"tpi:rchgrow ",0` |
 | `CMD_RCHCLOSE` | 2C5Fh | `"tpi:rchclose ",0` |
 | `CMD_RMASK` | 2C6Dh | `"tpi:rmask ",0` |
+
+## The TS-Pico 64 build (`-DCOL64`)
+
+`tools/build-rom.py --col64` assembles the module with `-DMEGABANK` and
+`-DCOL64` for the TS-Pico 64 image, `build/TSPICO-64.ROM`: ROM 2.5 with a
+64-column screen ([overview.md](overview.md#ts-pico-64---col64),
+[home-screen.md](home-screen.md#the-64-column-block--dcol64),
+[64-column-proposal.md](../../64-column-proposal.md)). Without the define
+nothing here is assembled and the module is ROM 2.5's byte for byte. With
+it the module differs in two ways: three run-time addresses are 97C0h
+higher (`RBASE`), and `C64_BOOT` is appended at 3E53h–3EAEh (92 bytes; 337
+free to 3FFFh). No 2.5 address moves. It has run in the emulator only.
+
+### `RBASE`
+
+97C0h with `-DCOL64`, otherwise 0. The image is in video mode 6 from the
+end of its boot, and Timex's video-mode service has then moved the machine
+stack and the bank code from 6000h–683Fh to F7C0h–FFFFh. The module reads
+two things in that block at run time, and with `-DCOL64` reads them at
+their moved addresses: `BANK_SP` (65CEh + `RBASE` = FD8Eh), which `GUARDED`
+and `GUARD0` take the bank stack from, and `MB_MBBASE` + `RBASE` (FBC4h) in
+the `r:` channels' `RCH_FILL` and `BOARD_IO`. `MB_DETECT` writes
+`MB_MBBASE` and `MB_NBANKS` during the boot, before the move, at their
+6xxxh addresses, and that is unchanged. The bank code itself (bankapi.asm,
+xcross.asm) is moved and relocated by the service's table, as in ROM 2.5,
+and `MB_CALL_HOME` reaches it through Timex's entry at 0F99h, which picks
+the address by VIDMOD.
+
+### `C64_BOOT` (3E53h)
+
+The end of the image's boot, and of NEW, which runs the same path:
+`build-rom.py` points the boot's last jump (EXROM 091Bh, `JP 099Ah`) here.
+At that point BASIC's pointers are set and empty (`CALL 096Ch`), the bank
+code is at 6200h, the display is in mode 0 and nothing has been printed:
+the image's HOME does not clear the screen or print the copyright line at
+0DDFh–0DECh, and its EXROM skips the banner at 1C49h, because the
+64-column print routines write to the second display file, which until now
+holds the stack and the bank code.
+
+1. If P_RAMT is not FFxxh this is NEW, and UDG to P_RAMT are where an
+   earlier pass left them, 840h lower. They are copied back up (`LDIR`
+   from UDG to UDG + 840h, P_RAMT − UDG + 1 bytes), UDG is set 840h higher
+   and P_RAMT to FFFFh, so that the service finds the machine as it is at
+   power-on.
+2. `LD A,6 / CALL X_VIDSVC`. Timex's service checks there is room, moves
+   BASIC (CHANS to STKEND) up 12C0h past the second display file, moves UDG
+   to P_RAMT down 840h, moves 6000h–683Fh to F7C0h with `SP` and the saved
+   stack pointers, relocates the bank code, clears 6000h–7AFFh, sets VIDMOD
+   = 6 and writes the mode to port FFh.
+3. The service leaves RAMTOP and P_RAMT alone, so BASIC could grow over
+   what it moved. P_RAMT = `C64_TOP` (F7BFh), and RAMTOP = UDG − 1 (F717h)
+   unless it is already lower (a `CLEAR` kept across NEW).
+4. What the skipped code did: `X_EX_CLS`, the copyright line (`XOR A`,
+   `DE` = `H_COPYRIGHT`, `X_EX_PO_MSG`), and the TS-Pico's line, by copying
+   the banner's 41 bytes from `X_BANNER` to 5B00h and calling them there, as
+   1C49h does in ROM 2.5.
+5. TV_FLAG bit 5 set (the lower screen is to be cleared at the next key),
+   and `JP X_BOOT_END`, the boot's way back to HOME.
+
+So after the boot: VIDMOD 6, CHANS 7B00h, PROG 7B16h, STKEND 7B19h, UDG
+F718h, RAMTOP F717h, P_RAMT F7BFh (read back in the emulator). STKEND to
+RAMTOP is 31,742 bytes, 6,912 fewer than ROM 2.5's 38,654: the size of the
+second display file, 6000h–7AFFh.
+
+| Name | Value | What |
+|---|---|---|
+| `X_VIDSVC` | 0E8Eh | EXROM: Timex's video-mode service, `A` = the mode |
+| `X_EX_CLS` | 220Ah | EXROM: HOME's CLS through the thunk (`LD HL,08A6h / JP 03DDh`) |
+| `X_EX_PO_MSG` | 03EDh | EXROM: HOME's PO-MSG the same way |
+| `X_BOOT_END` | 099Ah | EXROM: where the boot's last jump went; it returns to HOME 0E2Fh |
+| `X_BANNER` | 1C5Dh | EXROM: the banner's code and text, 41 bytes that run at 5B00h |
+| `H_COPYRIGHT` | 1117h | HOME: Timex's copyright line, as a message table |
+| `RAMTOP` | 5CB2h | the 2068's RAMTOP |
+| `P_RAMT` | 5CB4h | the last byte of RAM |
+| `UDG_SV` | 5C7Bh | UDG, the user-defined graphics' address |
+| `C64_TOP` | F7BFh | the last byte below the moved stack and bank code |
+| `C64_SHIFT` | 0840h | how far the service moves UDG to P_RAMT down |
 
 ## Where comments, documents and the code disagree
 
