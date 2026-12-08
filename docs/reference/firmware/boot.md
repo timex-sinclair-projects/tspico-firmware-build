@@ -358,7 +358,11 @@ says so (below). The steps, in order:
    --verify`, `cmp` of `build/TSPICO-25.ROM` against `src/rom/TSPICO-25.ROM`
    (the slot-1 image must be exactly what the sources build),
    `rom_megabank_hosttest.py` (the boot reset, the mover and the `r:`
-   gates against a board model with the HSR rule) and
+   gates against a board model with the HSR rule),
+   `rom_screen_hosttest.py` (HOME's screen block from source, which both
+   builds compare with their image: the same bytes in three ROMs, its entry
+   points, and what it prints against a model of the 32-column screen;
+   [../rom/home-screen.md](../rom/home-screen.md)) and
    `rom_bankapi_hosttest.py` (the Timex bank API, from RAM 6200h and from
    the 64-column copy), `rom_xcross_hosttest.py` (the direct crossing and
    the frame interrupt, against CALL_BANK and HOME's own interrupt routine,

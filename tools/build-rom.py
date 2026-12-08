@@ -10,7 +10,10 @@ Pipeline (see docs/FDD_COMMANDS_DESIGN.md §8):
      after asserting that region is free ($FF)
   4. apply the declarative PATCHES manifest below; every patch states the bytes
      it expects to overwrite, so a ROM that has changed under us fails loudly
-  5. write build/TSPICO-fdd.ROM (+ split halves) and print a hunk report,
+  5. assemble src/rom/home/screen.asm, HOME's screen block (0500h-09E6h) from
+     source, and die unless it is the image's bytes there: no image changes
+     by it (docs/64-column-proposal.md, build step 1)
+  6. write build/TSPICO-fdd.ROM (+ split halves) and print a hunk report,
      asserting that ONLY the intended regions changed
 
 The result is ROM 2.4, the previous release: it is committed as
@@ -791,6 +794,33 @@ def bank_api_splice(base, out, workdir, touched):
     return xsyms
 
 
+# HOME's screen block from source. The standard images must not change by it:
+# the assembly is compared with the image, not spliced.
+SCREEN_SRC   = ROOT / "src" / "rom" / "home" / "screen.asm"
+SCREEN_BLOCK = (0x0500, 0x09E7)        # HOME: first byte, one past the last
+
+
+def screen_check(out, workdir):
+    """Assemble screen.asm and die unless it is HOME 0500h-09E6h of `out`."""
+    d = workdir / "screen"
+    d.mkdir()
+    r = subprocess.run(["sjasmplus", "--nologo", str(SCREEN_SRC)],
+                       cwd=d, capture_output=True, text=True)
+    if r.returncode != 0:
+        die("sjasmplus failed on %s:\n" % SCREEN_SRC.name + r.stdout + r.stderr)
+    blk = (d / "screen.bin").read_bytes()
+    lo, hi = SCREEN_BLOCK
+    if len(blk) != hi - lo:
+        die("screen.bin is %d bytes, expected %d" % (len(blk), hi - lo))
+    want = bytes(out[file_offset("home", lo):file_offset("home", hi)])
+    if blk != want:
+        i = next(k for k in range(len(blk)) if blk[k] != want[k])
+        die("screen.asm is not the image's HOME $%04X-$%04X: at $%04X it has "
+            "%02Xh, the image %02Xh" % (lo, hi - 1, lo + i, blk[i], want[i]))
+    print(f"screen: HOME ${lo:04X}-${hi - 1:04X} ({hi - lo} bytes) from source "
+          f"is the image's")
+
+
 def check_anchors(base, anchors=None):
     """Messages for every anchor whose bytes differ in base (empty = all good)."""
     bad = []
@@ -1015,7 +1045,10 @@ def main():
     if mb:
         xcross_check_probes(out, xsyms)
 
-    # --- 5. write outputs ---
+    # --- 5. HOME's screen block from source ---
+    screen_check(out, workdir)
+
+    # --- 6. write outputs ---
     OUT_DIR.mkdir(exist_ok=True)
     out_rom.write_bytes(out)
     stem = "TSPICO-25" if mb else "TSPICO-fdd"

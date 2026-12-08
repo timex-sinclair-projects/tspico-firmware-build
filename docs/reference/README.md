@@ -58,6 +58,7 @@ from the BASIC keyword to the SD card and back.
 | ROM | [rom/overview.md](rom/overview.md) | The images and their lineage, banking, how HOME calls EXROM, version bytes, the ROM build and the listings |
 | ROM | [rom/sysvars.md](rom/sysvars.md) | The TS-Pico system variables at 5Dxxh, and the stock ones the Pico code uses |
 | ROM | [rom/home.md](rom/home.md) | The HOME ROM: every hook and patch |
+| ROM | [rom/home-screen.md](rom/home-screen.md) | HOME 0500h–09E6h from source (`src/rom/home/screen.asm`): the print routines, the scroll, CLS, the display file's layout, and where the rest of the ROM enters them |
 | ROM | [rom/exrom-driver.md](rom/exrom-driver.md) | EXROM 1800h–1BFFh: the Pico driver, the BIOS table, the SAVE and LOAD paths, the reports |
 | ROM | [rom/exrom-chunk1.md](rom/exrom-chunk1.md) | EXROM 2000h–22FDh and the chunk-0 helpers: the function chain, the accessors, the printer path |
 | ROM | [rom/exrom-sync.md](rom/exrom-sync.md) | The SYNC/BREAK layer at 2300h: SYNC, BREAK, recovery |
@@ -192,6 +193,7 @@ behavior, and the caveat and the issue link go.
 | `src/rom/fdd/fddcmd.asm` | `d323e46e648c` | [rom/exrom-fdd.md](rom/exrom-fdd.md) | [flows/command.md](flows/command.md), [flows/load.md](flows/load.md), [flows/save.md](flows/save.md), [flows/channels.md](flows/channels.md), [appendix/ports-and-status.md](appendix/ports-and-status.md) |
 | `src/rom/fdd/bankapi.asm` | `dd1c64a449b0` | [rom/exrom-fdd.md](rom/exrom-fdd.md) | — |
 | `src/rom/fdd/xcross.asm` | `362925c8cd32` | [rom/exrom-fdd.md](rom/exrom-fdd.md) | — |
+| `src/rom/home/screen.asm` | `4779e63316b8` | [rom/home-screen.md](rom/home-screen.md) | — |
 | `src/rom/fdd/rchan.asm` | `91ec9a6e5e60` | [rom/exrom-fdd.md](rom/exrom-fdd.md) | [flows/channels.md](flows/channels.md) |
 | `src/rom/patches/tspico-sync.asm` | `0aebb5fbe58b` | [rom/exrom-sync.md](rom/exrom-sync.md) | [flows/boot.md](flows/boot.md), [flows/command.md](flows/command.md), [flows/load.md](flows/load.md), [flows/save.md](flows/save.md), [flows/break-and-recovery.md](flows/break-and-recovery.md), [appendix/ports-and-status.md](appendix/ports-and-status.md) |
 | `src/rom/patches/tspico-zx48-v3.asm` | `c942ea86b3aa` | [rom/zx48.md](rom/zx48.md) | [flows/zx48.md](flows/zx48.md) |
@@ -229,13 +231,13 @@ behavior, and the caveat and the issue link go.
 | `src/rom/TSPICO-25.ROM` | `d4cc5ec76fbe` | [rom/overview.md](rom/overview.md), [rom/exrom-fdd.md](rom/exrom-fdd.md), [firmware/boot.md](firmware/boot.md) | [flows/boot.md](flows/boot.md), [appendix/ports-and-status.md](appendix/ports-and-status.md) |
 | `src/rom/TSPICO-ZX48-V4.BIN` | `ec57f307bd0d` | [rom/zx48.md](rom/zx48.md) | [flows/zx48.md](flows/zx48.md), [appendix/ports-and-status.md](appendix/ports-and-status.md) |
 | `flash/manifest.json` | `77b6b92e126e` | [firmware/boot.md](firmware/boot.md) | [flows/boot.md](flows/boot.md) |
-| `tools/build-rom.py` | `dd8d8b907380` | [rom/overview.md](rom/overview.md) | — |
+| `tools/build-rom.py` | `2568eda0b0c2` | [rom/overview.md](rom/overview.md) | — |
 | `tools/build-flash.py` | `5560e0b3b1f4` | [firmware/boot.md](firmware/boot.md) | — |
 | `tools/build-upgrade.py` | `3a82185e0740` | [firmware/upgrade.md](firmware/upgrade.md) | — |
 | `tools/gen-buildinfo.py` | `7ede1626d1da` | [firmware/boot.md](firmware/boot.md) | — |
 | `tools/check-core1-ram.py` | `c512cd36652b` | [firmware/boot.md](firmware/boot.md) | — |
 | `tools/sp0256-port.py` | `c6ee937adb2b` | [firmware/speech.md](firmware/speech.md) | — |
 | `tools/speech-rules.py` | `b58417ce8921` | [firmware/speech.md](firmware/speech.md) | — |
-| `.github/workflows/build.yml` | `898f6b605bc1` | [firmware/boot.md](firmware/boot.md) | — |
+| `.github/workflows/build.yml` | `d718becd5e0a` | [firmware/boot.md](firmware/boot.md) | — |
 | `.github/workflows/manual.yml` | `581f2fdcc1d8` | [firmware/boot.md](firmware/boot.md) | — |
 | `.github/workflows/release.yml` | `2e85a8e11d02` | [firmware/boot.md](firmware/boot.md) | — |

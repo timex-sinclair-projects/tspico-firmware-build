@@ -336,10 +336,15 @@ called `TSPICO.ROM` the shipping slot-1 ROM). The ZX sources:
    the region is all `FFh` and the module ends before EXROM 4000h.
 5. Applies the **patches** (below): for each, the bytes at the site must be
    exactly `before`, and `before` and `after` must be the same length.
-6. Writes `build/TSPICO-fdd.ROM` and its halves `TSPICO-fdd-home.bin`,
+6. `screen_check`: assembles `src/rom/home/screen.asm` (`SCREEN_SRC`),
+   HOME's screen block from source, and stops unless it is the finished
+   image's HOME 0500h–09E6h (`SCREEN_BLOCK`) byte for byte. Nothing is
+   spliced: the standard images cannot change by it
+   ([home-screen.md](home-screen.md)).
+7. Writes `build/TSPICO-fdd.ROM` and its halves `TSPICO-fdd-home.bin`,
    `TSPICO-fdd-exrom.bin`, prints the crc32, and lists every hunk that
    differs from the base (bytes within 8 of each other are one hunk).
-7. `--verify`: fails if any changed byte lies outside the module region and
+8. `--verify`: fails if any changed byte lies outside the module region and
    the patch sites. `--keep` copies the module's `.bin` and `.sym` to
    `build/`.
 
