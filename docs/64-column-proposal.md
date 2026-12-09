@@ -25,6 +25,13 @@ fixed since; the J is a v2 card's answer to every `r:` command under any
 firmware now says so in words. Both fixes were seen on the v2 card the
 next day: `CAT "r:"` prints the message and report J on a clean screen
 ([the v2 results](#trying-ts-pico-64-on-a-2068)).
+The same day the fixed image went into the v3 card's slot 6, under
+firmware 2.5.6: it boots into 64 columns, `CAT "r:"` lists the RAM disk,
+and the commands that end in a report from the module (`ERASE` of a file
+that is not there, a `CAT` the module refuses) passed, so the error-trap
+fix has now been seen on both cards. Saving to the RAM disk, loading from
+it and formatting it worked there too: point 7 of the checklist, the
+Megabank, has had its pass on a 2068.
 Nothing has run on a PicoVideo.
 
 The first draft put 64 columns into the standard ROM as a mode. This one
@@ -497,8 +504,40 @@ this change (CI's build of `f910031`, which the card reports as its
 back there as crc32 28A4C0EB), loaded by the ROM Loader as before. David:
 "CAT "r:" prints the message, J, clean screen". That is one command, once:
 `SAVE "r:test"` and the other `r:` commands were not reported, and the
-pointer was not read on the 2068. The v3 card's slot 6 still holds the
-image as it was (92735BF0), where no `r:` command has failed so far.
+pointer was not read on the 2068.
+
+**The fixed image on the v3 card** (2026-12-09). The card had been given
+the 2.5.6 release's `firmware-v3.uf2` (David: "tpi:info shows firmware
+2.5.6 on the v3"), and its `/slots/F06.bin`, read over USB as 32,768 bytes and
+crc32 92735BF0, was replaced by the fixed image and read back as 28A4C0EB.
+Booted from that slot, David: "it boots into 64 columns, CAT "r:" works".
+That is the first `r:` command known to have run in the image on a 2068
+(the v3's earlier `CAT "r:"` did not say which ROM it ran under), with the
+board's code at its 64-column addresses. Then, asked to try a command that
+fails: "LOAD "r:nosuch" gave an F error with no screen corruption. CAT
+"r:" gives the appropriate directory listing." Report F is the firmware's
+answer for a name the RAM disk does not have.
+
+That `LOAD` turned out not to test the fix. In ZEsarUX with the board's
+model, the image as it was before the fix (92735BF0) gives the same clean
+report F for `LOAD "r:nosuch"`, twice, with the bank stack pointer where
+it was: a tape-path failure does not come back through the module's trap.
+The disk keywords do. There, after `FORMAT "r:"`, `ERASE "r:nosuch"`
+prints "Not found: r:nosuch" and report F, and `CAT "r:zz*"` gives report
+Q; in the old image each draws the two marks at row 6, columns 29 and 31,
+and leaves the pointer 4 bytes lower (FD8Ah, FD86h, FD82h after three),
+and in the fixed image none draws anything and the pointer stays at FD8Eh.
+So the check for the fix on the v3 card is `ERASE "r:nosuch"`: the line of
+text, report F, and nothing at row 6; and `CAT "r:zz*"`: report Q and
+nothing at row 6. David, given those two and what each should show: "both
+the ERASE and CAT tests passed". That is the fix seen on the v3 card, on
+the path it changed. It is his summary, not a description of the screen,
+and the pointer was not read on the 2068. Then the rest of point 7:
+"save, load, and format worked." With those, every command point 7 names
+has run in the image on a 2068 with the v3 card and the board. What was
+saved, how the loaded program was checked and the order of the three were
+not said. Not run there: the `r:` channels (`OPEN #`), `COPY` and `MOVE`
+with `r:` names, and `SAVE "tpi:ram"`.
 
 **Getting the image.** It is one 32K file, in three places:
 
@@ -584,16 +623,18 @@ that differs:
 
 ## Risks
 
-- **The Megabank's part of TS-Pico 64 has only run in an emulator.** The
-  picture, the boot's mode switch, the editor, listings and the Pico's
-  commands have been seen on a 2068 with both cards
-  ([the results](#trying-ts-pico-64-on-a-2068)). The RAM disk's commands
-  have not: they need the v3 card, and there only the image before the
-  error-trap fix has run, with no failing `r:` command reported. The first
-  report raised inside the module on a 2068 found that fix (the emulator
-  shows the same fault, but no run there had raised one with the board's
-  model on), so reports from the module's commands are what to try on
-  the v3 card with the fixed image.
+- **The Megabank's part of TS-Pico 64 has had one pass on a 2068.** The
+  picture, the boot's mode switch, the editor, listings and
+  the Pico's commands have been seen on a 2068 with both cards
+  ([the results](#trying-ts-pico-64-on-a-2068)). Of the RAM disk's
+  commands, which need the v3 card, `CAT "r:"` has listed the disk there
+  in the fixed image, a `LOAD` of a missing file has given its report,
+  and `ERASE "r:nosuch"` and `CAT "r:zz*"` have ended in theirs through
+  the error trap with the screen left clean, and a `SAVE` to the RAM
+  disk, a `LOAD` from it and `FORMAT "r:"` worked. Each was run by hand
+  and reported in a line, once, on one board. The `r:` channels, `COPY`
+  and `MOVE` between the RAM disk and the card, and the `tpi:ram` backup
+  have not been run in the image on a 2068.
 - **The standard code leans on the ROM being read-only** in at least one
   place (the 24-line scroll above). A variant's block can turn such a
   stray write into damage. The host test now fails on any write outside
