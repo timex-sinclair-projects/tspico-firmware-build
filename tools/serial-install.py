@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Install a UF2 on a TS-Pico 2.x (RP2040) over its USB serial port, with no
-BOOTSEL. PROTOTYPE: the same steps the web updater's ?via=serial path takes
+BOOTSEL: the same steps the web updater takes on Windows (and with ?via=serial)
 (web-updater/serialinstall.js), runnable from a shell for testing.
 
     python3 tools/serial-install.py firmware.uf2 [--port /dev/cu.usbmodem1101]
