@@ -1,4 +1,4 @@
-<!-- To Thomas "TJ" Ferreira, about covering TS-Pico 2.5.5 on his YouTube channel.
+<!-- To Thomas "TJ" Ferreira, about covering TS-Pico 2.5.6 on his YouTube channel.
      Fill in: his address, the video links, and whether you can lend him a board (the
      bracketed paragraph: keep it or cut it). -->
 
@@ -7,7 +7,7 @@
 Hi TJ,
 
 I help maintain the TS-Pico, the SD card interface for the Timex Sinclair 2068 that Ricardo
-Calcagno created with Gustavo Pane. We've just released version 2.5.5, a free upgrade, and I
+Calcagno created with Gustavo Pane. We've just released version 2.5.6, a free upgrade, and I
 think it would make a good episode for your channel.
 
 The hook: Timex built `CAT`, `COPY`, `MOVE`, `ERASE` and `FORMAT` into the 2068's ROM for a

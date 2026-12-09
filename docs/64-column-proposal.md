@@ -502,7 +502,7 @@ image as it was (92735BF0), where no `r:` command has failed so far.
 
 **Getting the image.** It is one 32K file, in three places:
 
-- A release from the first tag after v2.5.5 on has it as `TS64.ROM`, among
+- A release from v2.5.6 on has it as `TS64.ROM`, among
   the release's files and in the bundle (`ts-pico-<tag>.zip`) as
   `SD card/TAP/TS64.ROM`. v2.5.5 and the releases before it do not have
   it.
