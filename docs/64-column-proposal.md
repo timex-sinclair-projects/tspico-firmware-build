@@ -502,10 +502,11 @@ image as it was (92735BF0), where no `r:` command has failed so far.
 
 **Getting the image.** It is one 32K file, in three places:
 
-- A release from v2.5.6 on has it as `TS64.ROM`, among
-  the release's files and in the bundle (`ts-pico-<tag>.zip`) as
-  `SD card/TAP/TS64.ROM`. v2.5.5 and the releases before it do not have
-  it.
+- A release from
+  [v2.5.6](https://github.com/timex-sinclair-projects/tspico-firmware-build/releases/tag/v2.5.6)
+  on has it as `TS64.ROM`, among the release's files and in the bundle
+  (`ts-pico-<tag>.zip`) as `SD card/TAP/TS64.ROM`. v2.5.5 and the releases
+  before it do not have it.
 - Every CI run of `build.yml` has it as `TSPICO-64.ROM` in the
   `tspico-fdd-rom` artifact, kept 30 days; downloading an artifact needs a
   GitHub login.
@@ -514,11 +515,13 @@ image as it was (92735BF0), where no `r:` command has failed so far.
   `build/TSPICO-64.ROM`.
 
 All three are the same build, so at one commit the same bytes: crc32
-28A4C0EB as of 2026-12-09. No release has been made since the step was
-added, as this is written: the step's script and the bundle's have run by
-hand on a Mac only, without the step's own build of sjasmplus, and put the
-file (crc32 28A4C0EB) at `SD card/TAP/TS64.ROM` in the zip. The build they
-call is the one CI has run on every push since the image was added.
+28A4C0EB as of 2026-12-09. v2.5.6, made that day, was the release step's
+first run: its log gives `TS64.ROM crc32 28A4C0EB`, the release lists
+`TS64.ROM` at 32,768 bytes, and the zip's listing in the log has
+`SD card/TAP/TS64.ROM` and no `SD card/TAP/TAP` or `SD card/help/help`.
+That is from the log and the release's file list: the zip and the released
+file were not downloaded and opened. The artifact's first upload, on the
+pull request that added it, reported five files where there had been four.
 
 **Loading it, v3 card.** A boot image is a 32K file in `/slots` on the
 Pico's flash. With the card on USB, and the image built as above (or
