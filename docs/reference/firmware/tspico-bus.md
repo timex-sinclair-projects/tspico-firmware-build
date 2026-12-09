@@ -882,7 +882,13 @@ after the SAVE, `LOAD ""` in ZX48 mode: `ACTIVATE_SD` gave up after its
 five tries (5.3 s), nothing was left mounted, that `'L'` got no block, and
 the ROM's next `'L'` 2.5 s later loaded the built-in menu (`nofile.tap`),
 as any `LOAD ""` with nothing mounted does. With the card back in,
-`SAVE "tpi:dir"` listed it. The v3 card has not run any of this.
+`SAVE "tpi:dir"` listed it. On the v3 card (2026-12-09, build a481d00,
+telemetry): the re-mount at a ZX48 `'L'` took 0.17 s for a short program
+and 0.54 s for a 35K block, and `LOAD ""`, `VERIFY "x"` and
+`LOAD "" CODE` there got what was saved. The re-mount on the TS-2068 side
+(`REMOUNT_FOR_LOAD`, the command hook) and the no-card path have not run
+on the v3 card: in that run a `LOAD` in ZX48 mode had re-mounted the file
+before each switch back.
 
 ### `REMOUNT_FOR_LOAD()`
 
