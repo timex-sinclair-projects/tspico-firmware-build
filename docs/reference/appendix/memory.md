@@ -126,7 +126,7 @@ Growing an object (`append` to a list, `+=` on `bytes` or `str`,
 `bytes(generator)`) reallocates it as it grows, and each step leaves the
 old copy behind as garbage. Find the length first, then make the object
 once: `keys = [None] * count` in `Index.fill`, `bytearray(n)` then a
-slice assignment in [`ZX_PIECES`](../firmware/tspico-dispatch.md#zx_piecestext).
+slice assignment in [`ZX_PIECES`](../firmware/tspico-dispatch.md#zx_piecestext-leadb).
 
 Why: `NEW_TAPBLK` built `dirinfo.tap`'s block by concatenation, about 9.7K
 for 300 files, and was where a big folder ran out of memory on v2. The ZX48

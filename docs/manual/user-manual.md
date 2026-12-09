@@ -1991,12 +1991,15 @@ You'll need a TAP of Spectrum programs on the card. These steps use `spectrum.ta
    ![The message SAVE "tpi:zx48" prints](images/zx48-switch.png)
 3. Type `OUT 244,3` and press **ENTER**.
 
-   You should see the Spectrum's © 1982 Sinclair Research screen.
+   You should see the Spectrum's © 1982 Sinclair Research screen. If it doesn't appear, press
+   **TS Reset**.
 
 ## 9.2 What works in Spectrum mode
 
 - `LOAD ""` and `LOAD "name"` load from the mounted TAP.
 - `SAVE "name"` saves a new `name.tap` in the current folder, replacing any file of that name.
+  If that's the mounted TAP, or no TAP is mounted, the new file is mounted for the next `LOAD`:
+  `LOAD ""` loads what you just saved, here and back on the 2068.
 - `LOAD "tpi:name.tap"` and `LOAD "tpi:nnn"` mount another TAP from the current folder, by name or
   index number.
 - `SAVE "tpi:dir"` lists the current folder, as `CAT` does on the 2068, with `scroll?` for a
@@ -2022,7 +2025,7 @@ message (`CODE 1,0`).
 
 1. Type `OUT 244,0` and press **ENTER**. This switches back to the 2068 ROM.
 
-   You should see the 2068's three copyright lines.
+   You should see the 2068's three copyright lines. If they don't appear, press **TS Reset**.
 2. Type `OUT 14,14` and press **ENTER**. This tells the TS-Pico to leave Spectrum mode.
 
    You should see **0 OK**.

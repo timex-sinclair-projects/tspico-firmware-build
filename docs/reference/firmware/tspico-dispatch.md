@@ -1,8 +1,8 @@
 # TS/tspico.py (part 3) — the dispatcher
 
-Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 6167–6297
-(`LOAD_CONFIG`), 7714–7816 (the printer path), 7901–8236 (`FAIL_CMD`,
-`PROCESS_CMD`) and 8244–9505 (`TS2068_IO`, `ZX_TPI`, `ZX48_IO`).
+Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 6216–6346
+(`LOAD_CONFIG`), 7770–7872 (the printer path), 7957–8294 (`FAIL_CMD`,
+`PROCESS_CMD`) and 8302–9618 (`TS2068_IO`, `ZX_TPI`, `ZX48_IO`).
 
 This part is the firmware's main program. `TS2068_IO` is what `main.py`
 calls and never returns from: it sets the board up, then loops, taking one
@@ -36,19 +36,21 @@ pre-header ([PROTOCOL.md §4.2](../../PROTOCOL.md#42-the-pre-load-byte)).
 
 | Symbol | Line | Role |
 |---|---|---|
-| `LOAD_CONFIG()` | 6167 | `config.ini` → the dictionary `PICO_STATUS` is built from; the one-shot boot slot |
-| `PRINT_FLUSH()` | 7714 | the buffered printer text → `/VLPRINT/PRNnnnn.TXT` |
-| `COPY_BMP(scr, mode, colour)` | 7746 | a COPY body → `/VSCREEN/SCRnnnn.BMP` |
-| `PRINT_IO(pre)` | 7767 | one printer transaction: an LPRINT character, or COPY |
-| `FAIL_CMD(status)` | 7901 | a command that failed: one status byte, on a bus in a known state |
-| `PROCESS_CMD(pre, SA_funct, EXT_SA_FUNCT)` | 7953 | a `'B'` pre-header: the body, the lookup, the handler, the tail |
-| `TS2068_IO()` | 8244 | the board setup and the service loop |
-| `ZX_PIECES(text)` | 9153 | the v4 reply: the text in pieces of up to 255, each after its length, then 0 |
-| `ZX_TPI()` | 9195 | the ZX ROM's `'T'` command: `LOAD "tpi:name"`, `SAVE "tpi:dir"` |
-| `ZX48_IO(pre)` | 9332 | the Spectrum-mode loop |
+| `LOAD_CONFIG()` | 6216 | `config.ini` → the dictionary `PICO_STATUS` is built from; the one-shot boot slot |
+| `PRINT_FLUSH()` | 7770 | the buffered printer text → `/VLPRINT/PRNnnnn.TXT` |
+| `COPY_BMP(scr, mode, colour)` | 7802 | a COPY body → `/VSCREEN/SCRnnnn.BMP` |
+| `PRINT_IO(pre)` | 7823 | one printer transaction: an LPRINT character, or COPY |
+| `FAIL_CMD(status)` | 7957 | a command that failed: one status byte, on a bus in a known state |
+| `PROCESS_CMD(pre, SA_funct, EXT_SA_FUNCT)` | 8009 | a `'B'` pre-header: the body, the lookup, the handler, the tail |
+| `TS2068_IO()` | 8302 | the board setup and the service loop |
+| `ZX_PIECES(text, lead=b"")` | 9236 | the v4 reply: the text in pieces of up to 255, each after its length, then 0 |
+| `ZX_TPI()` | 9286 | the ZX ROM's `'T'` command: `LOAD "tpi:name"`, `SAVE "tpi:dir"` |
+| `ZX48_IO(pre)` | 9430 | the Spectrum-mode loop |
 
-`ZX_REPORT` (line 9149), the status-to-ERR_NR table `ZX_TPI` uses, is a
-module variable: [tspico-state.md](tspico-state.md).
+`ZX_REPORT` (line 9215), the status-to-ERR_NR table `ZX_TPI` uses, is a
+module variable: [tspico-state.md](tspico-state.md). So are `ZX_LINE` and
+`ZX_LINE_GAP` (9232–9233), what a ZX48 reply starts with, and
+`ZX_REMOUNT_MS` (9212), `ZX48_IO`'s limit for a re-mount.
 
 ## `LOAD_CONFIG()`
 
@@ -96,7 +98,7 @@ What it does:
    | ROM_VERSION | the module's `ROM_VERSION` | the ROM this firmware ships with; shown by `tpi:info`, nothing else reads it |
 
    The shipped [`src/config.ini`](../../../src/config.ini) holds exactly
-   these twenty-four keys. The comment at line 6180 notes that `PICO_STATUS`
+   these twenty-four keys. The comment at line 6229 notes that `PICO_STATUS`
    carries a second copy of the defaults (it does, as `try/except` fallbacks)
    and that there should be one; there are still two.
 3. `ROM_SM` must be one of 5, 6, 9, 10 — the four combinations `tpi:boot`
@@ -327,7 +329,7 @@ The pre-header fields as the ROM builds them
 |---|---|---|
 | 0 | `'B'` (42h) | — (the dispatcher chose this handler on it) |
 | 1 | TADDR | `load_cmd`: 0 = `SAVE "tpi:…"` command, 1–3 = `LOAD "tpi:name"`, a mount |
-| 2 | the ROM's version, 25h on ROM 2.5 (24h on 2.4; from ROM 2.3, #227, which sent 23h; `BANK_SV`, always FFh, before) | `rom_id` (7962), shown by `tpi:info` ([tspico-state.md](tspico-state.md#rom_id)) |
+| 2 | the ROM's version, 25h on ROM 2.5 (24h on 2.4; from ROM 2.3, #227, which sent 23h; `BANK_SV`, always FFh, before) | `rom_id` (8018), shown by `tpi:info` ([tspico-state.md](tspico-state.md#rom_id)) |
 | 3–4 | PMR1, the first `CODE` number, little-endian | the handlers' `par1` (`PARAMS(pre)`) |
 | 5–6 | PMR2, the second `CODE` number | `par2` |
 | 7–8 | length of the command text | the body size |
@@ -382,7 +384,11 @@ are set before the `try` so the tail can log them.
    (`test_bad_checksum_reports_r`, `test_checksum_byte_is_consumed`).
 2. If `TSP.listing_stale` (a ZX48 SAVE wrote into the folder),
    `REFRESH_LISTING()` re-reads it — an SD access, allowed because the Z80
-   is waiting; it leaves the bus with the MQ and Y BUSY.
+   is waiting; it leaves the bus with the MQ and Y BUSY. Then, if
+   `TSP.mount_stale` (that SAVE replaced the mounted TAP, or wrote one with
+   nothing mounted), `REMOUNT_STALE()` mounts the file, so tapdir,
+   `tpi:ffw`/`tpi:rew` and `tpi:info` see the new content (#488;
+   [tspico-bus.md](tspico-bus.md)).
 3. The text is decoded: `cmd = "D.." + bytes(cmd[3:long - 1]).decode()`.
    Only the text goes through `decode`: `'D'` and the length are binary, and
    a length byte of 128 or more is not UTF-8. The `"D.."` keeps every
@@ -484,10 +490,11 @@ not `MQ_READY`, so the ROM waits for *this* IDLE before its SYNC
 ([PROTOCOL.md §5.6](../../PROTOCOL.md#56-the-tail-and-ready-vs-idle)).
 
 Takes: `pre` (the 10-byte `bytearray`), the two tables. Returns nothing.
-State: `TSP.zx48`, `TSP.listing_stale` (via `REFRESH_LISTING`); `RXD`; the
+State: `TSP.zx48`, `TSP.listing_stale` (via `REFRESH_LISTING`),
+`TSP.mount_stale` (via `REMOUNT_STALE`); `RXD`; the
 global `files` is declared but only the callees change it.
 Caller: `TS2068_IO`. Callees: `RX_CAPTURE`, `MQ_TO_IDLE`, `MQ_STATUS`,
-`FAIL_CMD`, `REFRESH_LISTING`, `SD_NEEDED`, `SD_PROBE`, `NO_CARD_REPLY`,
+`FAIL_CMD`, `REFRESH_LISTING`, `REMOUNT_STALE`, `SD_NEEDED`, `SD_PROBE`, `NO_CARD_REPLY`,
 `LOAD_TPI`, `SEND_MSG`, `CMD_FLUSH`, the handlers.
 
 Tests: [process_cmd_hosttest.py](../../../src/test/process_cmd_hosttest.py)
@@ -520,7 +527,7 @@ stop), `files`, `lista`, `log_entries`,
 `log_to_serial` (initialized `False`; nothing in the module sets it `True` —
 a REPL knob that sends `LOG` to USB instead of the file),
 `MQ`, `led`, `TSP`, `EXT_SA_FUNCT`, `bmp_size` (set once at boot from
-`PRINTER_BMP`) and, from line 8572, `RXD`.
+`PRINTER_BMP`) and, from line 8630, `RXD`.
 All are in [tspico-state.md](tspico-state.md).
 
 ### Configuration and the log file
@@ -708,7 +715,7 @@ seeds the chain for the life of the session. It must be here and not inside
 that `LOAD ""` will give Report R until the assets are copied. The SD outcome
 is logged (OK / mounted but failing / no card), `SAVE_LOG()`, a `gc.collect()`,
 "TS Pico initialized OK. Waiting for commands...", `SAVE_LOG()` again, LED
-off. `wrt = MQ.put` at line 8557 is assigned and never used.
+off. `wrt = MQ.put` at line 8615 is assigned and never used.
 
 ### The capture buffers and the DMA channel
 
@@ -784,7 +791,7 @@ status read (`RD_STATUS`), not in `SYNC_WAIT`, so a transaction the Pico
 dropped reports T only if its ROM is still waiting for READY when the
 `0xFB` goes up; a later command finds `0xFF` *(inferred from
 [tspico-sync.asm](../../../src/rom/patches/tspico-sync.asm): `SYNC_WAIT`
-masks READY and IDLE only)*. The comments at lines 8585 and 8677 that say
+masks READY and IDLE only)*. The comments at lines 8643 and 8735 that say
 "the next command gets Report T" describe the ROM's own ready-wait of the
 transaction in hand, not a later one.
 
@@ -916,6 +923,10 @@ Two branches with the same body: `pre[1] < 10` is logged as "Starting TS
 LVM", anything else as "Headerless LOAD" (a machine-code `LD-BYTES` with
 whatever TADDR held). Each: a `TLM` with the mount state, `WAIT_CORE1(3000,
 …)` (`LOAD_TS` streams a block the Z80 reads blind, a byte every ~50 µs),
+`REMOUNT_FOR_LOAD()` if `TSP.mount_stale` — a ZX48 SAVE replaced the
+mounted TAP and nothing has mounted it since (#488); the Z80 is in its
+~19.9 s READY wait, and the pre-load status is kept across the mount
+([tspico-bus.md](tspico-bus.md)) —
 then `MQ, TSP, new_logs = LOAD_SERVE(pre, MQ, TSP)` and the logs appended.
 `LOAD_SERVE` swaps in the one-shot tape of a `tpi:fopen` if one is armed and
 runs `LOAD_TS` ([tspico_io.md](tspico_io.md), [flows/load.md](../flows/load.md)).
@@ -1032,11 +1043,16 @@ several have been overtaken (the audit's §3 list of stale comments). The
 10-word pre-header capture and the SYNC path must stay allocation-free and
 must not log before IDLE.
 
-## `ZX_PIECES(text)`
+## `ZX_PIECES(text, lead=b"")`
 
 `ZX_TPI`'s v4 reply after its status byte, as one `bytearray` with a spare
 byte in front for the status: `text` (bytes) in pieces, each a length 1–255
-and that many bytes, then `0`. Where the pieces are cut, and why, is
+and that many bytes, then `0`. `lead` (`ZX_LINE` or `ZX_LINE_GAP`, #486)
+goes in front as a piece of its own — its length, its bytes — so the
+listing is not copied to make room for it, and the TAB it holds is printed
+after the ROM's `CHAN_OPEN`, in the user's colors. With no text there is no
+lead either: the reply is the status and `0`, and the ROM prints nothing.
+Where the pieces are cut, and why, is
 `ZX_TPI`'s step 7. The cuts are found first, as a list of ints, and
 each piece is copied straight from a `memoryview` of the text into the
 reply. Why (#384): each piece was sliced into a copy of its own first,
@@ -1100,9 +1116,16 @@ What it does:
    `screen_name` leaves none. `bytes(generator)` grew it a byte at a time,
    #384);
    otherwise `(msg.strip() + " " + rest).strip()`, cut to 200 bytes. A
-   `LOG` at level 0 (2 for an error).
-7. The reply buffer `out`: v4 — `status`, then `ZX_PIECES(text)`: each piece's length and
-   bytes, then `0`; without `pieces` — `status`, `len(text)`, the text.
+   `LOG` at level 0 (2 for an error). `lead` is what the reply starts
+   with (#486): `ZX_LINE_GAP` for a listing, `ZX_LINE` for a message (none
+   for an empty one) — a new line unless the print position is at the
+   start of one, and for the listing a blank line as well
+   ([tspico-state.md](tspico-state.md#zx_line-zx_line_gap)). Before, the
+   text began where the last `PRINT` had left the position.
+7. The reply buffer `out`: v4 — `status`, then `ZX_PIECES(text, lead)`: the
+   lead as the first piece, then each piece's length and
+   bytes, then `0`; without `pieces` — `status`, the length of lead and
+   text together, the lead, the text.
    A v4 piece is at most 255 bytes and, when the text goes on past that,
    ends just before the last PAPER code (11h) in reach (`text.rfind(b"\x11",
    i + 1, j + 1)`); with none, at 255. Why (#373): the ROM calls
@@ -1137,8 +1160,9 @@ ZX48 mode has none (PROTOCOL.md §13, "ZX48 mode is a different protocol").
 
 Callers: `ZX48_IO`. Callees: `RX_RING`/`RX_BLOCK`, `STREAM_DMA`,
 `ZX_FLUSH_TX`, `ZX_ROOM`, `MQX`, `REFRESH_LISTING`, `CATALOG_TEXT`,
-`CAT_COLOUR`, `LOAD_TPI`, `ACTIVATE_SD`/`DEACTIVATE_SD`/`ACTIVATE_MQ`.
-State: `TSP.listing_stale`, the mount through `LOAD_TPI`, `tspico_io._ring`.
+`CAT_COLOUR`, `LOAD_TPI`, `ZX_PIECES`, `ACTIVATE_SD`/`DEACTIVATE_SD`/`ACTIVATE_MQ`.
+State: `TSP.listing_stale`, the mount through `LOAD_TPI` (which also
+clears `TSP.mount_stale`), `tspico_io._ring`.
 [zx48_tpi_hosttest.py](../../../src/test/zx48_tpi_hosttest.py) pins: a name
 in any case or a listing number mounts with FFh and the message; the reply's
 first bytes are in TX before READY and the rest follows without an empty
@@ -1149,7 +1173,10 @@ and comes back in pieces with `nxt == -1`, each piece after the first
 starting with PAPER, and with each piece starting from the user's colors
 (as `TEMPS` leaves them) every index number and the titles still come out
 on cyan, for listings of 30 to 45 rows; a name that stops half-way gives
-no reply, no mount, no hang; a stale listing is re-read first. The user's
+no reply, no mount, no hang; a stale listing is re-read first; a message
+starts with `ZX_LINE` (in TX before READY with the status and length; on
+v4 a piece of its own), the listing with `ZX_LINE_GAP`, and an empty text
+gets no lead. The user's
 view: [user-manual.md 9.2](../../manual/user-manual.md#92-what-works-in-spectrum-mode).
 
 ## `ZX48_IO(pre)`
@@ -1183,7 +1210,15 @@ word, unmasked, which is safe because it is only compared. A bounded wait
 stops both cores and must not overlap a block; the ZX ROM waits ~3.8 s for
 READY after its `'L'` or `'S'`. Then:
 
-- `'L'` (76): with `TSP.ZX_TAPE_COMPAT`, `LOAD_ZX_C(MQ, TSP, buf_size)` —
+- `'L'` (76): first, if `TSP.mount_stale`, `REMOUNT_STALE()` — a SAVE in
+  this mode replaced the mounted TAP (#488), and the ROM is in its READY
+  wait, so the card can be used; `SAVE "x": VERIFY "x"` gets here straight
+  after the SAVE. If the re-mount ended more than `ZX_REMOUNT_MS` (3500 ms)
+  after the `'L'` was taken, a level-1 `LOG` and `continue`: the ROM has
+  given up on this `'L'` (LD-LOOK-H sends another), and a block sent to
+  nobody would be skipped as a tape running on. Y is still BUSY from
+  `ACTIVATE_MQ`, so what is left of the ROM's wait reads no READY. Then,
+  with `TSP.ZX_TAPE_COMPAT`, `LOAD_ZX_C(MQ, TSP, buf_size)` —
   `buf_size` is `par2` if ≥ 16384, else 52100 ("lower this if mem
   allocation error arises"; the audit §4 notes the number dates from a
   smaller firmware) — else `LOAD_ZX(MQ, TSP)`. Both return `(MQ, TSP,
@@ -1228,9 +1263,12 @@ Takes: `pre`. Returns nothing. State: `MQ` (rebuilt), `TSP.zx48`,
 Tests: [zx48_hosttest.py](../../../src/test/zx48_hosttest.py) drives
 `LOAD_ZX`/`SAVE_ZX` with the `'L'`/`'S'` already consumed, as this loop
 does; [zx48_tpi_hosttest.py](../../../src/test/zx48_tpi_hosttest.py) checks
-both copies of the module dispatch `'T'` to `ZX_TPI`;
+both copies of the module dispatch `'T'` to `ZX_TPI`, and runs the loop
+itself for one case, with the bus and the loaders replaced: `'L'` with a
+stale mount, `'L'`, 14 — the re-mount, then two blocks; with a re-mount of
+4000 ms, no block for that `'L'` and one for the next (#488);
 [stdin_drain_hosttest.py](../../../src/test/stdin_drain_hosttest.py) checks
-the heartbeat drains stdin. Nothing host-side runs the loop itself.
+the heartbeat drains stdin. Nothing else host-side runs the loop.
 
 Beware: the V6 chain does not apply here — a status or `0x01` written by a
 ZX handler is an orphan the next `'L'` reads as its flag; never call

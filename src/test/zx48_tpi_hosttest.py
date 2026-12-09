@@ -16,6 +16,10 @@ What it pins:
   * a missing file -> F (0Eh), a .ROM -> Q (19h), SAVE "tpi:..." -> Q, a
     failed mount -> Q, each with its message;
   * a name that stops half-way: no reply, nothing mounted, no hang;
+  * every reply starts on a new line (#486): TAB 0 in front of a message,
+    TAB 0, a space and a CR in front of the listing, as a piece of its own;
+  * a TAP a ZX SAVE replaced is mounted again before the next 2068 command
+    (#488), and a mount that fails answers the Z80 nothing by itself;
   * ZX48_IO dispatches 'T' to ZX_TPI in both copies of the firmware.
 
 Run:  python3 src/test/zx48_tpi_hosttest.py
@@ -33,7 +37,10 @@ import load_ts_hosttest as L                                    # noqa: E402
 
 READY = L.READY
 results = []
-pieces_seen = []                     # v4: each piece as the ROM read it
+pieces_seen = []                     # v4: each piece as the ROM read it, the lead left out
+LINE = b"\x17\x00\x00"               # TAB 0: to the start of a line, if not at one (#486)
+GAP = LINE + b" \r"                  # ... and one blank line, for the listing
+lead_seen = [b""]                    # what the last reply started with
 
 
 def check(cond, msg):
@@ -102,7 +109,21 @@ def main():
         pio.run(z80_tpi(name, **kw))
         nxt = t.ZX_TPI()
         pio.finish()
-        return pio.result, nxt
+        return unlead(pio.result), nxt
+
+    def unlead(r):
+        """The reply without what it starts with (kept in lead_seen), so the
+        checks below read as the message. v4: the lead is the first piece."""
+        lead_seen[0] = b""
+        if not r or r[1] is None:
+            return r
+        for lead in (GAP, LINE):
+            if r[1].startswith(lead):
+                lead_seen[0] = lead
+                if pieces_seen and pieces_seen[0] == lead:
+                    del pieces_seen[0]
+                return (r[0], r[1][len(lead):])
+        return r
 
     try:
         print('LOAD "tpi:MANIC.TAP"')
@@ -111,8 +132,10 @@ def main():
               "0 OK and the message (%r)" % (r,))
         check(mounted == ["/sd/TAP/Manic.tap"], "mounted the file as listed (%s)" % mounted)
         at = pio.tx_at_ready[-1] if pio.tx_at_ready else []
-        check(len(at) == 4 and at[:2] == [0xFF, 25],
-              "status, length and the first message bytes were in TX before READY (%s)" % at)
+        check(at == [0xFF, 3 + 25, 0x17, 0x00],
+              "status, length and the first bytes were in TX before READY (%s)" % at)
+        check(lead_seen[0] == LINE,
+              "the message starts with TAB 0: a new line unless already at the start of one (#486)")
         check(not pio.tx and pio.dropped == 0, "TX empty afterwards, nothing dropped")
 
         print("the reply loop calls ZX_ROOM only when TX is full")
@@ -153,7 +176,7 @@ def main():
             pio.run(z80_tpi(name))
             nxt = t.ZX_TPI()
             pio.finish()
-            return pio.result
+            return unlead(pio.result)
 
         fs = ["{game}.tap", "(game).tap", "jet~1.tap", "Manic.tap"]
         r = run_files(fs, "?game?.tap")
@@ -192,6 +215,10 @@ def main():
         r, _ = run("MANIC.TAP", op=0x81)
         check(r == (0xFF, b"File mounted OK MANIC.TAP") and mounted == ["/sd/TAP/Manic.tap"],
               "a v4 LOAD (op 81h): the same mount, its message as one piece (%r)" % (r,))
+        check(lead_seen[0] == LINE and pieces_seen == [b"File mounted OK MANIC.TAP"],
+              "v4: TAB 0 is a piece of its own in front of it (%s)" % pieces_seen)
+        check(bytes(t.ZX_PIECES(b"")) == b"\x00\x00" and bytes(t.ZX_PIECES(b"", LINE)) == b"\x00\x00",
+              "no text: no pieces, and no lead either (the ROM then prints nothing)")
 
         print('SAVE "tpi:dir" from the v4 ROM: the listing in pieces')
         real = {n: getattr(t, n) for n in ("ACTIVATE_SD", "DEACTIVATE_SD", "ACTIVATE_MQ", "CATALOG_TEXT")}
@@ -207,6 +234,8 @@ def main():
             want = t.CAT_COLOUR(big).encode()
             check(r[0] == 0xFF and r[1] == want and len(want) > 1300 and nxt == -1,
                   "0 OK and all %d bytes of CAT's coloured listing, over the 255 one piece holds" % len(want))
+            check(lead_seen[0] == GAP,
+                  "the listing starts with TAB 0, a space and a CR: a new line and one blank line (#486)")
             check(steps == ["ACTIVATE_SD", "CATALOG ''", "DEACTIVATE_SD", "ACTIVATE_MQ"],
                   "the card is read and the bus handed back (%s)" % steps)
             check(not pio.tx and pio.dropped == 0, "TX empty afterwards, nothing dropped")
@@ -310,6 +339,117 @@ def main():
             for n, v in real.items():
                 setattr(t, n, v)
 
+        print("a TAP a ZX SAVE replaced is mounted again where the Z80 waits (#488)")
+        # The mount is a copy in /TMP, so after SAVE "x" over the mounted
+        # x.tap LOAD "" went on loading the old program, in ZX48 mode and
+        # back in TS-2068 mode. SAVE_ZX names the file (TSP.mount_stale;
+        # zx48_io_hosttest); these are the three places that mount it.
+        seen = []
+        real = {n: getattr(t, n) for n in ("REFRESH_LISTING", "REMOUNT_STALE")}
+        t.REFRESH_LISTING = lambda: (seen.append("refresh"), setattr(t.TSP, "listing_stale", False))
+        t.REMOUNT_STALE = lambda: (seen.append("remount"), setattr(t.TSP, "mount_stale", ""))
+        try:
+            for stale in ("/sd/TAP/q.tap", ""):
+                del seen[:]
+                text = b"tpi:tapdir"
+                mq = P.FakeMQ(P.make_body(text))
+                P.fresh(t, mq)
+                t.TSP.listing_stale = bool(stale)
+                t.TSP.mount_stale = stale
+                t.PROCESS_CMD(P.make_pre(text), {"TPI:TAPDIR": lambda pre, cmd: seen.append("TAPDIR")}, {})
+                want = ["refresh", "remount", "TAPDIR"] if stale else ["TAPDIR"]
+                check(seen == want, "a 2068 command, stale=%r: %s (%s)" % (stale, " then ".join(want), seen))
+        finally:
+            for n, v in real.items():
+                setattr(t, n, v)
+
+        real = {n: getattr(t, n) for n in ("ACTIVATE_SD", "DEACTIVATE_SD", "ACTIVATE_MQ", "FORGET_MOUNT")}
+        steps = []
+        remount_arg = []
+
+        def mount_as(path, remounting=False):
+            remount_arg.append(remounting)
+            return mount(path, remounting)
+        t.MOUNT_FILE = mount_as
+        t.DEACTIVATE_SD = lambda: steps.append("DEACTIVATE_SD")
+        t.ACTIVATE_MQ = lambda *a: steps.append("ACTIVATE_MQ")
+        t.FORGET_MOUNT = lambda: steps.append("FORGET_MOUNT")
+        t.led = types.SimpleNamespace(value=lambda *a: None)
+        try:
+            P.fresh(t, P.FakeMQ())
+            t.TSP.mount_stale = "/sd/TAP/q.tap"
+            del mounted[:]
+            ok = t.REMOUNT_STALE()
+            check(ok is True and mounted == ["/sd/TAP/q.tap"] and remount_arg == [True]
+                  and t.TSP.mount_stale == "" and not steps and not t.MQ.tx_log,
+                  "REMOUNT_STALE mounts it as a remount (a failure unmounts), clears the name, "
+                  "sends nothing (%s)" % mounted)
+
+            def gone(path, remounting=False):
+                raise OSError(19, "no SD card")
+            t.MOUNT_FILE = gone
+            t.TSP.mount_stale = "/sd/TAP/q.tap"
+            ok = t.REMOUNT_STALE()
+            check(ok is False and steps == ["FORGET_MOUNT", "DEACTIVATE_SD", "ACTIVATE_MQ"]
+                  and t.TSP.mount_stale == "" and not t.MQ.tx_log,
+                  "no card: nothing left mounted, the bus handed back, not tried again (%s)" % steps)
+            t.MOUNT_FILE = mount_as
+
+            # At a 2068 LOAD's pre-header the ROM reads the pre-load status
+            # with no wait; the mount rebuilds the SM and empties TX.
+            for unread, want in ((False, []), (True, [1])):
+                mq = P.StuckMQ(tx_pending=(1,)) if unread else P.FakeMQ()
+                P.fresh(t, mq)
+                t.TSP.mount_stale = "/sd/TAP/q.tap"
+                puts = []
+                mq.put = puts.append
+                t.REMOUNT_FOR_LOAD()
+                check(puts == want and t.TSP.mount_stale == "",
+                      "at a 2068 LOAD: the pre-load status %s (%s)"
+                      % ("was not read, so it is put back" if unread else "was read: nothing put", puts))
+        finally:
+            for n, v in real.items():
+                setattr(t, n, v)
+            t.MOUNT_FILE = mount
+
+        # ZX48_IO itself: 'L' with a stale mount, then a plain 'L', then the
+        # exit byte. The loaders and the bus are stubbed; the order is the test.
+        real = {n: getattr(t, n) for n in ("REMOUNT_STALE", "LOAD_ZX", "MQX")}
+        real_board = (t.board.make_mq, t.board.restart_mq)
+        real_gc = t.gc
+        t.gc = types.SimpleNamespace(collect=lambda: None, mem_free=lambda: 0)   # CPython's has no mem_free
+        t.busy = False
+        t.MQX = lambda *a: None
+        t.board.restart_mq = lambda mq: None
+        t.LOAD_ZX = lambda mq, tsp: (seen.append("LOAD_ZX"), (mq, tsp, "", -1))[1]
+        try:
+            for slow_ms, want in ((0, ["remount", "LOAD_ZX", "LOAD_ZX"]),
+                                  (4000, ["remount", "LOAD_ZX"])):
+                mq = P.FakeMQ([76, 76, 14])
+                t.board.make_mq = lambda mq=mq: mq
+                P.fresh(t, mq)
+                t.TSP.ZX_TAPE_COMPAT = False
+                t.TSP.zx48 = True
+                t.TSP.mount_stale = "/sd/TAP/q.tap"
+                del seen[:]
+
+                def remount(slow_ms=slow_ms):
+                    seen.append("remount")
+                    t.TSP.mount_stale = ""
+                    ft.ms += slow_ms
+                t.REMOUNT_STALE = remount
+                t.ZX48_IO(bytearray(10))
+                check(seen == want and t.TSP.zx48 is False,
+                      "ZX48_IO, a re-mount of %d ms at the 'L': %s (%s)" % (
+                          slow_ms, "mounted, then the block; the next 'L' just loads" if not slow_ms
+                          else "past the ROM's READY wait: no block sent to nobody; its next 'L' is served",
+                          seen))
+        finally:
+            for n, v in real.items():
+                setattr(t, n, v)
+            t.board.make_mq, t.board.restart_mq = real_board
+            t.gc = real_gc
+
         print("the name stops half-way")
         r, nxt = run("manic.tap", stop_at=5)
         check(not mounted and nxt == -1 and not pio.tx, "no reply, nothing mounted, no hang")
@@ -323,6 +463,19 @@ def main():
         src = open(os.path.join(SRC, name), encoding="utf-8").read().replace("\r", "")
         body = src[src.index("def ZX48_IO("):]
         check("elif a == 84:" in body and "nxt = ZX_TPI()" in body, "%s: 'T' -> ZX_TPI" % name)
+
+    print("the mount and the dispatcher (#488), in both copies")
+    for name in ("TS/tspico.py", "dev_tspico.py"):
+        src = open(os.path.join(SRC, name), encoding="utf-8").read().replace("\r", "")
+        body = src[src.index("def MOUNT_FILE("):src.index("def NEW_HDR(")]
+        code = "\n".join(ln.split("#")[0] for ln in body.splitlines())
+        check("UNMOUNT(" not in code and code.count("FORGET_MOUNT()") == 2,
+              "%s: a failed mount forgets the mount without answering the Z80 (UNMOUNT is tpi:close)" % name)
+        check('TSP.mount_stale = ""' in code, "%s: a mount clears the stale name" % name)
+        loop = src[src.index("def TS2068_IO("):src.index("def ZX48_IO(")]
+        k = [i for i in range(len(loop)) if loop.startswith("LOAD_SERVE(pre, MQ, TSP)", i)]
+        check(len(k) == 2 and all("REMOUNT_FOR_LOAD()" in loop[i - 260:i] for i in k),
+              "%s: both 2068 LOAD branches re-mount a stale mount before LOAD_SERVE" % name)
 
     ok = all(results)
     print("\n%s (%d checks)" % ("ALL PASS" if ok else "FAILURES", len(results)))

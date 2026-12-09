@@ -3054,6 +3054,18 @@ def SAVE_ZX(MQ, TSP):
         # a ZX LOAD "tpi:..." (ZX_TPI). Found on hardware 2026-10-02: a ZX
         # SAVE "q" was on the card, but CAT didn't list it until tpi:cd.
         TSP.listing_stale = True
+        # The mount is a copy in flash (/TMP/temp.tap). If this SAVE replaced
+        # the mounted TAP (FAT names ignore case), LOAD "" would go on
+        # serving the old program; with nothing mounted, the 2068's SAVE
+        # mounts the new file, and so does this one (#488). For the same
+        # reason as the listing, only the name is kept here: tspico mounts
+        # it at the next 'L', LOAD or command (REMOUNT_STALE). A replaced
+        # file is no longer the one append was set for.
+        if not TSP.f_name:
+            TSP.mount_stale = filename
+        elif TSP.f_name.lower() == filename.lower():
+            TSP.mount_stale = TSP.f_name
+            TSP.append = False
     except Exception as e:
         LOG_ADD("ERROR: ZX SAVE: writing %s failed: %r" % (filename, e), 2, TSP.LOG_LEVEL)
     try:

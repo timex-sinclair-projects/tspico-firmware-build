@@ -33,7 +33,7 @@ header), carry set for LOAD, IX = where to put it, DE = how many bytes.
 | 2 | 2068 | SYNC_WRITE: SYNC, wait READY + IDLE ([../rom/exrom-sync.md](../rom/exrom-sync.md#sync_write-2300h)) | `OUT (0Fh),03h` | | |
 | 3 | Pico | port-0Fh write → `MQ_TO_IDLE` | | [01] / [] / FF | |
 | 4 | 2068 | the pre-header, L the XOR: flag (00h), TADDR (1 LOAD), BANK (FFh), the session id (for a data block: then cleared), IX, DE (17 for a header), XOR | 10 × `OUT` | [01] / 10 words / 00 | |
-| 5 | Pico | the dispatcher: `pre[0]` 00h/FFh with TADDR ≠ 0 → wait (≤ 3 s) for any core-1 flash write → `LOAD_SERVE` → `LOAD_TS` ([../firmware/tspico_io.md](../firmware/tspico_io.md#load_tspre-mq-tsp)) | | | a flash write in progress would stall the stream: hence the wait |
+| 5 | Pico | the dispatcher: `pre[0]` 00h/FFh with TADDR ≠ 0 → wait (≤ 3 s) for any core-1 flash write → if a SAVE in ZX48 mode replaced the mounted tape, `REMOUNT_FOR_LOAD` mounts the new file (#488; the pre-load put back if the Z80 had not read it yet) → `LOAD_SERVE` → `LOAD_TS` ([../firmware/tspico_io.md](../firmware/tspico_io.md#load_tspre-mq-tsp)) | | | a flash write in progress would stall the stream: hence the wait |
 | 6 | 2068 | reads the pre-load | `IN` = 01h | [] / [] / 00 | 00h → J; not 1 → **Report R** (a refusal) |
 | 7 | 2068 | WAIT_PICO_READY (~19.9 s) | polls 0Fh | | |
 | 8 | Pico | `LOAD_TS`: open `/TMP/temp.tap`; **the search**: from `TSP.offset`, skip every block whose flag is not `pre[0]` (all in one request); check the block — whole, the length the Z80 asked for (`DE + 2`), a good XOR — and read it into RAM; `gc.collect()` | | | a damaged or wrong-length block: `LOAD_REFUSE(2)`, Report R, and the pointer moves past it; a full lap with no header accepted: status 7 |

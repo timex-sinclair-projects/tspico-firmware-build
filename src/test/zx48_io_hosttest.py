@@ -24,6 +24,9 @@ What it pins:
   * SAVE writes the right .tap; a SAVE that stops, fails its parity or has
     an unusable name writes nothing, and a refused header's data block
     never gets READY (the ROM gives Report R);
+  * a SAVE over the mounted TAP, or with nothing mounted, names the file
+    for a re-mount (TSP.mount_stale, #488); another name, or a SAVE that
+    failed, does not;
   * no put() into a full TX FIFO anywhere, no watchdog.
 
 Run:  python3 src/test/zx48_io_hosttest.py
@@ -306,6 +309,23 @@ def main():
               "the folder's listing is marked stale, for the next command to re-read")
         tsp.listing_stale = False
 
+        # The mount is a copy in flash, so a SAVE over the mounted TAP leaves
+        # LOAD "" serving the old program (#488). SAVE_ZX names the file for
+        # tspico to mount where the Z80 is waiting (REMOUNT_STALE).
+        check(not getattr(tsp, "mount_stale", ""),
+              "another TAP is mounted (t.tap): the mount is not marked stale")
+        tsp.f_name, tsp.append = os.path.join(d, "SAVED.TAP"), True
+        r, log = session(z80_save("saved", payload))
+        check(r == "ok" and tsp.mount_stale == os.path.join(d, "SAVED.TAP") and tsp.append is False,
+              "a SAVE over the mounted TAP, any case: marked for a re-mount under the mounted name, "
+              "append off (%r)" % getattr(tsp, "mount_stale", None))
+        tsp.f_name, tsp.mount_stale = "", ""
+        r, log = session(z80_save("saved", payload))
+        check(r == "ok" and tsp.mount_stale == d + "/saved.tap",
+              "a SAVE with nothing mounted: the new file is marked to be mounted, as the 2068's SAVE does (%r)"
+              % tsp.mount_stale)
+        tsp.f_name, tsp.mount_stale, tsp.listing_stale = d + "/saved.tap", "", False
+
         for what, kw, z80 in (
                 ("the header block stops", dict(hdr_stop_at=9), None),
                 ("the data block stops", dict(dat_stop_at=700), None),
@@ -315,8 +335,10 @@ def main():
                 os.remove(f)
             r, log = session(z80_save("saved", payload, **kw))
             check(not os.path.exists(f) and "nothing saved" in log and (z80 is None or r == z80)
-                  and not getattr(tsp, "listing_stale", False),
-                  "%s: nothing written, listing not marked (Z80: %s; %r)" % (what, r, log.strip().splitlines()[-1:]))
+                  and not getattr(tsp, "listing_stale", False) and not tsp.mount_stale,
+                  "%s: nothing written, listing and mount not marked (Z80: %s; %r)"
+                  % (what, r, log.strip().splitlines()[-1:]))
+        tsp.f_name = "t.tap"
 
         print("SAVE: the folder is decided after the mount (§2 #21)")
         # ZX48 mode has no card check before a SAVE, so the write's mount is

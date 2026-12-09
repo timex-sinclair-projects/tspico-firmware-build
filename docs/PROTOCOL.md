@@ -584,9 +584,17 @@ After `tpi:zx48` the Pico serves the customized Spectrum ROM (flash slot 0) and
 speaks its protocol: no status port, no pre-header, no echo. `'L'` → flag +
 content + CRC; `'S'` → a block; `'T'` → `LOAD "tpi:name"`, or, on the ZX v4
 ROM, `SAVE "tpi:dir"`, flagged by bit 7 of the op byte, with the reply in
-pieces (status, then length 1–255 + bytes, repeated, then 0). The V6
+pieces (status, then length 1–255 + bytes, repeated, then 0). The reply's
+text starts with the Spectrum's TAB 0 (`17h, 00h, 00h`), so the ROM prints
+it from the start of a line; a listing has a space and a CR after that, for
+a blank line (#486). The V6
 pre-load chain does not apply (§13). The 2068 leaves ZX48 mode with
 `OUT 244,0` then `OUT 14,14`.
+
+The mounted TAP is a copy in the Pico's flash. A `'S'` that writes over it
+on the card (or with nothing mounted) only names the file
+(`TSP.mount_stale`); it is mounted where the Z80 next waits for READY: the
+next `'L'`, or in TS-2068 mode the next LOAD or command (#488).
 
 ## 11. Writing a command handler
 

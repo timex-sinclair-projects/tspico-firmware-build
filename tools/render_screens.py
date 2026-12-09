@@ -297,7 +297,8 @@ def several_match(t):
 
 
 def zx48_switch(t):
-    t.TSP = types.SimpleNamespace(VERBOSE=False, ROM_VERSION="2.1", ZX_TAPE_COMPAT=False, zx48=False)
+    t.TSP = types.SimpleNamespace(VERBOSE=False, ROM_VERSION="2.1", ZX_TAPE_COMPAT=False, zx48=False,
+                                  dock_cart=False)
     w = Wire(t)
     t.ZX48(bytearray(10), "D..tpi:zx48")
     s = Screen()

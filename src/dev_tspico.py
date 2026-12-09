@@ -684,6 +684,7 @@ class PICO_STATUS():                                                            
         self.save_no_card = False                                               # the dispatcher's card check for this SAVE failed
         self.sd_listing_ok = False                                              # DIR_FILES read the current folder without errors
         self.listing_stale = False                                              # a ZX48 SAVE wrote into the folder: REFRESH_LISTING
+        self.mount_stale = ""                                                   # a ZX48 SAVE wrote this TAP; the mount is the old copy: REMOUNT_STALE
         self.dck_prev_slot = self.DCK_SLOT
         # tpi:dock's "previous setting" starts as the setting itself. It was
         # always 2 (flash), but config.ini can put the DOCK in SRAM (ROM_SM
@@ -1391,6 +1392,49 @@ def REFRESH_LISTING():                                                         #
     finally:
         DEACTIVATE_SD()
         ACTIVATE_MQ()
+
+
+def REMOUNT_STALE():                                                           # mount again after a ZX48 SAVE (#488)
+
+    """Mount the file TSP.mount_stale names. A ZX48 SAVE replaced the mounted
+    TAP on the card (or wrote one with nothing mounted), and the mount is a
+    copy in /TMP: LOAD "", tapdir and ffw/rew went on serving the old
+    content, in ZX48 mode and back in TS-2068 mode. SAVE_ZX only sets the
+    name, as it does listing_stale -- the Spectrum may already be sending
+    its next 'L' or 'S', and the bus is off the PIO while the card is used.
+    This runs where the Z80 is waiting for READY: ZX48_IO's 'L', the
+    dispatcher's LOAD (REMOUNT_FOR_LOAD) and the start of PROCESS_CMD.
+
+    As a "remount" (MOUNT_FILE), a failure leaves nothing mounted rather
+    than the old copy. Sends nothing. Leaves the bus with the MQ (Y BUSY,
+    TX empty). True if the file is mounted."""
+
+    name = TSP.mount_stale
+    TSP.mount_stale = ""
+    try:
+        ok = MOUNT_FILE(name, True)
+    except Exception as e:                  # no card (ACTIVATE_SD gave up), or the file has gone from it
+        LOG("Re-mount after a ZX SAVE failed: %s: %s" % (name, e), 2)
+        FORGET_MOUNT()
+        DEACTIVATE_SD()
+        ACTIVATE_MQ()
+        led.value(0)
+        return False
+    LOG("Re-mounted after a ZX SAVE: %s" % name, 0 if ok else 2)
+    return ok
+
+
+def REMOUNT_FOR_LOAD():                                                        # REMOUNT_STALE at a LOAD's pre-header
+
+    """REMOUNT_STALE for the TS-2068 dispatcher's LOAD branches. The mount
+    rebuilds the bus state machine, which empties TX: let the Z80 read its
+    pre-load status first and put it back if it has not, as the SAVE branch
+    does around SD_PROBE. The Z80 waits ~20 s for READY meanwhile."""
+
+    unread = not PRELOAD_READ()
+    REMOUNT_STALE()
+    if unread:
+        MQ.put(0x01)
 
 
 def SD_PROBE(tries=None):                                                      # is there a card? (bus left with the MQ)
@@ -2257,8 +2301,12 @@ def MOUNT_FILE(f_name, remounting=False):                                       
         LOG("Failed to mount: %s" % f_name, err_level)
         BLINK_ERROR()
         if remounting or not TSP.f_name:
-            # Don't try remounting, but don't leave a bad file mounted
-            UNMOUNT([],[])
+            # Don't try remounting, but don't leave a bad file mounted.
+            # FORGET_MOUNT, not UNMOUNT (#488): UNMOUNT is the tpi:close
+            # handler and answers the Z80 -- a status byte and READY from
+            # inside a mount, ahead of the caller's own answer (in ZX48 mode
+            # the ROM would read it as a block's flag).
+            FORGET_MOUNT()
         elif remount:
             # Try re-mounting the current file because temp.bin or temp.tap were
             # overwritten or an error occured writing them with the new file.
@@ -2275,9 +2323,10 @@ def MOUNT_FILE(f_name, remounting=False):                                       
             TSP.f_name = f_name
             TSP.totlen = totlen
             TSP.append = False
+            TSP.mount_stale = ""    # whatever is mounted now is the card's copy (#488)
             OFF_TABLE() # Makes TSP.offset_tbl from temp.tap and not TSP.f_name
         except:
-            UNMOUNT([], [])
+            FORGET_MOUNT()          # sends nothing (see above)
     
     led.value(0)
     
@@ -7662,22 +7711,29 @@ def ZX48(pre, cmd):                                                           # 
     if par2 > 0:
         TSP.ZX_TAPE_COMPAT = par2 > 1
           
+    # "Tape loader", not "tape load mode" (#486): "mode" is the ZX48 mode
+    # on the line above, and the loader is a choice inside it.
     if TSP.ZX_TAPE_COMPAT == True:
-        M.append('(Compatible tape load mode)')
+        M.append('(Compatible tape loader)')
         if par2 >= 16384:
             M.append('\r(Buffer size = %d)' % par2)
     else:
-        M.append('(Normal tape load mode)')
+        M.append('(Normal tape loader)')
     M.append(nl)
     # One line each, with its own CR: the 2068's screen is 32 columns, and
     # these used to be joined with no separator, relying on every piece
     # being exactly 32 characters. Two weren't ("OUT 14,14to exit").
+    # TS Reset (#486): an OUT 244 swaps the ROM under the one that is
+    # running. The new one normally starts by itself (the web updater's
+    # steps rely on OUT 244,3 doing so); where it doesn't, the reset starts
+    # it, and the 2068 keeps the OUT's setting through it.
     M.append(nl.join((
         'Use OUT 244,3 to switch to the',
         'Spectrum ROM. To return to Timex',
         'mode, use OUT 244,0 then',
-        'OUT 14,14 to exit ZX48 mode and',
-        'resume normal TS-Pico operation.')))
+        'OUT 14,14 to exit ZX48 mode.',
+        'Press TS Reset after an OUT 244',
+        'if the new ROM does not start.')))
     M.append(nl)
     msg = "".join(M)
 
@@ -8091,6 +8147,8 @@ def PROCESS_CMD(pre, SA_funct, EXT_SA_FUNCT):                                   
 
         if getattr(TSP, "listing_stale", False):                               # a ZX48 SAVE added a file
             REFRESH_LISTING()
+        if getattr(TSP, "mount_stale", ""):                                    # ... over the mounted TAP (#488)
+            REMOUNT_STALE()
 
         try:
             # Decode only the text: 'D' and the 16-bit length in front of it
@@ -8948,6 +9006,8 @@ def TS2068_IO():                                                         # Main 
                         # no handshake (a byte every ~50 us). Bounded; the Z80 waits
                         # ~20 s for READY at this point.
                         WAIT_CORE1(3000, "LOAD")
+                        if TSP.mount_stale:                                     # a ZX48 SAVE replaced the mounted TAP (#488)
+                            REMOUNT_FOR_LOAD()
                         MQ, TSP, new_logs = LOAD_SERVE(pre, MQ, TSP)
                         # log_entries += new_logs
                         log_entries.append(new_logs) # for now
@@ -8960,6 +9020,8 @@ def TS2068_IO():                                                         # Main 
                         LOG("Starting TS LVM - Headerless LOAD", 0)
 
                         WAIT_CORE1(3000, "headerless LOAD")                     # as for LOAD above
+                        if TSP.mount_stale:
+                            REMOUNT_FOR_LOAD()
                         MQ, TSP, new_logs = LOAD_SERVE(pre, MQ, TSP)
                         # log_entries += new_logs
                         log_entries.append(new_logs) # for now
@@ -9145,15 +9207,38 @@ def TS2068_IO():                                                         # Main 
             ts = time.ticks_us()
                 
 
+# ZX48_IO: a re-mount at the ROM's 'L' (REMOUNT_STALE) that took longer than
+# this has probably outlasted the ZX ROM's ~3.8 s READY wait.
+ZX_REMOUNT_MS = const(3500)
+
 # The ZX v3 ROM raises the report whose ERR_NR it is sent; FFh is 0 OK.
 ZX_REPORT = {_1_OK: 0xFF, _2_R_Tape_load: 0x1A, _3_F_Invalid_file: 0x0E,
              _4_Q_Parameter: 0x19}
 
 
-def ZX_PIECES(text):                                                         # the v4 reply's pieces
+# What a ZX48 reply starts with (#486). The ZX ROM prints the reply where the
+# print position is, and after PRINT "abc"; that is the middle of a line: a
+# folder listing began there. 17h is the Spectrum's TAB control; its column
+# is the next byte, and the one after is the high byte TAB ignores. TAB 0
+# prints spaces to the end of the line unless the position is already at
+# column 0 (ROM 0AC2h PO-TAB: (column - position) AND 1Fh spaces, none for
+# 0), so the text starts a line without a blank line in front when it was
+# at the start of one already -- a CR would add one every time.
+# ZX_LINE_GAP, for the listing, also leaves one blank line, as the 2068's
+# SEND_MSG2 does: the space lands on the line TAB left (or wraps onto the
+# next, after a line TAB filled) and the CR ends that line -- one blank line
+# either way. TAB then CR alone gave none after a filled line: CR at the
+# right-hand edge only goes to the next line.
+ZX_LINE = b"\x17\x00\x00"
+ZX_LINE_GAP = b"\x17\x00\x00 \r"
+
+
+def ZX_PIECES(text, lead=b""):                                                # the v4 reply's pieces
     """The ZX v4 ROM's reply after its status byte: `text` (bytes) in pieces
     of up to 255, each with its length first, then a 0, as one bytearray
-    with a spare byte in front for the status (ZX_TPI writes it)."""
+    with a spare byte in front for the status (ZX_TPI writes it). `lead`
+    (ZX_LINE, ZX_LINE_GAP) goes in front as a piece of its own, so the
+    listing is not copied to make room for it; no text, no lead."""
 
     # ─── A piece ends just before a PAPER code (#373) ─────────────────
     # The ROM opens the screen channel before each piece, and on the
@@ -9179,10 +9264,16 @@ def ZX_PIECES(text):                                                         # t
             j = n
         cuts.append(j)
         i = j
-    out = bytearray(1 + len(text) + len(cuts) + 1)
+    if not cuts:
+        lead = b""
+    out = bytearray(1 + (1 + len(lead) if lead else 0) + len(text) + len(cuts) + 1)
     mv = memoryview(text)
     i = 0
     j = 1
+    if lead:
+        out[1] = len(lead)
+        out[2:2 + len(lead)] = lead
+        j = 2 + len(lead)
     for k in cuts:
         out[j] = k - i
         out[j + 1:j + 1 + k - i] = mv[i:k]
@@ -9209,6 +9300,9 @@ def ZX_TPI():
     v4 ROM (op with bit 7 set): the reply after the status is pieces -- a
     length 1-255, that many bytes, ... -- ended by a 0, so a folder listing
     fits. v3 (bit 7 clear): one length and at most 200 bytes, as before.
+
+    Every reply starts on a new line (#486): ZX_LINE in front of a message,
+    ZX_LINE_GAP in front of the listing.
     """
     global MQ
 
@@ -9276,19 +9370,23 @@ def ZX_TPI():
                 text = bytes(b if b < 0x80 else 0x3F for b in text)
                 break
         LOG("ZX48 tpi:dir: %d bytes" % len(text), 0)
+        lead = ZX_LINE_GAP
     else:
         text = (msg.strip() + " " + rest).strip().encode()[:200]
         LOG("ZX48 tpi: %s" % text.decode(), 0 if st == _1_OK else 2)
+        lead = ZX_LINE if text else b""
 
     # The reply: status, then (v3) the length and the message, or (v4) the
     # message in pieces of up to 255 and a 0. The first bytes go in before
     # READY -- the ROM reads the instant it sees it -- the rest as it reads.
     if pieces:
-        out = ZX_PIECES(text)
+        out = ZX_PIECES(text, lead)
     else:
-        out = bytearray(2 + len(text))
-        out[1] = len(text)
-        out[2:] = text
+        k = len(lead)
+        out = bytearray(2 + k + len(text))
+        out[1] = k + len(text)
+        out[2:2 + k] = lead
+        out[2 + k:] = text
     out[0] = ZX_REPORT.get(st, 0x19)
     ZX_FLUSH_TX(MQ)
     gc.collect()
@@ -9382,6 +9480,21 @@ def ZX48_IO(pre):                                                               
             if a == 76:                                                    # ASCII 'L' - for LOAD
 
                 TLM("ZX48_IO dispatching LOAD")
+
+                if TSP.mount_stale:
+                    # A SAVE in this mode replaced the mounted TAP (#488):
+                    # mount the new file before serving from it. The ROM is
+                    # in its READY wait (~3.8 s from its 'L'), and SAVE "x":
+                    # VERIFY "x" gets here straight after the SAVE. If the
+                    # mount outlasted that wait the ROM has given up on this
+                    # 'L' -- LD-LOOK-H sends another -- so don't send a block
+                    # to nobody: it would be skipped, as a tape running on.
+                    # Y stays BUSY (ACTIVATE_MQ), so what is left of the wait
+                    # reads no READY.
+                    REMOUNT_STALE()
+                    if time.ticks_diff(time.ticks_ms(), _t) > ZX_REMOUNT_MS:
+                        LOG("ZX LOAD: the re-mount took longer than the ROM's READY wait", 1)
+                        continue
 
                 if TSP.ZX_TAPE_COMPAT:                                      # compatible-mode ZX Spectrum LOAD
 
