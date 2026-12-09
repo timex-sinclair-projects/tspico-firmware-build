@@ -14,6 +14,18 @@
       "port": 8000
     },
     {
+      "name": "web-updater-serial",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8017",
+        "--directory",
+        "/Users/david/Documents/github/tspico-firmware-build/.claude/worktrees/ep133-browser-connectivity-101700/web-updater"
+      ],
+      "port": 8017
+    },
+    {
       "name": "web-updater-abs",
       "runtimeExecutable": "/usr/bin/python3",
       "runtimeArgs": [

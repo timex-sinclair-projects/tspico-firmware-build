@@ -27,8 +27,8 @@ and the TS-Pico Commander file manager.
 2.5.5 also dims the bright green LED on 2.x boards and fixes the first install on the
 upcoming v3 card.
 
-**Installing it.** The web updater does it in about fifteen minutes, from Chrome or Edge on a
-Mac or Linux, or with a small program on Windows. You'll need a USB cable and the 2068 nearby
+**Installing it.** The web updater does it in about fifteen minutes, from Chrome or Edge on
+Windows, a Mac or Linux. You'll need a USB cable and the 2068 nearby
 for the ROM step. Afterwards, copy the new `help` folder to your SD card from the updater
 page's **SD card files** section.
 
