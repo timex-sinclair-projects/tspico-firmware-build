@@ -111,9 +111,10 @@ node test/flasher.test.mjs [firmware.uf2 ...]
 
 CI runs it on every build with the two UF2s it just built.
 
-### Over USB serial, with no BOOTSEL (prototype, `?via=serial`)
+### Over USB serial, with no BOOTSEL (the Windows route)
 
-A third route, for the TS-Pico 2.x (RP2040) only, aimed at Windows: the page
+A third route, for the TS-Pico 2.x (RP2040) only, and what the page uses on
+Windows: the page
 never talks to the boot ROM. The running MicroPython's serial port is a plain
 CDC device that Windows drives itself, the way a USB MIDI instrument works with
 Web MIDI, so the page sends the image to MicroPython and MicroPython installs
@@ -137,15 +138,17 @@ it ([serialinstall.js](serialinstall.js), [selfinstall.py](selfinstall.py)):
    port stays listed, and even opens, for the whole copy (about 14 s for
    firmware 2.5.4), until the watchdog reset.
 
-With `?via=serial`, Step 1's Windows card runs this route in the page
-instead of offering the updater program (the program stays a link in Step
-1's text); without it the page is unchanged.
+On a Windows computer (as `detectOS` reads it) the 2.x page takes this route
+by itself: Step 1's Windows card runs the update in the page, and the updater
+program stays a link in Step 1's text, for a Pico with no MicroPython to talk
+to. `?via=serial` asks for the route on any computer; `?via=exe` gives Windows
+the updater program's card back. On a Mac or Linux the page is unchanged.
 
 So a run does ROM updater → ROM update on the 2068 → firmware, each over
 serial, then the files step as usual; the wipe is part of each install.
 Nothing new has to be on the Pico first: it uses only what stock MicroPython
-has (`rp2.Flash`, inline Thumb, `machine.mem*`), so it should work from 1.1's
-MicroPython too (untested). If the copy is cut short the boot ROM is still
+has (`rp2.Flash`, inline Thumb, `machine.mem*`), so it works from 1.1's
+MicroPython too. If the copy is cut short the boot ROM is still
 there: BOOTSEL by hand and any other route recovers the Pico. The same
 protocol from a shell, for testing:
 
@@ -160,8 +163,11 @@ page ran the whole flow from Chrome (ROM updater, firmware, files; the ROM
 step's "The 2068 says DONE" button, with no 2068 attached). About 25 s per
 image. On Windows in Chrome (2026-12-08) the page ran the whole flow on a v2
 board in a 2068, the ROM update on the 2068 included, files and all, with no
-driver, Zadig or exe. Not done yet: a board still on 1.1's MicroPython, and
-the v3 card (an RP2350
+driver, Zadig or exe. A board still on 1.1 ran the whole flow on Windows the
+same way (2026-12-09, release 2.5.5, with `?via=serial`): the ROM updater
+loaded at the first `LOAD ""` and reached DONE. The Windows default itself
+(the page choosing the route from the computer it detects) has not been run on
+a Windows machine. Not done yet: the v3 card (an RP2350
 has a different boot ROM API; its boot ROM may also bind WinUSB on Windows by
 itself, which would make plain WebUSB work there: untested).
 
@@ -212,11 +218,13 @@ web-updater/
 
 ## Windows
 
-On Windows neither route works without help: WebUSB needs Zadig, and the
-drive route fails. So each page opens with **Step 1: which computer** —
+On Windows neither boot ROM route works without help: WebUSB needs Zadig, and
+the drive route fails. Each page opens with **Step 1: which computer** —
 Windows or Mac (Linux and ChromeOS take the Mac path). It marks the computer
-it detects but shows nothing below until the user picks. Windows gets
-**TS-Pico-Updater.exe**, a native program that does the same run
+it detects but shows nothing below until the user picks. On the 2.x page a
+Windows computer updates in the page over USB serial (above), with
+**TS-Pico-Updater.exe** a link away; the v3 page, and `?via=exe`, give Windows
+the program's card: a native program that does the same run
 ([windows-updater/](../windows-updater/)); each release carries it. A Zadig'd
 Windows machine can still take the browser path ("Use the browser updater
 anyway"). The by-hand downloads and the SD card files show on both paths.

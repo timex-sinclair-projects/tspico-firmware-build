@@ -62,13 +62,16 @@ setReporter((title, err) => log(`${title}: ${err && err.message ? err.message : 
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
+// The serial route installs the UF2s over Web Serial with no BOOTSEL
+// (serialinstall.js). A Windows browser can't reach the boot ROM, so on
+// Windows it is the page's way in; ?via=serial asks for it on any computer
+// and ?via=exe gives Windows the updater program's card back. v2 (RP2040) only.
+const VIA = new URLSearchParams(location.search).get('via')
+const VIA_SERIAL = document.body.dataset.board !== 'v3' && (VIA === 'serial' ||
+    (VIA === null && detectOS() === 'windows' && typeof navigator.serial !== 'undefined'))
 // ?via=drive: always write through the RPI-RP2 drive, never WebUSB -- to test
 // that route, or when WebUSB half-works on a machine.
-const DRIVE_ONLY = new URLSearchParams(location.search).get('via') === 'drive'
-// PROTOTYPE: ?via=serial installs the UF2s over Web Serial with no BOOTSEL
-// (serialinstall.js), the way a Windows browser could. v2 (RP2040) only.
-const VIA_SERIAL = new URLSearchParams(location.search).get('via') === 'serial' &&
-    document.body.dataset.board !== 'v3'
+const DRIVE_ONLY = VIA === 'drive'
 const PAGE_BOARD = document.body.dataset.board === 'v3' ? 'v3' : 'v2'
 const BASE = PAGE_BOARD === 'v3' ? '../' : ''
 const PICO_VID = 0x2E8A
@@ -981,9 +984,9 @@ async function start() {
         alert('Connect to the TS-Pico first: this installs over its serial port.')
         return
     }
-    if (VIA_SERIAL && !confirm('PROTOTYPE: this installs over USB serial with no BOOTSEL. Switch the ' +
-        'TS-2068 off now (the USB cable keeps the Pico powered). If it stops partway, BOOTSEL by hand ' +
-        'and the normal updater still recover the Pico.')) return
+    if (VIA_SERIAL && !confirm('This installs over the USB cable, with no BOOTSEL button. Switch the ' +
+        'TS-2068 off now (the USB cable keeps the Pico powered). If it stops partway, the ' +
+        'TS-Pico Updater program or “Do it by hand” below still recover the Pico.')) return
     if (!serial && !confirm('The Pico isn’t connected over serial. Continue only if it’s already ' +
         'in BOOTSEL mode (the RPI-RP2 drive is showing). Otherwise click Cancel and Connect first.')) return
     if (wipe && !confirm('This erases everything on the Pico — firmware and files — and installs ' +
@@ -1128,13 +1131,14 @@ async function init() {
     // marked, not chosen.
     const detected = detectOS()
     if (detected) $(detected === 'windows' ? 'os-windows' : 'os-mac').classList.add('detected')
-    // ?via=serial needs no boot ROM, so Windows runs in the page too (passed
-    // on Windows 2026-12-08); the updater program stays a link away.
+    // The serial route needs no boot ROM, so Windows runs in the page too
+    // (passed on Windows 2026-12-08, and from 1.1 on 2026-12-09); the updater
+    // program stays a link away, for a Pico with no firmware to talk to.
     if (VIA_SERIAL) {
         $('os-windows').dataset.os = 'browser'
         $('os-windows').querySelector('.sub').textContent = 'Update in the browser: Chrome or Edge.'
         $('os-lead').innerHTML = 'The update runs right in this page, on Windows too. ' +
-            'Prefer the program? <a href="' + $('win-download').href + '">Download TS-Pico-Updater.exe</a>.'
+            'If the page can’t connect to the Pico, <a href="' + $('win-download').href + '">download TS-Pico-Updater.exe</a> and use that.'
     }
     for (const id of ['os-windows', 'os-mac']) {
         $(id).addEventListener('click', () => {
@@ -1159,7 +1163,7 @@ async function init() {
         const how = []
         if (UsbBootsel.supported() && !DRIVE_ONLY) how.push('USB (WebUSB)')
         if (DriveBootsel.supported()) how.push(PAGE_BOARD === 'v3' ? 'the RP2350 drive' : 'the RPI-RP2 drive')
-        if (VIA_SERIAL) how.unshift('USB serial, no BOOTSEL (?via=serial, prototype)')
+        if (VIA_SERIAL) how.unshift('USB serial, no BOOTSEL')
         log(`This browser can write firmware via ${how.join(' or ') || 'nothing (use Do it by hand)'}.`)
     }
     await loadChannel(channel)
