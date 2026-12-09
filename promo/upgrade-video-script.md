@@ -1,7 +1,7 @@
 # Upgrading your TS-Pico: the how-to video (Mac and Windows)
 
 A short how-to for TS-Pico 2.x owners updating their board to the latest release
-(2.5.5 at release, 2026-12-09): from 1.1, or from any 2.x. It is not the release video
+(2.5.6 at release, 2026-12-09): from 1.1, or from any 2.x. It is not the release video
 ([`video-script.md`](video-script.md)), which shows what's new. This one only shows the
 update, step by step, slowly enough to follow along.
 
@@ -126,7 +126,7 @@ Shared. **CAM** and **TV** only; the computer waits.
 |---|---|
 | **CAM**: the USB cable unplugged. | "Unplug the USB cable first. That gives the TS-Pico and its SD card a real power-off." |
 | **CAM**: the 2068 switched on. **TV**: `2026 TS-Pico ROM v2.5`. | "Switch the 2068 on. The start-up line shows the new ROM, 2.5." |
-| **TV**: `SAVE "tpi:info"` typed; firmware 2.5.5 and ROM 2.5. Lower third: `SAVE "tpi:info"`. | "SAVE "tpi:info" shows the firmware and the ROM. Here it's firmware 2.5.5 with ROM 2.5." |
+| **TV**: `SAVE "tpi:info"` typed; firmware 2.5.6 and ROM 2.5. Lower third: `SAVE "tpi:info"`. | "SAVE "tpi:info" shows the firmware and the ROM. Here it's firmware 2.5.6 with ROM 2.5." |
 | **TV**: `CAT`, the color listing. | "And CAT lists the SD card. The update is done." |
 
 ### 7. The SD card's help pages (5:40)
