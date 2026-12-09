@@ -3,7 +3,7 @@
 
 ## Timex/Sinclair 2068 groups
 
-TS-Pico 2.5.4 is out, and it's a free upgrade.
+TS-Pico 2.5.5 is out, and it's a free upgrade.
 
 If you have a TS-Pico on your TS-2068 and it still runs version 1.1, this is a big one. The disk keywords Timex built into the 2068 and never finished now work on the SD card: CAT, COPY, MOVE, ERASE and FORMAT, with folders and wildcards.
 
@@ -24,7 +24,7 @@ Rather not do it yourself? I'll upgrade your board for $15, return postage inclu
 
 ## ZX Spectrum and general Sinclair groups
 
-For the 2068 owners here: the TS-Pico SD card interface has a free upgrade, version 2.5.4. The 2068's unfinished disk keywords (CAT, COPY, MOVE, ERASE, FORMAT) now work on the SD card, and the TS-Pico still turns the 2068 into a ZX Spectrum with LOAD and SAVE on the card.
+For the 2068 owners here: the TS-Pico SD card interface has a free upgrade, version 2.5.5. The 2068's unfinished disk keywords (CAT, COPY, MOVE, ERASE, FORMAT) now work on the SD card, and the TS-Pico still turns the 2068 into a ZX Spectrum with LOAD and SAVE on the card.
 
 What's new: https://timex-sinclair-projects.github.io/tspico-firmware-build/updates/whats-new-since-1-1/
 Web updater: https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/

@@ -6,7 +6,7 @@
 Hi,
 
 You're getting this because you have a TS-Pico. Yours runs version 1.1, the software it
-shipped with. Version 2.5.4 is out now, and it's a free upgrade. You can install it yourself in
+shipped with. Version 2.5.5 is out now, and it's a free upgrade. You can install it yourself in
 about fifteen minutes, or send the board to me and I'll do it.
 
 ## What's new since 1.1
@@ -81,7 +81,7 @@ There's a short video of the whole thing, on a Mac and on Windows:
 7. Back at the computer, click **The 2068 is off — continue**. The updater installs the
    firmware and copies its files to the Pico.
 8. When it says **Done**, unplug the USB cable first, then switch the 2068 on. The start-up
-   line reads `2026 TS-Pico ROM v2.5`, and `SAVE "tpi:info"` shows firmware 2.5.4.
+   line reads `2026 TS-Pico ROM v2.5`, and `SAVE "tpi:info"` shows firmware 2.5.5.
 
 **Then add the help pages to your SD card.** The help lives on the card, and the updater
 doesn't touch the card. On the updater page, under **SD card files**, click **Download SD
