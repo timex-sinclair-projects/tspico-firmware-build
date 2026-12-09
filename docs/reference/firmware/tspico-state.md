@@ -31,17 +31,17 @@ the ROM's disk commands and the channels.
 | 496–506 | The eleven status codes `_1_OK` … `_11_D_Break` |
 | 535–571 | Telemetry and versions: `TLM_ENABLED`, `BUILD_VERSION`, `FW_VERSION`, `ROM_VERSION`, `_tlm_last` |
 | 574–618 | `TLM`, `TLM_RESET` |
-| 621–704 | `PICO_STATUS` and `PICO_STATUS.__init__` |
-| 782 | `MQ`, the bus state machine (first named in `ACTIVATE_MQ`) |
-| 900–908 | `_CMD_ECHO`, `CMD_STALL_MS`, `KEY_WAIT_MS` (command I/O) |
-| 1096 | `SD_TRY_MS` (the mount budget) |
-| 1414–1431 | `led`, `dead`, `busy` (first named in `BLINK_ERROR` / `BLINK_LED`) |
-| 2071–2073 | `log_entries`, `log_to_serial`, `TSP` (first named in `LOG`) |
-| 3029–3041 | `SD_FREE`, `SD_QUIET` (which commands need the card) |
-| 4235–4237 | `NATIVE_TAP`, `MOD_CODE`, `MOD_SCREEN`, `MOD_DATA`, `MOD_LINE`, `KIND` (`f:` files) |
-| 4390–4391 | `CHANNELS`, `CH_STATUS` (`OPEN #` channels) |
-| 5713 | `EXT_SA_FUNCT` (first named in `GETHELP`) |
-| 9185 | `ZX_REPORT` (status codes for the ZX ROM) |
+| 621–705 | `PICO_STATUS` and `PICO_STATUS.__init__` |
+| 783 | `MQ`, the bus state machine (first named in `ACTIVATE_MQ`) |
+| 901–909 | `_CMD_ECHO`, `CMD_STALL_MS`, `KEY_WAIT_MS` (command I/O) |
+| 1097 | `SD_TRY_MS` (the mount budget) |
+| 1458–1475 | `led`, `dead`, `busy` (first named in `BLINK_ERROR` / `BLINK_LED`) |
+| 2115–2117 | `log_entries`, `log_to_serial`, `TSP` (first named in `LOG`) |
+| 3078–3090 | `SD_FREE`, `SD_QUIET` (which commands need the card) |
+| 4284–4286 | `NATIVE_TAP`, `MOD_CODE`, `MOD_SCREEN`, `MOD_DATA`, `MOD_LINE`, `KIND` (`f:` files) |
+| 4439–4440 | `CHANNELS`, `CH_STATUS` (`OPEN #` channels) |
+| 5762 | `EXT_SA_FUNCT` (first named in `GETHELP`) |
+| 9248–9269 | `ZX_REMOUNT_MS`, `ZX_REPORT`, `ZX_LINE`, `ZX_LINE_GAP` (ZX48 mode: a re-mount's time limit, status codes for the ZX ROM, what a reply starts with) |
 
 The run-time globals are listed where their first `global` declaration is,
 which is how the inventory in
@@ -100,10 +100,10 @@ changelog comment is kept as history and is not maintained.
 A [`printer.TextCapture`](printer.md): the virtual printer's text buffer and
 its settings (`buf`, `col`, `line`, `cols`, `lines`, `autolf`, `autopg`).
 Created once at import. `PRINT_IO` feeds characters into it (`PRT.feed`,
-line 7842); `PRINT_FLUSH` writes `PRT.buf` to the card and empties it
-(7763–7776); `PRN_OPEN`, `PRN_CLOSE`, `PRN_FLAG` and `PRN_SIZE` reset or set
+line 7898); `PRINT_FLUSH` writes `PRT.buf` to the card and empties it
+(7819–7832); `PRN_OPEN`, `PRN_CLOSE`, `PRN_FLAG` and `PRN_SIZE` reset or set
 its fields, and `TS2068_IO` sets `autolf` and `autopg` from `config.ini` at boot; the dispatcher tests `PRT.buf` before every non-printer
-transaction to decide whether to flush (8753). The invariant is that text
+transaction to decide whether to flush (8811). The invariant is that text
 waits in RAM and reaches the SD card only while the Z80 is parked in a READY
 wait ([tspico-dispatch.md](tspico-dispatch.md), `PRINT_FLUSH`).
 
@@ -111,10 +111,10 @@ wait ([tspico-dispatch.md](tspico-dispatch.md), `PRINT_FLUSH`).
 
 `str` or `None`; `None` at import. The path of the open `/sd/VLPRINT`
 capture file (`PRNnnn.TXT`, from `printer.next_name`). `PRINT_FLUSH` opens
-one when it is `None` (7767–7768) and appends to it afterwards; `PRN_OPEN`
-sets it to a fresh file (7861) or `None` on failure; `PRN_CLOSE` sets it to
-`None` (7881); `SD_REVALIDATE` sets it to `None` when a different card is
-in, because the file was on the other card (1300). `None` means "the next
+one when it is `None` (7823–7824) and appends to it afterwards; `PRN_OPEN`
+sets it to a fresh file (7917) or `None` on failure; `PRN_CLOSE` sets it to
+`None` (7937); `SD_REVALIDATE` sets it to `None` when a different card is
+in, because the file was on the other card (1301). `None` means "the next
 flush starts a new file". The buffered text in `PRT.buf` is not dropped
 with it, so after a card swap the next flush writes the same text into a
 new file on the new card.
@@ -123,9 +123,9 @@ new file on the new card.
 
 `(width, height)` in pixels, `(512, 384)` at import: the size of the `.BMP`
 that `COPY` writes. `TS2068_IO` sets it at boot from `config.ini`'s
-`PRINTER_BMP` (#457), and `PRN_BMP` (`SAVE "tpi:bmp" CODE x,y`) sets it (7934);
+`PRINTER_BMP` (#457), and `PRN_BMP` (`SAVE "tpi:bmp" CODE x,y`) sets it (7990);
 `COPY_BMP` derives integer scale factors from it (`bmp_size[0] // w0`,
-`bmp_size[1] // 192`, 7789–7790). See [printer.md](printer.md).
+`bmp_size[1] // 192`, 7845–7846). See [printer.md](printer.md).
 
 ### `BMP_WIDTHS`, `BMP_HEIGHTS`
 
@@ -137,14 +137,14 @@ nothing writes them.
 ### `PRINT_FLUSH_AT`
 
 `4096`: when `PRT.buf` holds at least this many bytes, `PRINT_IO` flushes
-mid-printout (7843) instead of waiting for the next non-printer
+mid-printout (7899) instead of waiting for the next non-printer
 transaction. The number is a RAM bound, not a measurement.
 
 ### `LISTMENU_CHOICES`
 
 A `dict` from a key's ASCII code to a menu index: `48`–`57` (`0`–`9`) to
 0–9, `81` `87` `69` `82` `84` `89` (`Q W E R T Y`) to 10–15. Read by
-`ListMenu` (4946–4947) when the user picks an entry. Made once at import so
+`ListMenu` (4995–4996) when the user picks an entry. Made once at import so
 the menu loop does not rebuild it (the comment says why). The letters are
 the top row of the 2068 keyboard, so sixteen choices fit one hand (Ricardo's
 change, per the changelog). The keys are upper-case codes: `ListMenu` looks
@@ -154,8 +154,8 @@ same entry as `Q` ([tspico-bus.md](tspico-bus.md#key_upch)).
 ### `LOG_LABELS`
 
 `("INFO", "WARNING", "ERROR", "CRITICAL", "SPECIAL")`: the prefix `LOG`
-puts before a message whose level is 0–4 (2076); `LOGLEVEL` prints the
-current level's label (6363, 6381). Note the fifth label: `LOG` accepts
+puts before a message whose level is 0–4 (2120); `LOGLEVEL` prints the
+current level's label (6412, 6430). Note the fifth label: `LOG` accepts
 level 4, and because its filter drops a message when `level <
 TSP.LOG_LEVEL`, level 4 passes every threshold the manual allows (0–4,
 [user manual App. D](../../manual/user-manual.md)). The comment in
@@ -166,9 +166,9 @@ TSP.LOG_LEVEL`, level 4 passes every threshold the manual allows (0–4,
 `bool`, `False` at import. `True` from `ACTIVATE_SD` (the state machine is
 parked on `NULL_SM` and GPIO 2–4 belong to SPI) until the next
 `ACTIVATE_MQ` sets it `False` ([tspico-bus.md](tspico-bus.md)). Two readers,
-both recovery paths: `FAIL_CMD` (7962) hands the bus back first when a
+both recovery paths: `FAIL_CMD` (8018) hands the bus back first when a
 handler raised while the card had it, and the service-loop restart in
-`TS2068_IO` (9176) does the same after an unexpected error. Without that
+`TS2068_IO` (9238) does the same after an unexpected error. Without that
 check a `put()` would go to the parked state machine and the 2068 would
 never hear from the Pico again (the comment in `FAIL_CMD`;
 [`sd_wedged_hosttest.py`](../../../src/test/sd_wedged_hosttest.py)). Note
@@ -194,23 +194,23 @@ for).
 
 `str` or `None`; `None` at import. The current directory before the last
 successful change, one level deep like a shell's `cd -`. `CDIR` sets it to
-the old path after a change (5523) and goes back to it for `tpi:cd -`
-(`MOVE TO "-"`, 5463–5464); `SD_REVALIDATE` clears it when the folder is not
-on the card that is in (1292–1293).
+the old path after a change (5572) and goes back to it for `tpi:cd -`
+(`MOVE TO "-"`, 5512–5513); `SD_REVALIDATE` clears it when the folder is not
+on the card that is in (1293–1294).
 
 ### `files`
 
-`[]` at import and again at the top of `TS2068_IO` (8299); after a listing,
+`[]` at import and again at the top of `TS2068_IO` (8357); after a listing,
 `INDEX.files`, a `catalog.View` (#384). The names of the files in the
 current folder that a plain listing numbers: extension in
 `catalog.DIR_EXT` (`TAP TZX DCK ROM BIN`), not starting with `.`, not
 `dirinfo.tap`, sorted case-insensitively. The position is the number
-`LOAD "tpi:nnn"` mounts by. `LIST_DIR_FILES` sets it (1931), and
+`LOAD "tpi:nnn"` mounts by. `LIST_DIR_FILES` sets it (1975), and
 `DIR_FILES` sets it back to `[]` on a card error or when the heap runs
-out (1870) ([tspico-files.md](tspico-files.md)). The readers use only
+out (1914) ([tspico-files.md](tspico-files.md)). The readers use only
 `len`, `[i]` and iteration, which a `View` and a list both give: `DIR`
-(2862–2887), `CATALOG` (2977), `IDIR` (4768–4783), `GETINFO` (5995),
-`LOAD_TPI` (7326–7395) and `PROCESS_CMD`. Each `[i]` decodes the name
+(2911–2936), `CATALOG` (3026), `IDIR` (4817–4832), `GETINFO` (6044),
+`LOAD_TPI` (7375–7444) and `PROCESS_CMD`. Each `[i]` decodes the name
 from `INDEX`: a new `str`. Empty until a card has been read: with no card
 at boot, the commands that list or number files are refused by
 `SD_NEEDED` until a card is in (the comment above it).
@@ -219,8 +219,8 @@ at boot, the commands that list or number files are refused by
 
 The subfolder names of the current folder (type `16384` in
 `os.ilistdir`), in listing order: `[]` at import, then `INDEX.dirs`, a
-`View`. Set by `LIST_DIR_FILES` (1932), and back to `[]` by `DIR_FILES` on
-error. Read by `CDIR`'s interactive menu as `list(dirs)` (5569–5571), with
+`View`. Set by `LIST_DIR_FILES` (1976), and back to `[]` by `DIR_FILES` on
+error. Read by `CDIR`'s interactive menu as `list(dirs)` (5618–5620), with
 `..` in front except at the top.
 
 ### `INDEX`
@@ -228,7 +228,7 @@ error. Read by `CDIR`'s interactive menu as `list(dirs)` (5569–5571), with
 `catalog.Index()`, made at import (424) and never made again: the current
 folder's names, sizes and kinds, in buffers that take about 11K
 ([catalog.md](catalog.md#the-folder-index)). `LIST_DIR_FILES` refills it
-(1909); `files` and `dirs` are its `View`s. Why (#384): the old lists held
+(1953); `files` and `dirs` are its `View`s. Why (#384): the old lists held
 one `str` per name, scattered over the heap with the listing's garbage. A
 folder bigger than the index lists its first `INDEX_ENTRIES` entries
 (fewer if the names fill `INDEX_NAME_BYTES`) and says how many more there
@@ -242,25 +242,25 @@ one 32-character row per folder, numbered file and other file. Color codes
 are added at print time by `CAT_COLOUR`.
 
 For a folder with entries it is a `DirText` (#384), which makes each row
-from `INDEX` when it is read. `LIST_DIR_FILES` sets it (1937). It is a
+from `INDEX` when it is read. `LIST_DIR_FILES` sets it (1981). It is a
 `str` in these cases:
-- an empty folder ("Directory is empty", 1939);
+- an empty folder ("Directory is empty", 1983);
 - a card error: `DIR_FILES` replaces it with a header and
-  `SD card error: reseat the card` (1879);
+  `SD card error: reseat the card` (1923);
 - a heap that can't hold the listing: `Too many files to list here`
-  (1877, #384).
+  (1921, #384).
 
-`DIR` sends it (2856), and so does `CDIR` after a change with `CODE 2,0`
-(5592). It is the cached listing: `DIR` looks at the card first
+`DIR` sends it (2905), and so does `CDIR` after a change with `CODE 2,0`
+(5641). It is the cached listing: `DIR` looks at the card first
 (`LISTING_CHECK`, [tspico-bus.md](tspico-bus.md)) and only rebuilds it
 when the folder changed. `MEMINFO`'s `lista=` is its length, as before.
 
 ### `sd_space`
 
 `(total, free)` in bytes from `os.statvfs` of the card, or `None`. Set at
-the end of `LIST_DIR_FILES` (1955) and to `None` by `DIR_FILES` on error
-(1873). `GETINFO` prints it when `TSP.sd_present` and it is not `None`
-(5954–5955); the listing header line is built from it at the same time.
+the end of `LIST_DIR_FILES` (1999) and to `None` by `DIR_FILES` on error
+(1917). `GETINFO` prints it when `TSP.sd_present` and it is not `None`
+(6003–6004); the listing header line is built from it at the same time.
 
 ### `INK_`, `PAPER_`, `ATTR_VALUES`, `NORMAL_`, `BLUE_`, `RED_`, `PLAIN_`
 
@@ -278,7 +278,7 @@ The comment above them says which values can travel. ROM 2.3's string
 reader passes a code's value bytes through
 ([../rom/exrom-fdd.md](../rom/exrom-fdd.md#ps_read), #228), so `SEND_MSG2`
 called with `colour=True` keeps any of the six attribute codes whose value
-is in `ATTR_VALUES` (2626–2637), 0 and 3 included. Anything else is dropped,
+is in `ATTR_VALUES` (2675–2686), 0 and 3 included. Anything else is dropped,
 code and value, because RST 10h answers a bad value with Report K in the
 middle of the text; in text sent without `colour=True` every one is
 dropped. (ROM 2.2's reader stopped on a `00h` or `03h` value, so until #228
@@ -305,11 +305,11 @@ read too (black on blue). Now:
 
 ### `RXD`
 
-`None` at import; `TS2068_IO` sets it to `RX_DMA(pre_raw)` (8609), the
+`None` at import; `TS2068_IO` sets it to `RX_DMA(pre_raw)` (8667), the
 `RxDMA` channel that catches the pre-header while the Pico is idle, or
 `None` where there is no `rp2.DMA` or no free channel
 ([tspico_io.md](tspico_io.md)). The one reader is `PROCESS_CMD`'s tail,
-which re-arms it (`RXD.arm(MQ)`) before saying IDLE (8266–8267) so that a
+which re-arms it (`RXD.arm(MQ)`) before saying IDLE (8324–8325) so that a
 command the Z80 sends the moment IDLE rises is captured. The dispatcher
 keeps the same object in its local `rxd`.
 
@@ -335,9 +335,9 @@ does not pass through `PROCESS_CMD`, so it leaves the value alone.
 `"No SD card. Insert one and\rtry again."`, the one error every command
 that needs the card gives when there is none, with status
 `_10_J_Invalid_IO`. `SEND_MSG` compares by identity (`msg is NO_CARD_MSG`,
-2468) and forces the display whatever `VERBOSE` says, so callers must pass
-this object, not a copy of its text. Used by `SD_CALL` (3018) and
-`NO_CARD_REPLY` (3068). The comment explains the wording: the `\r` breaks
+2517) and forces the display whatever `VERBOSE` says, so callers must pass
+this object, not a copy of its text. Used by `SD_CALL` (3067) and
+`NO_CARD_REPLY` (3117). The comment explains the wording: the `\r` breaks
 the 37-character text before the 32-column wrap would, and Report J is the
 report that means the device is not there.
 
@@ -350,19 +350,19 @@ site also says the number in its comment. All are `const()`.
 
 | Name | Value | Meaning | Used by |
 |---|---|---|---|
-| `FN_PRINT_STRING` | `0x81` | print the text up to `STR_END` on the main screen; a reply's first byte in place of a status | `SEND_MSG` (2496) |
+| `FN_PRINT_STRING` | `0x81` | print the text up to `STR_END` on the main screen; a reply's first byte in place of a status | `SEND_MSG` (2545) |
 | `FN_PRINT_STRING_KEY` | `0x82` | print, then wait for a key and send it back | nothing |
 | `FN_PRINT_CHAR` | `0x83` | print one character | nothing |
 | `FN_RETURN_KEY` | `0x84` | wait for a key and send it back | nothing |
 | `FN_GET_STATUS` | `0x85` | the Z80 sends a keyboard/aux mask | nothing |
-| `FN_PRINT_LOOP` | `0x86` | pages of text with a key between them, `LOOP_END` ends it | `SEND_MSG2` (2586), `PROMPT_EACH` (3097), `ListMenu` (4856, 4880), `SEND_MSG_PROMPT_YN` (7426) |
-| `FN_PRINT_LOOP_LOWER` | `0x88` | `FN_PRINT_LOOP` on the lower screen | `SEND_MSG_PROMPT_YN` with `lower=True`, which only `tpi:fopen`'s prompt passes (7426) |
-| `STR_END` | `0x00` | end of the text (`FN_PRINT_STRING`); end of a page, the Z80 waits for a key (`FN_PRINT_LOOP`) | `SEND_MSG` (2506), `SEND_MSG2` (2724), `PROMPT_EACH` (3107), `ListMenu` (4926), `SEND_MSG_PROMPT_YN` (7435) |
-| `LOOP_END` | `0x03` | end of the `FN_PRINT_LOOP` loop, no key wait | `SEND_MSG2` (2558), `PROMPT_EACH` (3113), `ListMenu` (4868, 4975), `SEND_MSG_PROMPT_YN` (7463) |
+| `FN_PRINT_LOOP` | `0x86` | pages of text with a key between them, `LOOP_END` ends it | `SEND_MSG2` (2635), `PROMPT_EACH` (3146), `ListMenu` (4905, 4929), `SEND_MSG_PROMPT_YN` (7475) |
+| `FN_PRINT_LOOP_LOWER` | `0x88` | `FN_PRINT_LOOP` on the lower screen | `SEND_MSG_PROMPT_YN` with `lower=True`, which only `tpi:fopen`'s prompt passes (7475) |
+| `STR_END` | `0x00` | end of the text (`FN_PRINT_STRING`); end of a page, the Z80 waits for a key (`FN_PRINT_LOOP`) | `SEND_MSG` (2555), `SEND_MSG2` (2773), `PROMPT_EACH` (3156), `ListMenu` (4975), `SEND_MSG_PROMPT_YN` (7484) |
+| `LOOP_END` | `0x03` | end of the `FN_PRINT_LOOP` loop, no key wait | `SEND_MSG2` (2607), `PROMPT_EACH` (3162), `ListMenu` (4917, 5024), `SEND_MSG_PROMPT_YN` (7512) |
 | `LOWER_LINE_CLEAR` | `16 01 01 08`, 32 spaces, `16 01 01 08` | after the key of a lower-screen Y/N prompt: `AT 1,1` and a backspace (the lower screen's last line, column 0), 32 spaces to blank it, the same again; no `00h`, which would wait for a key (#447) | `SEND_MSG_PROMPT_YN` with `lower=True` |
-| `PRE_HEADER` | `0x00` | `pre[0]` of a tape header block: LOAD or SAVE | the dispatcher (8770, 8786, 8977, 8993) |
-| `PRE_DATA` | `0xFF` | `pre[0]` of a tape data block | the dispatcher (8770, 8977, 8993) |
-| `PRE_CMD` | `0x42` | `'B'`: a `tpi:` command, or the printer when `pre[1]` is 4–6 | the dispatcher (8753, 8770, 9005, 9008) |
+| `PRE_HEADER` | `0x00` | `pre[0]` of a tape header block: LOAD or SAVE | the dispatcher (8828, 8844, 9035, 9053) |
+| `PRE_DATA` | `0xFF` | `pre[0]` of a tape data block | the dispatcher (8828, 9035, 9053) |
+| `PRE_CMD` | `0x42` | `'B'`: a `tpi:` command, or the printer when `pre[1]` is 4–6 | the dispatcher (8811, 8828, 9067, 9070) |
 
 ### The status codes
 
@@ -381,7 +381,7 @@ reports is in [ports-and-status.md](../appendix/ports-and-status.md).
 | `_2_R_Tape_load` | 2 | R Tape loading error | 6: short `f:` file, `tpi:help` file errors, a mount that failed, `PRINT_IO`, a bad command checksum, `ZX_REPORT` |
 | `_3_F_Invalid_file` | 3 | F Invalid file name | 50: "not found", SD card errors (`SD_CALL`), `CH_STATUS["F"]` |
 | `_4_Q_Parameter` | 4 | Q Parameter error | 41: bad arguments to the disk commands; the fallback in `CH_CALL` and `ZX_TPI` |
-| `_5_C_Nonsense` | 5 | C Nonsense in BASIC | 4: an unknown command (8192), a body that does not decode (8144), `SA_NOT_IMP` (5115), `tpi:chwr` with bad hex (4648) |
+| `_5_C_Nonsense` | 5 | C Nonsense in BASIC | 4: an unknown command (8192), a body that does not decode (8202), `SA_NOT_IMP` (5164), `tpi:chwr` with bad hex (4697) |
 | `_6_6_Num2Big` | 6 | 6 Number too big | 1: `tpi:dir CODE 1,n` with `n` past the end |
 | `_7_8_EOF` | 7 | 8 End of file | 3: `tpi:chrd` at the end, `tpi:md` of an existing folder |
 | `_8_A_Invalid_arg` | 8 | A Invalid argument | 21: `BAD_CODE`, bad `CODE` values |
@@ -411,7 +411,7 @@ it observes ([PROTOCOL.md §13](../../PROTOCOL.md), first pitfall).
 staged ([boot.md](boot.md)); `"unknown (no buildinfo)"` when that module
 is missing, so a hand build still runs. Printed at import, tagged with
 `__name__` (`TS.tspico` or `dev_tspico`, the two byte-identical copies);
-logged by `LOAD_CONFIG` (6205); shown by `tpi:info` (5950, through
+logged by `LOAD_CONFIG` (6254); shown by `tpi:info` (5999, through
 `BUILD_FIT`). The comment records why it is generated: a hand-written
 literal rotted. It is assigned inside a `try`, so the inventory does not
 list it as a variable.
@@ -424,7 +424,7 @@ and a third part marks a firmware-only release on the same ROM (the
 comment). `PICO_STATUS.__init__` copies `FW_VERSION` into `TSP` unconditionally
 and takes `ROM_VERSION` from `config.ini` with this as the fallback;
 `LOAD_CONFIG` writes both into the defaults it fills `config.ini` with
-(6245–6246). `tpi:info` reports `TSP.FW_VERSION` and `TSP.ROM_VERSION`.
+(6294–6295). `tpi:info` reports `TSP.FW_VERSION` and `TSP.ROM_VERSION`.
 `config.ini`'s own `FW_VERSION` is kept because `build-payload.sh` and the
 web updater read it ([AUDIT-2026-09-30.md](../../AUDIT-2026-09-30.md),
 status). Maintained by hand on purpose: `BUILD_VERSION` is the commit
@@ -492,7 +492,7 @@ Session state, no `config.ini` key:
 | `offset_tbl` | `[]` | one entry per block of the mounted TAP, from `catalog.tap_table` (the offset first) | `OFF_TABLE`, `FORGET_MOUNT` | `FWD`, `REW`, `TAPDIR_TEXT`, `GETINFO` (23 sites) |
 | `ld_start`, `ld_start_idx`, `ld_wrapped` | `-1`, `0`, `False` | LOAD search bookkeeping: where a header search began and whether the tape has been round once, so `LOAD_TS` stops after one pass; there is no BREAK signal to stop it ([BREAK_AND_ABORT.md](../../rom-analysis/BREAK_AND_ABORT.md)) | `LOAD_TS`, `REWIND_ABORTED_SEARCH`, `LOAD_SERVE` (which saves and restores them) (tspico_io only) | tspico_io only |
 | `tap_idx` | `0` | index of the next block in the mounted TAP | `OFF_TABLE`, `MOUNT_FILE`, `FWD`, `REW`, `FORGET_MOUNT`, the SAVE branch; advanced by `LOAD_TS` | `LOAD_TS`, `TAPDIR_TEXT`, `GETINFO`, `LOAD_TPI` |
-| `totlen` | `0` | size in bytes of `/TMP/temp.tap` (`MOUNT_FILE` reads it with `os.stat`) | `MOUNT_FILE` (2276); `LOAD_SERVE` swaps in a one-shot tape's length and restores it (tspico_io) | tspico_io only (`LOAD_TS`: the wrap at the end); nothing in tspico.py reads it |
+| `totlen` | `0` | size in bytes of `/TMP/temp.tap` (`MOUNT_FILE` reads it with `os.stat`) | `MOUNT_FILE` (2324); `LOAD_SERVE` swaps in a one-shot tape's length and restores it (tspico_io) | tspico_io only (`LOAD_TS`: the wrap at the end); nothing in tspico.py reads it |
 | `zx48` | `False` | the TS-Pico is in ZX Spectrum mode | `ZX48` (`True`), `PROCESS_CMD` at entry, `ZX48_IO` at exit and the service-loop restart (`False`) | the dispatcher after `PROCESS_CMD` (enters `ZX48_IO` when `True`), `ZX48_IO` |
 
 Settings, each from a `config.ini` key ([user manual App. D](../../manual/user-manual.md)):
@@ -506,7 +506,7 @@ Settings, each from a `config.ini` key ([user manual App. D](../../manual/user-m
 | `LOG_LEVEL` | `LOG_LEVEL` | `2` | `LOG` drops a message whose level is below it; 0 keeps everything | `LOGLEVEL` | `LOG`, `LOGLEVEL`, `GETINFO`, the dispatcher (a level-0 memory line), tspico_io (42 sites, passed to `LOG_ADD`) |
 | `VERBOSE` | `VERBOSE` | `False` | `SEND_MSG` prints its text only when this is set or the caller forces it | `VERB_TOGGLE` | `SEND_MSG`, `GETINFO`, `VERB_TOGGLE` |
 | `FW_VERSION` | none | the module's `FW_VERSION` | the firmware's release number; never `config.ini`'s | nothing | `GETINFO` |
-| `ROM_VERSION` | `ROM_VERSION` | the module's `ROM_VERSION` | shown by `tpi:info`; nothing else switches on it any more (`SEND_MSG2` used to, see its comment at 2545–2556) | nothing | `GETINFO`, a `TLM` line |
+| `ROM_VERSION` | `ROM_VERSION` | the module's `ROM_VERSION` | shown by `tpi:info`; nothing else switches on it any more (`SEND_MSG2` used to, see its comment at 2594–2605) | nothing | `GETINFO`, a `TLM` line |
 | `ZX_TAPE_COMPAT` | `ZX_TAPE_COMPAT` | `False` | ZX48 mode uses the compatible loader (`LOAD_ZX_C`) rather than the normal one | `ZX48` when its `CODE`'s second value is above 0 | `ZX48`, `ZX48_IO` |
 
 The SD card, kept by `ACTIVATE_SD` and `SD_NOTE_CARD` ([tspico-bus.md](tspico-bus.md)):
@@ -518,7 +518,8 @@ The SD card, kept by `ACTIVATE_SD` and `SD_NOTE_CARD` ([tspico-bus.md](tspico-bu
 | `sd_label` | `""` | the card's FAT volume label, `""` for none or when it can't be read | `SD_REVALIDATE` (from `CARD_LABEL`, each time a card is seen), `DISK_LABEL_WORK` | `LIST_DIR_FILES` (CAT's card line), `DISK_LABEL` (`tpi:label` with no name) |
 | `save_no_card` | `False` | the dispatcher's card check for this SAVE failed | the SAVE branch (from `SD_PROBE`; back to `False` after `SAVE_TS`) | `SAVE_TS` (tspico_io 2475, by `getattr`) refuses at the header with Report J |
 | `sd_listing_ok` | `False` | `DIR_FILES` read the current folder without errors | `SD_REVALIDATE`, `LISTING_FRESHEN`, `REFRESH_LISTING`, `DISK_LABEL_WORK` (each from `DIR_FILES`'s result) | `TS2068_IO`'s boot log (`sd_ok`) |
-| `listing_stale` | `False` | a ZX48 SAVE wrote into the current folder, and the caches have not been re-read | `SAVE_ZX` (tspico_io 2912, `True`), `REFRESH_LISTING` (`False`) | `PROCESS_CMD` (8128), `ZX_TPI` (9283, 9302), both by `getattr` |
+| `listing_stale` | `False` | a ZX48 SAVE wrote into the current folder, and the caches have not been re-read | `SAVE_ZX` (tspico_io 3056, `True`), `REFRESH_LISTING` (`False`) | `PROCESS_CMD` (8184), `ZX_TPI` (9377, 9396), both by `getattr` |
+| `mount_stale` | `""` | the TAP a ZX48 SAVE wrote that should be mounted: the mounted one, replaced (its mount is the old copy), or the new file when nothing was mounted (#488) | `SAVE_ZX` (tspico_io 3065, 3067); `""` from `REMOUNT_STALE` and from any mount (`MOUNT_FILE` 2326) | `ZX48_IO` at an `'L'` (9520), the LOAD branches of `TS2068_IO` (9045, 9059), `PROCESS_CMD` (8186, by `getattr`) |
 
 `tpi:dock`'s memory of its previous setting (2026-09-30 audit §2 #19;
 [`audit_fixes_hosttest.py`](../../../src/test/audit_fixes_hosttest.py),
@@ -535,8 +536,8 @@ with `getattr` where they may be missing:
 
 | Attribute | Set by | Meaning |
 |---|---|---|
-| `listing_sig` | `LIST_DIR_FILES` (1797) | `LISTING_SIG` of the folder as last listed; `LISTING_FRESHEN` compares against it |
-| `native` | `NATIVE_OPEN` (4253–4281); cleared by `LOAD_TS`/`SAVE_TS` in tspico_io | the pending `f:` operation: `op`, `session`, the path or the one-shot tape ([tspico-disk.md](tspico-disk.md)) |
+| `listing_sig` | `LIST_DIR_FILES` (1841) | `LISTING_SIG` of the folder as last listed; `LISTING_FRESHEN` compares against it |
+| `native` | `NATIVE_OPEN` (4302–4330); cleared by `LOAD_TS`/`SAVE_TS` in tspico_io | the pending `f:` operation: `op`, `session`, the path or the one-shot tape ([tspico-disk.md](tspico-disk.md)) |
 | `native_saved` | `SAVE_TS` (tspico_io 2719, 2771), the SAVE branch | the save went to an `f:` file: refresh the listing, change no mount |
 | `load_file` | `LOAD_TS` (tspico_io 1780, 1790) | the tape `LOAD_TS` is serving when it is not `/TMP/temp.tap` |
 | `save_final`, `save_recovered` | `SAVE_TS` (tspico_io 2406–2407, 2424, 2630, 2788); the SAVE branch clears `save_final` | the final status to send after the SD work, and whether `SAVE_TS` gave up on a silent Z80 (RECOVERED) |
@@ -547,15 +548,15 @@ with `getattr` where they may be missing:
 
 The bus state machine, `rp2.StateMachine` on PIO0 state machine 0; the
 object every FIFO read and write and every `MQX` exec goes through. It does
-not exist until `TS2068_IO` first calls `ACTIVATE_SD` (8490): before that
+not exist until `TS2068_IO` first calls `ACTIVATE_SD` (8548): before that
 `TLM` catches the `NameError` and prints `tx=? rx=?`. Three functions
 build it, each a new object on the same hardware state machine:
 `ACTIVATE_MQ` (`TS_IO_DUAL` at 30 MHz, running, Y BUSY), `ACTIVATE_SD`
 (`NULL_SM` at 15 MHz, started and stopped at once: parked) and `ZX48_IO`
-(9386, `TS_IO_DUAL`, started a moment later), each through the board layer
+(9484, `TS_IO_DUAL`, started a moment later), each through the board layer
 (`board.make_mq`, `board.sd_take_bus`; [board.md](board.md)). The dispatcher and `ZX48_IO`
 also take it back from the tuples `SAVE_TS`, `LOAD_SERVE`, `LOAD_ZX`,
-`LOAD_ZX_C` and `SAVE_ZX` return (8824, 8987, 8999, 9429, 9433, 9443), which
+`LOAD_ZX_C` and `SAVE_ZX` return (8882, 9047, 9061, 9542, 9546, 9556), which
 hand back the object they were given. Lifetime: the session. The invariant
 is `sd_active`: when it is `True`, `MQ` is the parked `NULL_SM`, its FIFOs
 reach no Z80, and the real program's FIFOs and Y are gone; every SD access
@@ -571,7 +572,7 @@ keep the Z80's stray writes in while command output waits for room —
 `[count, byte, byte]`, never a list, because this runs while the Z80 is
 streaming and an allocation can start a GC ([tspico_io.md](tspico_io.md),
 `TX_ROOM`). Each user zeroes `_CMD_ECHO[0]` before the call: `CMD_PUT`
-(915), `CMD_SEND` (934), `CH_READ` (4699) and `BLKRCV` (5361, which also
+(916), `CMD_SEND` (935), `CH_READ` (4748) and `BLKRCV` (5410, which also
 logs its contents on a failure). A key the user presses while a listing is
 still going out lands here and is dropped.
 
@@ -589,8 +590,8 @@ a 3 s limit killed `tpi:idir` and a mount-error reply on hardware
 that has really gone says so at once: BREAK or the next
 command's SYNC is a port-0Fh write, which ends either wait
 ([PROTOCOL.md §3.3](../../PROTOCOL.md)). Users: `CMD_PUT`, `CMD_SEND`,
-`CMD_DRAIN`, `CH_READ` (4700), `BLKRCV` (5362, as the limit after the first
-FIFO-full), `ZX_TPI` for a listing's pages (9297); `CMD_KEY` for
+`CMD_DRAIN`, `CH_READ` (4749), `BLKRCV` (5411, as the limit after the first
+FIFO-full), `ZX_TPI` for a listing's pages (9391); `CMD_KEY` for
 `KEY_WAIT_MS`.
 
 ### `SD_TRY_MS`
@@ -609,7 +610,7 @@ two such attempts, about 8.5 s. Pinned by
 
 The LED, from `board.make_led()` ([board.md](board.md)): on v2
 a `PwmLED`, the Pico's on-board LED on GPIO 25, dimmed by PWM. Created in
-`TS2068_IO` (8304) and never replaced; it does not exist before that, and
+`TS2068_IO` (8362) and never replaced; it does not exist before that, and
 `BLINK_ERROR`, `BLINK_LED` and the other functions that name it with
 `global led` only read it. On during work the user should see as work:
 `MOUNT_FILE`, `DIR`, `CATALOG`, `IDIR`, `GETHELP`, `CDIR`, `GETLOG`, the
@@ -621,29 +622,29 @@ toggled by `BLINK_ERROR` and by `COPY_FILE` as it copies; blinked by
 
 ### `dead`
 
-`bool`. `TS2068_IO` sets it `True` at the start (8297), `False` just before
-it starts `BLINK_LED` on core1 (8475), and `True` again once the card has
-been looked for (8495), which is what tells `BLINK_LED` to stop. The only
+`bool`. `TS2068_IO` sets it `True` at the start (8355), `False` just before
+it starts `BLINK_LED` on core1 (8533), and `True` again once the card has
+been looked for (8553), which is what tells `BLINK_LED` to stop. The only
 reader is `BLINK_LED`'s loop. `SEND_MSG2` declares it `global` and does
 not use it. Its name is the core1 watchdog's ("whether an IO routine is
-alive", the comment at 8283); that watchdog was removed in issue #51
+alive", the comment at 8341); that watchdog was removed in issue #51
 ([DUAL_PORT_DEVELOPMENT.md §8](../../DUAL_PORT_DEVELOPMENT.md), Bug 2, for
 its history in tspico_io), and the `dead`/`busy` handshake `COPY_FILE`
-had with it is gone (the comment at 1454–1477). Nothing else is left of it
+had with it is gone (the comment at 1498–1521). Nothing else is left of it
 here.
 
 ### `busy`
 
 `bool`: core1 is writing the log to flash (or, during boot, blinking the
-LED). `TS2068_IO` sets it `False` at the start (8296). Set `True` by
+LED). `TS2068_IO` sets it `False` at the start (8354). Set `True` by
 `BLINK_LED` on entry and `False` on exit; `True` by `SAVE_LOG` and `False`
-in its `finally` (2369, 2383); `True` and `False` around `CLEAR_LOG`'s
-write (2421, 2432); and `True` on core0 by the idle loop just before it
-spawns `SAVE_LOG` (9146), `False` again if the spawn fails with "core1 in
+in its `finally` (2418, 2432); `True` and `False` around `CLEAR_LOG`'s
+write (2470, 2481); and `True` on core0 by the idle loop just before it
+spawns `SAVE_LOG` (9208), `False` again if the spawn fails with "core1 in
 use" (6912), because then nobody else will clear it. Readers: `WAIT_CORE1`
 (bounded; the dispatcher calls it before a SAVE or LOAD), the SYNC path's
-800 ms wait before IDLE (8699), the idle loop's `if not busy` before
-spawning (9101), `TS2068_IO`'s wait for `BLINK_LED` to stop (8501,
+800 ms wait before IDLE (8757), the idle loop's `if not busy` before
+spawning (9163), `TS2068_IO`'s wait for `BLINK_LED` to stop (8559,
 unbounded, and the comment says why that one is safe), and `ZX48_IO`'s
 bounded 3 s wait before a transfer (8192). The invariant it carries is
 "a flash write stops both cores, so no transfer may start while one is in
@@ -657,37 +658,37 @@ reads.
 
 ### `log_entries`
 
-`list` of `str`, `[]` from `TS2068_IO` (8301). `LOG` appends
-`"[<ticks_us>]<LABEL>:<msg>\n"` (2107); the dispatcher and `ZX48_IO` append
+`list` of `str`, `[]` from `TS2068_IO` (8359). `LOG` appends
+`"[<ticks_us>]<LABEL>:<msg>\n"` (2151); the dispatcher and `ZX48_IO` append
 the one string `SAVE_TS`, `LOAD_SERVE` and the ZX transfers return as
-their log (8828, 8989, 9001, 9435, 9445; the comments say an array was
+their log (8886, 9049, 9063, 9548, 9558; the comments say an array was
 planned). `SAVE_LOG` writes every entry to `/activity.log` and replaces the
 list with an empty one in its `finally`, write or no write, so a full flash
-cannot make it grow without bound (2373–2382); `CLEAR_LOG` empties it with
-the file (2426). The idle heartbeats test it (`if log_entries`) to decide
-whether to save (9100, 9511). `SAVE_LOG` runs on core1 in `TS2068_IO`'s
+cannot make it grow without bound (2422–2431); `CLEAR_LOG` empties it with
+the file (2475). The idle heartbeats test it (`if log_entries`) to decide
+whether to save (9162, 9624). `SAVE_LOG` runs on core1 in `TS2068_IO`'s
 idle loop and synchronously everywhere else; an entry `LOG` appends on
 core0 between core1's write loop and its `log_entries = []` is lost with
 the replaced list *(inferred: nothing in the code guards that window)*.
 
 ### `log_to_serial`
 
-`bool`, `False` from `TS2068_IO` (8302); nothing in the firmware sets it
+`bool`, `False` from `TS2068_IO` (8360); nothing in the firmware sets it
 `True`. When it is, `LOG` prints each message to the console (2068) and
 then goes on to append it to `log_entries` as usual: "as well as", as the
-comments at 2068 and 8287 say (until #181 they said "instead of"). A
+comments at 2124 and 8345 say (until #181 they said "instead of"). A
 developer flips it at the REPL.
 
 ### `TSP`
 
-The `PICO_STATUS` object. `TS2068_IO` creates it (8309) right after
+The `PICO_STATUS` object. `TS2068_IO` creates it (8367) right after
 `LOAD_CONFIG` returns the settings, and it lives for the session;
 thirty-odd functions declare it `global` and read or write its fields, and
 the dispatcher and `ZX48_IO` take it back from the transfer functions'
 return tuples (the same object). Before it exists `LOG` must still work,
 for the boot messages `LOAD_CONFIG` logs: `LOG` looks it up with
 `globals().get("TSP")` and keeps every message until there is a level to
-filter by (2102–2105; the comment above tells how the old guard crashed a
+filter by (2146–2149; the comment above tells how the old guard crashed a
 boot with a bad `config.ini`; audit §1 #2,
 [`audit_fixes_hosttest.py`](../../../src/test/audit_fixes_hosttest.py),
 `test_log_before_tsp`).
@@ -716,7 +717,7 @@ in `SA_funct` needs the card, as do `LOAD "tpi:name"` and `tpi:help
 although closing a write stream with a part-written record writes to the
 card: `CH_CLOSE` mounts the card itself in that one case, and `CLOSE #` of
 a read stream must keep working with no card in (the comment at
-4715–4735; audit §1 #3).
+4764–4784; audit §1 #3).
 
 `SD_QUIET` lists the commands the ROM's disk module sends in the middle of a
 BASIC statement (`TPI:CHOPEN`, `TPI:CHWR`, `TPI:CHRD`, `TPI:CHCAT`, `TPI:FOPEN`): a
@@ -731,12 +732,12 @@ For `SAVE`/`LOAD`/`VERIFY`/`MERGE "f:<path>"`, which the fdd ROM turns into
 
 | Name | Value | Meaning | Used by |
 |---|---|---|---|
-| `NATIVE_TAP` | `"/TMP/native.tap"` | the one-shot tape `NATIVE_LOAD_PREP` builds on the Pico's flash for `LOAD_TS` to serve; on flash because `LOAD_TS` cannot use the card | `NATIVE_OPEN` (4281, into `TSP.native`), `NATIVE_LOAD_PREP` (4334) |
-| `MOD_CODE` | `0xAF` | the BASIC token of `CODE`: the statement's modifier as the ROM sends it | `NATIVE_LOAD_PREP` (4312, 4321) |
-| `MOD_SCREEN` | `0xAA` | `SCREEN$` | `NATIVE_OPEN` (4271: no `Saving to`, #314), `NATIVE_LOAD_PREP` (4314, 4321, 4327) |
+| `NATIVE_TAP` | `"/TMP/native.tap"` | the one-shot tape `NATIVE_LOAD_PREP` builds on the Pico's flash for `LOAD_TS` to serve; on flash because `LOAD_TS` cannot use the card | `NATIVE_OPEN` (4330, into `TSP.native`), `NATIVE_LOAD_PREP` (4383) |
+| `MOD_CODE` | `0xAF` | the BASIC token of `CODE`: the statement's modifier as the ROM sends it | `NATIVE_LOAD_PREP` (4361, 4370) |
+| `MOD_SCREEN` | `0xAA` | `SCREEN$` | `NATIVE_OPEN` (4320: no `Saving to`, #314), `NATIVE_LOAD_PREP` (4363, 4370, 4376) |
 | `MOD_DATA` | `0xE4` | `DATA` | defined, not used by name |
-| `MOD_LINE` | `0xCA` | `LINE` | `NATIVE_LOAD_PREP` (4319) |
-| `KIND` | `{native.T_PROGRAM: "a program", native.T_NUMARR: "an array", native.T_CHARARR: "an array", native.T_CODE: "bytes"}` | the words of the refusal "`<file> holds a program`" when the file's +3DOS type does not match the statement | `NATIVE_LOAD_PREP` (4326, `"data"` for any other type) |
+| `MOD_LINE` | `0xCA` | `LINE` | `NATIVE_LOAD_PREP` (4368) |
+| `KIND` | `{native.T_PROGRAM: "a program", native.T_NUMARR: "an array", native.T_CHARARR: "an array", native.T_CODE: "bytes"}` | the words of the refusal "`<file> holds a program`" when the file's +3DOS type does not match the statement | `NATIVE_LOAD_PREP` (4375, `"data"` for any other type) |
 
 ### `CHANNELS`, `CH_STATUS`
 
@@ -748,24 +749,24 @@ and writes the card ([channels.md](channels.md);
 is active while they run, except on a stream with no file (`d:`, `v:`,
 `x:`; `CHANNELS.in_memory`), which they write and read directly with no
 card; `SD_REVALIDATE` calls `close_all()` when a
-different card is in (1299).
+different card is in (1300).
 
 `CH_STATUS` maps a `ChannelError`'s report letter to a status:
 `"F"` to `_3_F_Invalid_file`, `"Q"` to `_4_Q_Parameter`, `"O"` to
 `_10_J_Invalid_IO`. `CH_CALL` looks the letter up with `_4_Q_Parameter` as
-the default (4425). The comment at 4746 points at the ROM side of the same
+the default (4474). The comment at 4795 points at the ROM side of the same
 table (`CH_CLOSE_HOOK` → `CH_STATUS` → `C_FAIL` in
 [exrom-fdd.md](../rom/exrom-fdd.md)).
 
 ### `EXT_SA_FUNCT`
 
 `dict` from an upper-cased command word to a handler, the external
-commands. `TS2068_IO` imports it (8460–8469) from `/dev_extcmd.py` if that
+commands. `TS2068_IO` imports it (8518–8527) from `/dev_extcmd.py` if that
 override is on the flash, else from the frozen `TS.extcmd`
 ([extcmd.md](extcmd.md)), else `{}` with a log line. `TS2068_IO` passes it
 to `PROCESS_CMD` as a parameter of the same name, which shadows the global
-there (7989, 8184–8188); `GETHELP` reads the global to list the external
-commands (5881–5885). Lifetime: the session; nothing rewrites it.
+there (8045, 8242–8246); `GETHELP` reads the global to list the external
+commands (5930–5934). Lifetime: the session; nothing rewrites it.
 
 ### `ZX_REPORT`
 
@@ -773,6 +774,39 @@ commands (5881–5885). Lifetime: the session; nothing rewrites it.
 _4_Q_Parameter: 0x19}`: the status codes above translated into the byte
 the ZX ROM puts in `ERR_NR` for `LOAD "tpi:…"` in ZX48 mode, where
 `0xFF` is `0 OK`. `ZX_TPI` sends `ZX_REPORT.get(st, 0x19)` as the first
-byte of its reply (9328), so any other status is Report Q. See
+byte of its reply (9426), so any other status is Report Q. See
 [tspico-dispatch.md](tspico-dispatch.md), `ZX_TPI`, and
 [zx48.md](../rom/zx48.md).
+
+### `ZX_REMOUNT_MS`
+
+3500. In `ZX48_IO`, a re-mount at the ROM's `'L'` (`REMOUNT_STALE`) that
+ends more than this many milliseconds after the `'L'` was taken is treated
+as having outlasted the ZX ROM's READY wait (~3.8 s): no block is sent,
+and the loop waits for the ROM's next `'L'`. On a v2 board (2026-12-09, telemetry) a re-mount took 0.19 s for a
+one-line program and 0.71 s for a 35K block, 0.14 s of each being the
+card's mount: the limit is far from being reached, and the skip has not
+been seen on hardware.
+
+### `ZX_LINE`, `ZX_LINE_GAP`
+
+What `ZX_TPI` puts in front of a reply (#486), because the ZX ROM prints
+the reply where the print position is: after `PRINT "abc";` a folder
+listing started in the middle of that line.
+
+`ZX_LINE` is `17h, 00h, 00h`, the Spectrum's TAB control with column 0
+(the third byte is the high byte TAB ignores). PO-TAB (ROM 0AC2h) prints
+`(column - position) AND 1Fh` spaces: none at column 0, else enough to
+fill the line, which leaves the next character at the start of the next
+one. So a message starts a line, with no blank line in front when the
+position was at the start of one already; a CR would add one every time.
+
+`ZX_LINE_GAP`, for the listing, is `ZX_LINE`, a space and a CR: one blank
+line before the listing, as `SEND_MSG2`'s second CR gives on the 2068. The
+space lands on the line TAB left, or wraps onto the next after a line TAB
+filled, and the CR ends that line: one blank line either way. TAB and CR
+alone left none after a filled line, because a CR at the right-hand edge
+only moves to the next line (PO-ENTER, 0A4Fh). Checked against the bytes
+of `TSPICO-ZX48-V4.BIN`, and seen on a 2068 in ZX48 mode (v2 board,
+2026-12-09): after `PRINT "abc";` both the listing and a mount's message
+started a line.

@@ -1,10 +1,10 @@
 # TS/tspico.py (part 4) — what the 2068 prints
 
-Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 1582–1814
-(`shorten_filename`, `DIR_HEADER`, the color helpers), 2437–2780
-(`MSG_BYTE`, `SEND_MSG`, `SEND_STATUS`, `SEND_MSG2`), 3078–3116 (`PROMPT_EACH`),
-4792–4982 (`ListMenu`), 5134–5146 (`xchr`, `xstr`), 5899–5911
-(`BUILD_FIT`) and 7400–7473 (`SEND_MSG_PROMPT_YN`).
+Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 1626–1858
+(`shorten_filename`, `DIR_HEADER`, the color helpers), 2486–2829
+(`MSG_BYTE`, `SEND_MSG`, `SEND_STATUS`, `SEND_MSG2`), 3127–3165 (`PROMPT_EACH`),
+4841–5031 (`ListMenu`), 5183–5195 (`xchr`, `xstr`), 5948–5960
+(`BUILD_FIT`) and 7449–7522 (`SEND_MSG_PROMPT_YN`).
 
 A `tpi:` command answers the 2068 with one byte — a status — or with a
 **response function**: a byte of `80h` or more that makes the ROM print
@@ -27,22 +27,22 @@ FIFO through the never-blocking command I/O of
 
 | Symbol | Line | Role |
 |---|---|---|
-| `shorten_filename(nom, l)` | 1582 | a name cut to `l` characters in the middle, extension kept |
-| `DIR_HEADER(sd_stat, path=None)` | 1603 | the four 32-column header rows of a folder listing |
-| `DirText` | 1609 | `lista` for a listed folder: its rows made when read (#384) |
-| `DirColour` | 1674 | `CAT_COLOUR` of a `DirText`, colored a row at a time |
-| `CAT_COLOUR(text)` | 1741 | a plain folder listing → CAT's colors |
-| `TAPDIR_COLOUR(text, headers)` | 1788 | `tpi:tapdir`'s listing → CAT's colors |
-| `MSG_BYTE(m)` | 2437 | one character of a `SEND_MSG` text → one byte |
-| `SEND_MSG(msg, msg1, st, forceDisplay=False)` | 2461 | a bare status, or `81h` and a message |
-| `SEND_STATUS(st)` | 2522 | a bare status, whatever VERBOSE says |
-| `SEND_MSG2(msg, st, expandKeywords=True, colour=False)` | 2533 | `86h`: long text in pages, "Scroll? (Y/n)" between them |
-| `PROMPT_EACH(prompts)` | 3078 | `86h`: one Y/N question after another, one exchange |
-| `ListMenu(List, hdr1, hdr2, action, chosen)` | 4792 | `86h`: pick one of a list, 16 to a page |
-| `xchr(m)` | 5134 | a character of a card name as the 2068 lists it |
-| `xstr(s)` | 5142 | a name as the 2068 lists it |
-| `BUILD_FIT(s, n)` | 5899 | the build stamp in `n` characters |
-| `SEND_MSG_PROMPT_YN(prompt, echo=True, lower=False)` | 7400 | `86h` or `88h`: one question, one key |
+| `shorten_filename(nom, l)` | 1626 | a name cut to `l` characters in the middle, extension kept |
+| `DIR_HEADER(sd_stat, path=None)` | 1647 | the four 32-column header rows of a folder listing |
+| `DirText` | 1653 | `lista` for a listed folder: its rows made when read (#384) |
+| `DirColour` | 1718 | `CAT_COLOUR` of a `DirText`, colored a row at a time |
+| `CAT_COLOUR(text)` | 1785 | a plain folder listing → CAT's colors |
+| `TAPDIR_COLOUR(text, headers)` | 1832 | `tpi:tapdir`'s listing → CAT's colors |
+| `MSG_BYTE(m)` | 2486 | one character of a `SEND_MSG` text → one byte |
+| `SEND_MSG(msg, msg1, st, forceDisplay=False)` | 2510 | a bare status, or `81h` and a message |
+| `SEND_STATUS(st)` | 2571 | a bare status, whatever VERBOSE says |
+| `SEND_MSG2(msg, st, expandKeywords=True, colour=False)` | 2582 | `86h`: long text in pages, "Scroll? (Y/n)" between them |
+| `PROMPT_EACH(prompts)` | 3127 | `86h`: one Y/N question after another, one exchange |
+| `ListMenu(List, hdr1, hdr2, action, chosen)` | 4841 | `86h`: pick one of a list, 16 to a page |
+| `xchr(m)` | 5183 | a character of a card name as the 2068 lists it |
+| `xstr(s)` | 5191 | a name as the 2068 lists it |
+| `BUILD_FIT(s, n)` | 5948 | the build stamp in `n` characters |
+| `SEND_MSG_PROMPT_YN(prompt, echo=True, lower=False)` | 7449 | `86h` or `88h`: one question, one key |
 
 ## The answer on the wire
 
@@ -122,7 +122,7 @@ A BREAK at any key wait (the ROM's `KEYWAIT`) is a port-0Fh write;
 command ([tspico-bus.md](tspico-bus.md#command-io-that-never-blocks)).
 After a builder that waits for keys has returned, nothing more may be sent
 for that command: the ROM has finished its function and will read the next
-byte as a status (the comments at 4797 and 7403).
+byte as a status (the comments at 4846 and 7452).
 
 ## Names and listings on a 32-column screen
 
@@ -144,9 +144,9 @@ nom[:k1] + ">" + nom[j-k2:]
 `shorten_filename("averylongname.tap", 12)` is `"aver>ame.tap"`. `>` cannot
 be part of a FAT name, so a shortened name is never mistaken for a real
 one *(inferred as the reason for the choice)*. Callers: the folder listings
-(`LIST_DIR_FILES` 1804, 1914, 1944; `CATALOG_TEXT` 2953, 2998), the
-disk-command messages (3205, 3237, 4268), `IDIR` (4778), `public_path` and
-`public_fname` (5160, 5176).
+(`LIST_DIR_FILES` 1848, 1958, 1988; `CATALOG_TEXT` 3002, 3047), the
+disk-command messages (3254, 3286, 4317), `IDIR` (4827), `public_path` and
+`public_fname` (5209, 5225).
 
 The result is never longer than `l`, and exactly `l` when `nom` is
 longer. An "extension" with no room for the `>` in front of it is
@@ -172,8 +172,8 @@ The 128-character header of a folder listing, four rows of 32:
 The rows are not separated: on a 32-column screen each fills a line and
 the next starts on the following one. The fixed layout is what
 `CAT_COLOUR` (and the tests of `dirinfo` and `tpi:info`) rely on. Callers:
-`DIR_FILES` (1877 and 1879, with `"SD: out of memory"` and `"SD: card error"`), `LIST_DIR_FILES` (1917), and
-`CATALOG_TEXT` (2998, with the cataloged folder as `path`)
+`DIR_FILES` (1921 and 1923, with `"SD: out of memory"` and `"SD: card error"`), `LIST_DIR_FILES` (1961), and
+`CATALOG_TEXT` (3047, with the cataloged folder as `path`)
 ([tspico-files.md](tspico-files.md), [tspico-disk.md](tspico-disk.md)).
 
 ### `DirText`
@@ -182,7 +182,7 @@ the next starts on the following one. The fixed layout is what
 characters, then one 32-character row per entry of `INDEX`, plus a last row
 when `INDEX.more`. It is exactly the text `LIST_DIR_FILES` used to join, but
 no row exists until it is read. `LIST_DIR_FILES` makes one per listing
-(1937). An empty folder still gets a `str` (header + "Directory is empty"),
+(1981). An empty folder still gets a `str` (header + "Directory is empty"),
 and so do the error listings.
 
 The firmware reads it with `len` and `[i]` only: `SEND_MSG2`, through
@@ -328,12 +328,12 @@ which would hide the line's end from `SEND_MSG2`'s column count. Color 8
 ("transparent": the screen's own) and 9 ("contrast") are the only values
 used beyond 1, 5 and 7, so none is `00h` or `03h` (see the
 text rules). Send the result with `SEND_MSG2(…, colour=True)`; without
-`colour` the codes are stripped. Callers: `DIR` (2856), `CATALOG` (2922),
-`CDIR` (5592), `ZX_TPI`'s listing (9296).
+`colour` the codes are stripped. Callers: `DIR` (2905), `CATALOG` (2971),
+`CDIR` (5641), `ZX_TPI`'s listing (9390).
 
 `lista` and `dirinfo.tap` keep the plain text; the color is added only on
 the way out. A `DirText` (the listing of a folder with entries, #384) is
-not copied at all: `CAT_COLOUR` returns `DirColour(text)` (1757), which
+not copied at all: `CAT_COLOUR` returns `DirColour(text)` (1801), which
 colors each row as it is read.
 
 For a `str`, the colored copy is a second string the size of the listing, in one piece
@@ -366,7 +366,7 @@ view, in which every row is a program.
 
 Text that does not start with `File:` or is under 128 characters is
 returned unchanged. No room for the colored copy: the plain `text`, as in
-`CAT_COLOUR`. One caller, `TAPDIR` (5107)
+`CAT_COLOUR`. One caller, `TAPDIR` (5156)
 ([tspico-commands.md](tspico-commands.md)).
 
 ## Answers: a status or a message
@@ -421,12 +421,12 @@ from `CMD_PUT`, `CMD_SEND` or `CMD_DRAIN`. Reads `TSP.VERBOSE`.
 
 Why `MQ_READY` is required in the short path: the PIO dropped Y to BUSY on
 the Z80's last OUT, the end of the command body; without READY the Z80
-never reads the status and gives Report J. The comment at 2478–2482 notes
+never reads the status and gives Report J. The comment at 2527–2531 notes
 that it was once described as redundant and the audit tried removing it.
 
 Callers: 72 sites in `tspico.py` — most handlers end with it — and
 external commands through `extcmd.py`. The forced ones: `NO_CARD_REPLY`
-(through `NO_CARD_MSG`), `LOAD "tpi:"` when several files match (8171:
+(through `NO_CARD_MSG`), `LOAD "tpi:"` when several files match (8229:
 that message says what to do), and `extcmd`'s `RND_WORD` (89). The
 `romupdate` refusal and the other mount errors go through `LOAD_TPI`'s
 message ([tspico-files.md](tspico-files.md)).
@@ -458,7 +458,7 @@ the status alone. `CH_REPLY` ([tspico-bus.md](tspico-bus.md#ch_replyst)) does
 the same for the channel commands, with the channel's own ready signal.
 
 Callers: `NATIVE_OPEN`, for a new file and a SCREEN$ save
-([tspico-disk.md](tspico-disk.md#native_openpre-cmd)); `GETHELP` (5895),
+([tspico-disk.md](tspico-disk.md#native_openpre-cmd)); `GETHELP` (5944),
 for a topic not found with `CODE 0,2`, where there is no message to send
 ([tspico-commands.md](tspico-commands.md#gethelppre-cmd)).
 
@@ -559,10 +559,10 @@ Callers, with their flags:
 
 | Caller | `expandKeywords` | `colour` |
 |---|---|---|
-| DIR (2856, 2891), CATALOG (2922), CDIR (5592) — listings through CAT_COLOUR | `False` (2891: `True`) | `True` |
-| DISK_COPY (3136), GETHELP (5893) | `False` | `False` |
-| TAPDIR (5108), GETINFO (5998) | `True` | `True` |
-| GETLOG (6196) | `True` | `False` |
+| DIR (2905, 2940), CATALOG (2971), CDIR (5641) — listings through CAT_COLOUR | `False` (2940: `True`) | `True` |
+| DISK_COPY (3185), GETHELP (5942) | `False` | `False` |
+| TAPDIR (5157), GETINFO (6047) | `True` | `True` |
+| GETLOG (6245) | `True` | `False` |
 
 Beware:
 
@@ -592,7 +592,7 @@ in TX, READY, the rest as the ROM prints. Each first empties RX with
 ### `PROMPT_EACH(prompts)`
 
 Asks each string of `prompts` in turn, in one `86h` exchange, and returns
-the list of the indexes answered `Y`. Used by `DISK_ERASE` (3237) for
+the list of the indexes answered `Y`. Used by `DISK_ERASE` (3286) for
 `ERASE` with a pattern: "Erase NAME (Y/N)?" for each match, then the
 chosen ones are erased in a second `SD_CALL` after the exchange
 ([tspico-disk.md](tspico-disk.md)).
@@ -623,7 +623,7 @@ its answer. Before #167 it reached the closing echo with no key and
 
 A menu: the strings of `List` sixteen to a page, each with a key, and the
 user picks one. Returns its index, or `-1` for none. Used by `IDIR`
-(4780, "Mount file") and `CDIR` (5582, "Change to dir")
+(4829, "Mount file") and `CDIR` (5631, "Change to dir")
 ([tspico-commands.md](tspico-commands.md)).
 
 Arguments: `hdr1` is the top line (the path), `hdr2` the column titles,
@@ -677,7 +677,7 @@ only the final `03h`: the Z80 read it as the command's status, Report F
 
 Beware:
 
-- Nothing may be sent after it returns (the comment at 4797): the
+- Nothing may be sent after it returns (the comment at 4846): the
   exchange is over. `IDIR` therefore mounts the chosen file without
   reporting errors to the 2068 ("Can't set or show error now").
 - The entries are printed as they are, so the caller must make them
@@ -718,7 +718,7 @@ loop would end a page and wait for another key. Checked in ZEsarUX
 twice.
 
 The status is always 1. The callers act on the key: `GETLOG`'s "Clear the
-log file (y/N)?" (6095) and `RM`'s "Remove NAME (y/N)?" (7518) go on only
+log file (y/N)?" (6144) and `RM`'s "Remove NAME (y/N)?" (7567) go on only
 for 89 (`Y`), and the question is the whole answer — a refusal reaches only
 the log. `tpi:fopen` records anything but `Y` as a refusal that `SAVE_TS`
 turns into Report D at the header. All callers use `echo=True`.
@@ -726,7 +726,7 @@ turns into Report D at the header. All callers use `echo=True`.
 Beware: like the other builders it ends the exchange; the comment at the
 top says "this cannot be followed by another SEND_MSG* call". The RX
 drain runs before anything is sent (`CMD_RX_FLUSH`), as the comments here
-(7421–7423) and in `ListMenu` (4812–4815) say.
+(7470–7472) and in `ListMenu` (4861–4864) say.
 
 ## Card names as the 2068 shows them
 
@@ -742,9 +742,9 @@ could type those back into `LOAD "tpi:…"`; now they are `?`, which
 ### `xstr(s)`
 
 `"".join(xchr(m) for m in s)`: a name as the 2068 lists it. Every name from
-the card that is printed goes through it: the disk-command messages (2953,
-2998, 3205, 3237, 4268), `IDIR`'s menu (4778), `public_path` and
-`public_fname` (5156, 5172). Because of it, the text `SEND_MSG2` gets from
+the card that is printed goes through it: the disk-command messages (3002,
+3047, 3254, 3286, 4317), `IDIR`'s menu (4827), `public_path` and
+`public_fname` (5205, 5221). Because of it, the text `SEND_MSG2` gets from
 a listing has no control codes and no `|` or `~`.
 
 ### `BUILD_FIT(s, n)`
@@ -754,7 +754,7 @@ The build stamp in at most `n` characters. `s` is `BUILD_VERSION`, "commit
 or is not of that shape, it is cut to `n`. Otherwise the commit is kept
 whole and the branch cut to fit with `..`: `"abc1234 (long-bra..)"`; if
 not even one branch character fits, the commit alone, cut to `n`. `..`
-rather than `~` because `~` prints as FREE. One caller, `GETINFO` (5950),
+rather than `~` because `~` prints as FREE. One caller, `GETINFO` (5999),
 which gives it 22 columns after the 10-column label.
 
 ## Where comments and the code disagree

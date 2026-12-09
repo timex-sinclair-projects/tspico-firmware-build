@@ -1,8 +1,8 @@
 # TS/tspico.py (part 5) — mounting, the folder caches, TAP helpers, the activity log, path helpers
 
-Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 1450–2436,
-2781–2813, 5010–5015, 5120–5179, 5450–5537, 5691–5698, 6578–6635,
-7219–7233, 7315–7397 and 7561–7577 (firmware 2.5).
+Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 1494–2485,
+2830–2862, 5059–5064, 5169–5228, 5499–5586, 5740–5747, 6627–6684,
+7268–7282, 7364–7446 and 7610–7626 (firmware 2.5).
 
 This part holds the functions the command handlers ([part 6](tspico-commands.md))
 and the dispatcher ([part 3](tspico-dispatch.md)) call to do their work:
@@ -11,8 +11,9 @@ file; read a folder into the caches that `tpi:dir` and `LOAD "tpi:n"` use, and m
 `dirinfo.tap` when it is LOADed; queue and write the activity log;
 and turn command arguments, paths and the boot/dock settings into the forms
 the handlers need. None of these is a command handler: none of them is in
-`SA_funct`, and with one exception (`MOUNT_FILE`, which can call `UNMOUNT`)
-none of them sends anything to the 2068. They sit between the bus helpers of
+`SA_funct`, and
+none of them sends anything to the 2068 (`MOUNT_FILE` did, through
+`UNMOUNT`, until #488). They sit between the bus helpers of
 [part 2](tspico-bus.md) — `ACTIVATE_SD`, `DEACTIVATE_SD`, `ACTIVATE_MQ`,
 `SD_CALL`, `LISTING_CHECK` — which they call to reach the card, and the
 handlers, which call them. The module variables they fill (`files`, `dirs`,
@@ -32,41 +33,41 @@ document it is linked, not restated: the pitfalls are in
 
 | Symbol | Lines | Role |
 |---|---|---|
-| `COPY_FILE(src_file, dst_file)` | 1450–1507 | copy a file 512 bytes at a time, after a bounded wait for core1 |
-| `DCK_IMAGE()` | 1510–1579 | expand `/TMP/temp.bin` from a `.DCK` into a full 64 KB cartridge image |
-| `DIRINFO_ROWS(listing)` | 1943–1958 | `dirinfo.tap`'s rows, one at a time (a generator) |
-| `DIRINFO_WRITE()` | 2020–2066 | write `dirinfo.tap` for the current folder, row by row |
-| `DIR_FILES()` | 1823–1881 | `LIST_DIR_FILES` with the card-error and out-of-memory handling; returns True/False |
-| `DIR_ROW(name)` | 1961–1962 | a folder's 32-character row (`dirinfo.tap`, `x:` dir) |
-| `FILE_ROW(i, name, size)` | 1965–1967 | a file's 32-character row: index, name, size |
-| `XDirText` | 1970–2017 | the answer to `dir` on an `x:` channel, made as it is read (#404) |
-| `LIST_DIR_FILES()` | 1884–1940 | read the current folder: `files`, `dirs`, `lista`, `sd_space` |
-| `LOG(msg, level)` | 2069–2109 | queue a log line, filtered by `TSP.LOG_LEVEL` |
-| `MOUNT_FILE(f_name, remounting=False)` | 2112–2284 | make a `.tap`, `.rom`, `.bin` or `.dck` the mounted file |
-| `NEW_HDR(type_hdr, fname, long)` | 2287–2315 | a TAP header block |
-| `OFF_TABLE()` | 2318–2330 | the mounted file's block table, rewound |
-| `PARAMS(pre)` | 2333–2339 | the two `CODE` parameters from the pre-header |
-| `SAVE_LOG()` | 2342–2385 | write `log_entries` to `/activity.log`; clears `busy` on every path |
-| `WAIT_CORE1(limit_ms, who)` | 2388–2413 | bounded wait for a `SAVE_LOG` on core1 |
-| `CLEAR_LOG()` | 2416–2434 | truncate `/activity.log` |
-| `WALK(top)` | 2781–2794 | recursive folder walk (generator) |
-| `GET_DIRS(path='/sd/TAP')` | 2797–2812 | every folder on the card, sorted, as public paths |
-| `isTapMounted()` | 5010–5014 | is the mounted file a `.tap`? |
-| `dir_exists(filename)` | 5120–5124 | `os.stat` says directory |
-| `file_exists(filename)` | 5127–5131 | `os.stat` says not a directory |
-| `public_path(n=0)` | 5148–5160 | `TSP.cur_path` without `/sd`, optionally shortened |
-| `public_fname(n=0)` | 5163–5178 | `TSP.f_name` without `/sd`, optionally shortened |
-| `ChangeDir(potential_new_path, SDactive=False)` | 5450–5537 | the rules of `tpi:cd` / `MOVE TO` |
-| `getArgs(cmd)` | 5691–5698 | the text after the command word |
-| `getBoot()` | 6578–6586 | (memory, slot) the 2068 boots from |
-| `getDock()` | 6589–6597 | (memory, slot) in the DOCK |
-| `SYSTEM_SLOT_LOCK(mem, page)` | 6600–6611 | is it flash slot 0, the Spectrum ROM, which `tpi:blkrcv` never writes? |
-| `BOOT_SLOT_CLASH(mem, page, f_name)` | 6614–6634 | would the updater erase the booted slot? |
-| `REMOVE_DIR(d)` | 7219–7233 | delete a tree (`/TMP` at boot) |
-| `ResolveIndexName(name)` | 7315–7335 | a listing number to its file name |
-| `LOAD_TPI(name, only_tap=False, fresh=False)` | 7338–7397 | `LOAD "tpi:<name>"`: find the file, mount it, say how it went |
-| `FORGET_MOUNT()` | 7561–7577 | nothing mounted: clear the fields, delete the flash copies |
-| `AUTO_MOUNT(name)` | 7580–7609 | `config.ini`'s `AUTOMOUNT`, mounted at boot, sending nothing |
+| `COPY_FILE(src_file, dst_file)` | 1494–1551 | copy a file 512 bytes at a time, after a bounded wait for core1 |
+| `DCK_IMAGE()` | 1554–1623 | expand `/TMP/temp.bin` from a `.DCK` into a full 64 KB cartridge image |
+| `DIRINFO_ROWS(listing)` | 1987–2002 | `dirinfo.tap`'s rows, one at a time (a generator) |
+| `DIRINFO_WRITE()` | 2064–2110 | write `dirinfo.tap` for the current folder, row by row |
+| `DIR_FILES()` | 1867–1925 | `LIST_DIR_FILES` with the card-error and out-of-memory handling; returns True/False |
+| `DIR_ROW(name)` | 2005–2006 | a folder's 32-character row (`dirinfo.tap`, `x:` dir) |
+| `FILE_ROW(i, name, size)` | 2009–2011 | a file's 32-character row: index, name, size |
+| `XDirText` | 2014–2061 | the answer to `dir` on an `x:` channel, made as it is read (#404) |
+| `LIST_DIR_FILES()` | 1928–1984 | read the current folder: `files`, `dirs`, `lista`, `sd_space` |
+| `LOG(msg, level)` | 2113–2153 | queue a log line, filtered by `TSP.LOG_LEVEL` |
+| `MOUNT_FILE(f_name, remounting=False)` | 2156–2333 | make a `.tap`, `.rom`, `.bin` or `.dck` the mounted file |
+| `NEW_HDR(type_hdr, fname, long)` | 2336–2364 | a TAP header block |
+| `OFF_TABLE()` | 2367–2379 | the mounted file's block table, rewound |
+| `PARAMS(pre)` | 2382–2388 | the two `CODE` parameters from the pre-header |
+| `SAVE_LOG()` | 2391–2434 | write `log_entries` to `/activity.log`; clears `busy` on every path |
+| `WAIT_CORE1(limit_ms, who)` | 2437–2462 | bounded wait for a `SAVE_LOG` on core1 |
+| `CLEAR_LOG()` | 2465–2483 | truncate `/activity.log` |
+| `WALK(top)` | 2830–2843 | recursive folder walk (generator) |
+| `GET_DIRS(path='/sd/TAP')` | 2846–2861 | every folder on the card, sorted, as public paths |
+| `isTapMounted()` | 5059–5063 | is the mounted file a `.tap`? |
+| `dir_exists(filename)` | 5169–5173 | `os.stat` says directory |
+| `file_exists(filename)` | 5176–5180 | `os.stat` says not a directory |
+| `public_path(n=0)` | 5197–5209 | `TSP.cur_path` without `/sd`, optionally shortened |
+| `public_fname(n=0)` | 5212–5227 | `TSP.f_name` without `/sd`, optionally shortened |
+| `ChangeDir(potential_new_path, SDactive=False)` | 5499–5586 | the rules of `tpi:cd` / `MOVE TO` |
+| `getArgs(cmd)` | 5740–5747 | the text after the command word |
+| `getBoot()` | 6627–6635 | (memory, slot) the 2068 boots from |
+| `getDock()` | 6638–6646 | (memory, slot) in the DOCK |
+| `SYSTEM_SLOT_LOCK(mem, page)` | 6649–6660 | is it flash slot 0, the Spectrum ROM, which `tpi:blkrcv` never writes? |
+| `BOOT_SLOT_CLASH(mem, page, f_name)` | 6663–6683 | would the updater erase the booted slot? |
+| `REMOVE_DIR(d)` | 7268–7282 | delete a tree (`/TMP` at boot) |
+| `ResolveIndexName(name)` | 7364–7384 | a listing number to its file name |
+| `LOAD_TPI(name, only_tap=False, fresh=False)` | 7387–7446 | `LOAD "tpi:<name>"`: find the file, mount it, say how it went |
+| `FORGET_MOUNT()` | 7610–7626 | nothing mounted: clear the fields, delete the flash copies |
+| `AUTO_MOUNT(name)` | 7629–7658 | `config.ini`'s `AUTOMOUNT`, mounted at boot, sending nothing |
 
 ### `COPY_FILE(src_file, dst_file)`
 
@@ -584,7 +585,7 @@ Names and listing numbers are resolved before the call (`LOAD_TPI`,
 8. **If `err_level > 1`**: log "Failed to mount: …" and run `BLINK_ERROR()`
    (ten 0.1 s toggles: one second, blocking). Then:
    - if `remounting` (this call *is* the remount) or nothing is mounted
-     (`not TSP.f_name`): `UNMOUNT([], [])`, "don't leave a bad file mounted";
+     (`not TSP.f_name`): `FORGET_MOUNT()`, "don't leave a bad file mounted";
    - else if `remount`: `MOUNT_FILE(TSP.f_name, True)`. If that succeeds the
      saved offset, index and append flag are put back, `err_level` is set to
      0 and "Remounted: …" is logged — and this call then returns `True`;
@@ -592,13 +593,15 @@ Names and listing numbers are resolved before the call (`LOAD_TPI`,
      is still good.
 9. **Else (success)**: `totlen = os.stat("/TMP/temp.tap")[6]`;
    `TSP.f_name = f_name`; `TSP.totlen = totlen`; `TSP.append = False`;
+   `TSP.mount_stale = ""` (what is mounted now is the card's copy, so a
+   re-mount a ZX48 SAVE asked for is no longer owed, #488);
    `OFF_TABLE()` (the table from `temp.tap`, position 0). Any exception in
-   this block: `UNMOUNT([], [])`.
+   this block: `FORGET_MOUNT()`.
 10. LED off. Return `err_level == 0`.
 
 **Why it is written this way.** The copy to flash is the bus-sharing
 constraint under `COPY_FILE`. For a ROM or cartridge the trick is in the
-comment at line 2163: the updater tape goes to `temp.tap` but `TSP.f_name`
+comment at line 2207: the updater tape goes to `temp.tap` but `TSP.f_name`
 keeps the image's name, so the next plain `LOAD ""` runs the updater's BASIC
 program from `temp.tap`
 ([`LOAD_TS`](tspico_io.md)), and that program's `SAVE "tpi:blkrcv"` streams
@@ -626,18 +629,20 @@ mounted again; the caller can only tell by comparing `TSP.f_name`.
 
 State written: `TSP.f_name`, `TSP.totlen`, `TSP.append` (always `False`
 after a mount — [user manual 4.3](../../manual/user-manual.md#43-adding-to-a-tap-append-and-format)),
-`TSP.offset_tbl`, `TSP.tap_idx`, `TSP.offset` (through `OFF_TABLE`);
+`TSP.offset_tbl`, `TSP.tap_idx`, `TSP.offset` (through `OFF_TABLE`),
+`TSP.mount_stale` (cleared);
 `/TMP/temp.tap` and `/TMP/temp.bin`; the LED; the bus (SD, then back to the
 MQ). Reads `/assets/romupdate.tap` and `/assets/dckupdate.tap` on the Pico's
 flash root (copies under `src/assets/` are gitignored; the release workflow
 ships them; see [boot.md](boot.md)).
 
 Callers: `LOAD_TPI` (every `LOAD "tpi:…"`, in both modes), `IDIR`,
-[`DISK_FORMAT`](tspico-disk.md), itself (the remount), and the
+[`DISK_FORMAT`](tspico-disk.md), itself (the remount),
+[`REMOUNT_STALE`](tspico-bus.md) (the TAP a ZX48 SAVE replaced), and the
 dispatcher after a SAVE — the re-mount of an appended file, the mount of
 a newly saved file when nothing was mounted, and the re-mount of a mounted
-TAP the SAVE replaced ([part 3](tspico-dispatch.md), lines 8891, 8908 and
-8920, inside a `try` because the card may have gone).
+TAP the SAVE replaced ([part 3](tspico-dispatch.md), lines 8949, 8966 and
+8978, inside a `try` because the card may have gone).
 
 Beware:
 
@@ -647,18 +652,16 @@ Beware:
   ([PROTOCOL.md §11](../../PROTOCOL.md#11-writing-a-command-handler)); the
   comment there names "MOUNT_FILE's unguarded os.stat() with no SD card" as
   the easy case to hit.
-- `UNMOUNT` is the `tpi:close` handler: it calls
-  `SEND_MSG("Unmounting file. ", "", _1_OK)` before `FORGET_MOUNT`. Reached
-  from here it answers the 2068 in the middle of a mount, and the real
-  caller then sends its own answer (`LOAD_TPI` returns "Error mounting
-  file:" with Q). *(inferred)* With nothing mounted — the first `LOAD "tpi:"`
-  of a session, or after `tpi:close` — a mount that fails without a remount
-  (a `.TZX` name, a `.tap` with a TZX signature) therefore hands the Z80
-  status 1 first: it prints `0 OK` (or "Unmounting file." when VERBOSE is
-  on), and the Q is left in TX until the next command's SYNC, which
-  `CMD_DRAIN` takes for a BREAK ("stopped by BREAK" in the log). The manual
-  (10.2) says Q for a TZX. No host test sees this: they replace `SEND_MSG`.
-  Not observed on hardware.
+- A failed mount forgets the mount with `FORGET_MOUNT`, which sends
+  nothing. Until #488 it called `UNMOUNT`, the `tpi:close` handler, whose
+  `SEND_MSG("Unmounting file. ", "", _1_OK)` answered the Z80 from the
+  middle of the mount, ahead of the caller's own answer (`LOAD_TPI`'s
+  "Error mounting file:" with Q): *(inferred, never observed on hardware)*
+  with nothing mounted, a mount that failed without a remount (a `.TZX`
+  name, a `.tap` with a TZX signature) gave `0 OK` and left the Q in TX. In
+  ZX48 mode the same byte, with READY, would have been read as a block's
+  flag. [`zx48_tpi_hosttest.py`](../../../src/test/zx48_tpi_hosttest.py)
+  checks the source of both copies for it.
 - *(inferred)* A `.BIN`/`.ROM` whose copy to `temp.bin` succeeded but whose
   `romupdate.tap` could not be read leaves `remount` False: `TSP.f_name`
   still names the previous file while `temp.bin` holds the new image.
@@ -1146,8 +1149,7 @@ State: through `MOUNT_FILE`; `LISTING_CHECK` may rebuild the caches.
 Beware: the no-card case never reaches here — `SD_NEEDED` says a LOAD is
 always card work and the dispatcher answers J first
 ([part 3](tspico-dispatch.md)). `MOUNT_FILE` may still raise when the card
-goes mid-command (Report J). The `UNMOUNT` answer inside `MOUNT_FILE` (see
-there) is sent before this function's own answer.
+goes mid-command (Report J).
 
 ### `FORGET_MOUNT()`
 
@@ -1158,8 +1160,10 @@ is missing must not keep the other. Sends nothing and touches only the
 Pico's flash.
 
 Callers: `UNMOUNT` (`tpi:close`), [`SD_REVALIDATE`](tspico-bus.md) when
-the mounted file is not on the card that has just appeared, and
-`AUTO_MOUNT` when its file can't be mounted.
+the mounted file is not on the card that has just appeared,
+`AUTO_MOUNT` when its file can't be mounted, `MOUNT_FILE` when a mount
+fails with nothing to fall back on, and [`REMOUNT_STALE`](tspico-bus.md)
+when its mount raises.
 
 Beware: `TSP.totlen` keeps its old value *(inferred)*. After it `TSP.f_name`
 is `""`, not the boot-time `[]`; both are falsy, and `BOOT_SLOT_CLASH`'s

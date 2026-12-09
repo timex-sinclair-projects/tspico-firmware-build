@@ -4,11 +4,15 @@ SAVE "tpi:zx48"
 
 Switch TS-Pico to Spectrum mode.
 It shows some help when invoked.
+Then use OUT 244,3 to switch to
+the Spectrum ROM. If it does not
+start, press the TS-Reset
+button.
 You can do only a few TS-Pico 
 commands from Spectrum mode:
 - List the current directory.
     SAVE "tpi:dir"
-  Giving a name or pttern work:
+  A name or a pattern works:
     SAVE "tpi:dir *.tap"
 - Mount a .tap file from the
   current directory.
@@ -20,6 +24,11 @@ commands from Spectrum mode:
 - SAVE programs and data to a
   new .tap file.
     SAVE "name"
+  It replaces a file of that
+  name. If that is the mounted
+  file, or none is mounted, the
+  new file is mounted for the
+  next LOAD.
 It is a good idea to have all of
 your Spectrum programs in one 
 directory that you change into
@@ -30,7 +39,7 @@ To leave Spectrum mode, first
 use OUT 244,0 then press the
 TS-Reset button. When you see
 the Timex and TS-Pico copyright
-messges, then do: OUT 14,14.
+messages, then do: OUT 14,14.
 
 Some advanced CODE options are
 also available:

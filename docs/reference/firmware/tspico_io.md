@@ -95,7 +95,7 @@ In source order, with line numbers of the file as it is today:
 - 2065–2348: `LOAD_ZX`, `ZX_C_BLOCKS`, `LOAD_ZX_C`.
 - 2351–2457: SAVE helpers: `SAVE_NAME`, `REFUSE_SAVE`, `DRAIN_REFUSED_SAVE`.
 - 2460–2933: `SAVE_TS`.
-- 2936–3070: `_xor`, `SAVE_ZX`.
+- 2936–3082: `_xor`, `SAVE_ZX`.
 
 The last section of this chapter lists the places where a comment, a design
 document and the code disagree.
@@ -1543,8 +1543,18 @@ re-reading it here with the card mounted would keep the bus off the PIO for a
 directory scan while the Spectrum may already be sending its next `'L'` or
 `'S'` — `tspico.py` re-reads it at the next point that uses it with the Z80
 waiting for READY (`PROCESS_CMD` or `ZX_TPI`; hardware 2026-10-02: a ZX `SAVE
-"q"` was on the card but CAT did not list it until `tpi:cd`). A failed write
-is logged. `/sd` is unmounted (errors ignored) and `MQ = ENA_MQ_DUAL(MQ)`
+"q"` was on the card but CAT did not list it until `tpi:cd`). The mount is
+a copy in flash as well (`/TMP/temp.tap`), so for the same reason the SAVE
+names the file for a re-mount (#488): `TSP.mount_stale = filename` with
+nothing mounted — the 2068's SAVE mounts the new file then, and so does
+this one — or `TSP.mount_stale = TSP.f_name` and `TSP.append = False` when
+the name is the mounted file's (compared in lower case: FAT names ignore
+case); a replaced file is no longer the one append was set for. A SAVE to
+another name leaves the mount alone. `tspico.py` mounts the file at the
+next `'L'`, 2068 LOAD or command
+([`REMOUNT_STALE`](tspico-bus.md)); until this, `LOAD ""` went on loading
+the program the SAVE had replaced. A failed write
+is logged, and marks neither. `/sd` is unmounted (errors ignored) and `MQ = ENA_MQ_DUAL(MQ)`
 rebuilds the bus state machine, because `ENA_SD` re-claimed GPIO 2–4; the new
 object is returned to `ZX48_IO`. A success is logged at INFO; `nxt` is -1.
 
@@ -1556,7 +1566,9 @@ since, as a note there now says (the docstring's "DUAL-PORT MIGRATION
 (2026-09)" describes the change). [`zx48_io_hosttest.py`](../../../src/test/zx48_io_hosttest.py)
 pins the right `.tap` written; a SAVE that stops, fails its parity or has an
 unusable name writing nothing; a refused header's data block never getting
-READY; and no watchdog.
+READY; `mount_stale` set for a SAVE over the mounted TAP in any case (with
+append off) and for one with nothing mounted, and not for another name or
+a SAVE that failed; and no watchdog.
 
 ## Where comments, documents and the code disagree
 
