@@ -925,6 +925,18 @@ Each of these was a real bug. Most show up one command *after* the mistake.
   `src/dev_extcmd.py` replace the frozen modules when copied to the Pico.
   `src/test/dev_sync_hosttest.py` fails CI when they drift from
   `src/TS/tspico.py` / `src/TS/extcmd.py`; refresh them with `cp`.
+- **The first `MQX` of an instruction is slow.** It imports `rp2` and
+  assembles the instruction, about a millisecond from a cold start; later
+  calls are a lookup. The original slot-0 Spectrum ROM reads 0.94 ms after
+  its `'L'` without waiting, so the ROM updater's first answer came late,
+  the ROM read 00s, and `LOAD ""` printed "Bytes: updater" for ever on
+  every 1.1 board (2026-12-09). Make the call once before the Z80 can be
+  waiting on it (`upgrade.warm`). A test started from the REPL after an
+  earlier run hides this: the instruction is still assembled. Start cold.
+- **A stream the ROM reads blind needs a way back in step.** That ROM never
+  checks the flag byte, so after one empty read every later block is read
+  from the wrong place. `upgrade.wind_on` puts the tape at a block's first
+  byte at each `'L'`.
 
 ---
 

@@ -74,9 +74,10 @@ tape path was proven on hardware with a real flash chip
 | main.py 12–27 | the bus pins at their idle levels, the CPU clock |
 | main.py 29–39 | the three state machines: `ROM`, `BANK`, `MQ`, with the default slot mapping |
 | main.py 41 | `upgrade.serve(MQ, upgrade_data)` |
-| upgrade.py 41–52 | imports from `tspico_io`; `VERSION`, `REWIND_MS`, `REPLY_STALL_MS`, `STATUS_NAMES` |
-| upgrade.py 55–107 | `report`, `reply`, `drained` |
-| upgrade.py 110–195 | `serve`: tape mode and service mode |
+| upgrade.py 44–55 | imports from `tspico_io`; `VERSION`, `REWIND_MS`, `REPLY_STALL_MS`, `STATUS_NAMES` |
+| upgrade.py 58–110 | `report`, `reply`, `drained` |
+| upgrade.py 113–151 | `warm`, `wind_on`: each `'L'` finds the tape at a block's first byte |
+| upgrade.py 154–244 | `serve`: tape mode and service mode |
 | updater.asm 47–68 | ports, ROM and RAM addresses, HSR values, failure reasons |
 | updater.asm 73–119 | `start`: hello, both phases, DONE |
 | updater.asm 123–239 | `phase`: erase, then fetch, program, verify, block by block |
@@ -209,7 +210,7 @@ The last line, `upgrade.serve(MQ, upgrade_data)`, never returns.
 
 ## src/upgrade/upgrade.py
 
-The Pico side of the ROM update: one module, four functions, four
+The Pico side of the ROM update: one module, six functions, four
 constants. It imports from [tspico_io.md](tspico_io.md) exactly what it
 relies on: `MQX` (a PIO instruction without the assembler), `TAPE_STREAM_OF`,
 `ZX_ARM` and `ZX_STREAM` (the tape as one stream, armed and fed), `ZX_FLUSH_TX`
@@ -314,6 +315,54 @@ re-arms the tape: `ZX_ARM` begins with `ZX_FLUSH_TX`, and if the 1-byte
 take the tape's first byte instead and the next `LOAD ""` would start one
 byte in *(inferred)*.
 
+### `warm(MQ)`
+
+Makes `MQX`'s slow first calls before the tape is armed: it queues one byte,
+`ZX_FLUSH_TX` takes it out again (`pull (noblock)`, `mov (osr, null)`), and
+it raises READY (`mov(y, invert(null))`). Those are the three instructions
+`serve` uses in tape mode. The first `MQX` of an instruction imports `rp2`
+and assembles it, about a millisecond from a cold start; after that it is a
+dictionary lookup ([tspico_io.md](tspico_io.md), `MQX`).
+
+Why: the original slot-0 Spectrum ROM (1.1 boards) reads 0.94 ms after its
+`'L'` and never waits. On a 1.1 board, 2026-12-09
+([`zx_update_serve_harness.py`](../../../src/test/zx_update_serve_harness.py),
+run from `/boot.py` so the start is cold), the answer to the first `'L'` came
+late: the ROM got 4 bytes of the header and then 15 00h from an empty TX, and
+every read after that began mid-block, 1, 7 and 13 bytes in, round and round.
+`LOAD ""` printed "Bytes: updater" on every third pass and never "Program:
+tsupdate". With the calls made here, the same cold start loaded in four
+reads, each at a block's first byte. A run started from the REPL after an
+earlier one did not fail: the instructions were still assembled, which is
+why the harness has to start cold. Y is READY from here until the Z80's
+first write, where it used to be BUSY; `TS_IO_DUAL` lowers Y again at every
+write, so a customized ZX ROM that waits for READY after its `'L'` still
+waits for `serve` to raise it *(inferred; the host test's ZX v3 case
+passes)*. Called by `serve`, once.
+
+### `wind_on(MQ, stream, starts, pos)`
+
+An `'L'` has arrived. What the Z80 has read is `pos - MQ.tx_fifo()`; if that
+is one of `starts` (a block's first byte) it returns `pos` unchanged, one
+FIFO test. Otherwise it picks the first start at or past what was read (the
+tape's first block when there is none), empties TX with `ZX_FLUSH_TX`, queues
+that block's first `TX_DEPTH` bytes and returns the new position.
+
+Why: a cassette has a pilot tone before each block for the ROM to find; this
+stream has nothing, and the original ROM's LD-BYTES never looks at the flag
+byte, so one 00h from an empty TX (a GC, a USB interrupt, the late first
+answer `warm` removes) left every later read out of step, as above. A read
+that asks for less than the block holds (a header search, 19 bytes, meeting
+the 1310-byte block) lands here too, and the next header is where the ROM
+expects it. Proven in the host model only
+([`upgrade_hosttest.py`](../../../src/test/upgrade_hosttest.py), "the 1.1
+ROM's own LOAD"): on the board `warm` alone was enough, and no read went
+astray for this to catch. It cannot help a read that is already wrong: a
+header read 3 bytes short happens to pass the ROM's XOR with this tape, and
+the ROM prints a garbage "Program:" and reports R on the next block; the
+`LOAD ""` after that is in step. Called by `serve` at every `'L'` in tape
+mode.
+
 ### `serve(MQ, data)`
 
 The update loop; it runs forever, since the Pico has nothing else to do
@@ -322,9 +371,9 @@ until the page writes the real firmware. `data` is the generated
 lower half).
 
 Setup: `images = {0: IMG0, 1: IMG1}`; `stream, starts = TAPE_STREAM_OF(TAPE)`
-(the tape with its 2-byte lengths dropped; `starts` is not used); `blk`, a
+(the tape with its 2-byte lengths dropped; `starts`, each block's first byte, is for `wind_on`); `blk`, a
 257-byte buffer reused for every `'R'`; `service = False`;
-`report("waiting", say=...)`; `gc.collect()`; `pos = ZX_ARM(MQ, stream)`, TX
+`report("waiting", say=...)`; `warm(MQ)`; `gc.collect()`; `pos = ZX_ARM(MQ, stream)`, TX
 flushed and the first four bytes queued; `loading = False`; `nxt = -1`, a
 word a `reply` already read (each `reply`'s result is kept in `nxt`; -1 and
 -2 mean none). The images and
@@ -345,14 +394,16 @@ the loop has two modes, chosen by `service`:
 Then, by what `w` is:
 
 1. **A port-0Eh write** (`not w & PORT_0F`):
-   - `w == 0x4C`, the Spectrum ROM's `'L'`. Its bytes are already queued, so
-     the only action is `MQX(MQ, "mov(y, invert(null))")`, READY, for a
+   - `w == 0x4C`, the Spectrum ROM's `'L'`. Its bytes are already queued; in
+     tape mode `pos = wind_on(MQ, stream, starts, pos)` first makes sure they
+     are a block's first bytes. Then `MQX(MQ, "mov(y, invert(null))")`,
+     READY, after the bytes are in place, for a
      board that already has the customized ZX ROM in slot 0: it waits for READY
      after `'L'` ([../rom/zx48.md](../rom/zx48.md)), the original does not
      look. (An older customized ZX ROM cannot run the upgrade: its `WAIT_RDY` counts in D and
      breaks every LOAD, [PATCH_ZX48_HANDSHAKE.md](../../rom-analysis/PATCH_ZX48_HANDSHAKE.md).)
      In service mode an `'L'` means the 2068 was reset and `LOAD ""` typed
-     again: `service = False`, `pos = ZX_ARM(...)`, `report("tape",
+     again: `pos = ZX_ARM(...)` (before READY), `service = False`, `report("tape",
      note="the updater stopped; tape rewound")`. In tape mode the first
      `'L'` of a LOAD sets `loading` and reports `tape` once.
    - any other byte in service mode: ignored. The updater opens every
