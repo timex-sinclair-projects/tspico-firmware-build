@@ -342,7 +342,7 @@ trampolines at 1488h–14BDh:
 | 1494h | `DI / LD HL,3012h / CALL 03FCh / EI / RET C / JP 13BEh` | CLOSE #: G_CLOSE, else stock |
 | 14A0h | `DI / LD HL,3009h / CALL 03FCh / EI / RET` | the output routine of every `F` channel record (G_OUT) |
 | 14A9h | `DI / LD HL,300Ch / CALL 03FCh / EI / RET` | the input routine of every `F` record (G_IN) |
-| 14B2h | `POP HL / LD (65CEh),HL / POP HL / LD (5C3Dh),HL / LD SP,HL / EI / RET` | H_TRAP, the module's error trap |
+| 14B2h | `POP HL / LD (65CEh),HL / POP HL / LD (5C3Dh),HL / LD SP,HL / EI / RET` | H_TRAP, the module's error trap. In the TS-Pico 64 image the address is FD8Eh, where the bank stack pointer is in video mode 6 ([overview.md](overview.md#ts-pico-64---col64)) |
 | 14BDh | `DI / LD HL,3018h / CALL 03FCh / EI / RET` | OPEN #'s syntax (G_OSYN) |
 
 The addresses are the module's vector table (3000h–301Eh), not its

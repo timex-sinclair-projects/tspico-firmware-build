@@ -483,6 +483,7 @@ must be kept in step.
 |---|---|---|---|---|
 | HOME | 0DDFh | `CALL 08A6h` | three `NOP` | The boot's CLS. The 64-column `CL_LINE` clears the second display file, 6000h–77FFh, which at this point is the machine stack and where the bank code is about to go. `C64_BOOT` clears the screen after the mode switch has moved them |
 | HOME | 0DE7h | `LD DE,1117h / CALL 073Fh` | six `NOP` | Timex's copyright line, for the same reason. `C64_BOOT` prints it |
+| HOME | 14B4h | `CE 65` (65CEh) | `8E FD` (FD8Eh) | The operand of H_TRAP's `LD (65CEh),HL` ([home.md](home.md#the-hooks-in-address-order)). The trap puts the bank stack pointer back when a report is raised inside the module; in this mode the pointer is 97C0h higher, and 65CEh is in the second display file. Unpatched, every such report drew two bytes on the screen (row 6, columns 29 and 31) and left the pointer four bytes lower. Found on a 2068, 2026-12-08, by `CAT "r:"` |
 | HOME | 161Eh | `LD (HL),00h` | `LD (HL),04h` | The cursor. OUT-FLASH prints the K, L, C, E or G with FLASH 1 in ATTR_T and P_FLAG = 0; mode 6 has no attributes, so the image prints it with P_FLAG = 4, INVERSE 1 |
 | HOME | 2254h | `LD C,21h` | `LD C,41h` | INPUT's left edge: the one place outside the block that sets a screen column itself |
 | EXROM | 091Bh | `JP 099Ah` | `JP C64_BOOT` | The boot's last jump, after `CALL 096Ch` has set BASIC's pointers. NEW runs it too |
@@ -507,11 +508,23 @@ came back from `NEW`
 the image with the faster scroll then ran there moving two lines at a time
 (`SCROLL_BY` 2) and was timed; the image as committed, a line at a time,
 booted there, loaded the timing program from the card and was timed (77 ms
-a scrolled line against ROM 2.5's 57), and the rest of the checklist has
-not been run on it. On a v2 card the same image was loaded by the ROM
+a scrolled line against ROM 2.5's 57) and took a long edit line; the rest
+of the checklist has not been run on it. On a v2 card the same image was loaded by the ROM
 Loader the same day: it booted into 64 columns, the three memory checks
-matched, `NEW` came back in the mode, and the timing program gave the same
-frame counts and 77 ms. Known gaps: PLOT, DRAW, CIRCLE
+matched, `NEW` came back in the mode, the timing program gave the same
+frame counts and 77 ms, and a long `LIST`, editing a line, an edit line
+growing from two rows to three, `tpi:info`, `CAT` and `LOAD` worked.
+`SAVE "r:test"` and `CAT "r:"` gave report J there, the second with two
+stray marks on the screen: the marks were the error trap writing to 65CEh
+(the 14B4h patch above, made since, run in ZEsarUX with the board's
+model, and seen on the v2 card on 2026-12-09: `CAT "r:"` in the patched
+image gave its report on a clean screen); the J is the v2 card's answer to every `r:`
+command from a 2.5 ROM, since `TS/ramdisk.py` is in the v3 card's build
+only: firmware 2.5.5 failed at the import and answered a bare J, which
+ZEsarUX reproduces, marks and all, with its firmware host started without
+the module; the firmware now answers "r: needs a v3 card"
+([tspico-disk.md](../firmware/tspico-disk.md#rd_needs_v3quietfalse)), as
+it did on that card. The card's own log was not read. Known gaps: PLOT, DRAW, CIRCLE
 and SCREEN$ use the first display file only; COPY is unchanged; a dock
 cartridge starts before `C64_BOOT`; the Pico's own listings are laid out
 for 32 columns; and the EXROM's calls to fixed bank-code addresses on

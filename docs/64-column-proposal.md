@@ -6,8 +6,8 @@ Status: proposal, 2026-12-08, second draft, with build steps 1 and 2 done.
 do is in [TS-Pico 64, as built](#ts-pico-64-as-built). TS-Pico 80 is not
 built: sketches of its text back-end ran in ZEsarUX. On a 2068 with a v3
 card (2026-12-08), TS-Pico 64 boots into 64 columns, its three memory
-checks read as in the emulator, a 60-line program scrolls correctly, and
-`NEW` comes back in the mode; part of
+checks read as in the emulator, a 60-line program scrolls correctly, a
+long edit line works, and `NEW` comes back in the mode; part of
 [the hardware checklist](#trying-ts-pico-64-on-a-2068) is still open.
 The scroll was visibly slow there, so its mover was made faster. Moving
 two lines at a time as well, it measured faster than ROM 2.5 on the 2068
@@ -15,9 +15,17 @@ two lines at a time as well, it measured faster than ROM 2.5 on the 2068
 that is what the image is built with now. That build measures 77 ms a
 scrolled line on the 2068, 1.35 times ROM 2.5's.
 On a v2 card the image boots into 64 columns, its three memory checks
-read the same, `NEW` comes back in the mode, and the scroll times the
-same; the rest of the checklist is open there too. Nothing has run on a
-PicoVideo.
+read the same, `NEW` comes back in the mode, the scroll times the same,
+a long `LIST` and an edit line growing from two rows to three work, and
+so do `tpi:info`, `CAT` and `LOAD`. `BORDER` works and `INK` and `PAPER`
+change nothing, as expected. The Megabank's commands gave report J there
+and drew two stray marks on the screen: the marks were a bug in the image,
+fixed since; the J is a v2 card's answer to every `r:` command under any
+2.5 ROM, since the RAM disk is in the v3 card's firmware only, and the
+firmware now says so in words. Both fixes were seen on the v2 card the
+next day: `CAT "r:"` prints the message and report J on a clean screen
+([the v2 results](#trying-ts-pico-64-on-a-2068)).
+Nothing has run on a PicoVideo.
 
 The first draft put 64 columns into the standard ROM as a mode. This one
 takes the OS-64 route instead: **separate boot images**, each with its own
@@ -185,7 +193,7 @@ against 57
 ### TS-Pico 64, as built
 
 `python3 tools/build-rom.py --col64 --verify` makes `build/TSPICO-64.ROM`:
-ROM 2.5 with the block assembled from `screen.asm -DCOL64`, eight patches
+ROM 2.5 with the block assembled from `screen.asm -DCOL64`, nine patches
 and a 92-byte boot hook in the module. The reference has the detail:
 [the block](reference/rom/home-screen.md#the-64-column-block--dcol64),
 [the patches](reference/rom/overview.md#ts-pico-64---col64),
@@ -322,8 +330,14 @@ step leaves under an odd last line:
 | A 30-line program of one-row lines; lines 305 to 308 entered at its end, then 15, then 309 | each automatic listing scrolls until the new line shows, with the cursor on it |
 | `FOR i=1 TO 70: PRINT i,i*i,"to the right edge": NEXT i` | "scroll?" after lines 22, 44 and 66, every line present and in order, `0 OK` after 70; run again with N at the question: `D BREAK - CONT repeats` |
 
-**Not tried:** a 2068; the Megabank (`r:` names, the mover) in this image;
-a TS2040 (`LPRINT` was run with no printer); a dock cartridge; `COPY`;
+The Megabank in this image, run later (2026-12-08, the emulator's board
+model on, after the 2068 below gave report J): `CAT "r:"` on a board with
+no RAM disk prints "No RAM disk: FORMAT "r:" makes one" and report J, as
+in ROM 2.5; then `FORMAT "r:"`, `SAVE "r:test"`, `CAT "r:"`, `NEW`,
+`LOAD "r:test"` and `LIST` all work, and `LOAD "r:nosuch"` gives report F.
+That run found the error trap's bug (below) and, rebuilt, shows it gone.
+
+**Not tried:** a 2068; a TS2040 (`LPRINT` was run with no printer); a dock cartridge; `COPY`;
 colour; BREAK during a scroll; programs longer than a few screens.
 
 ### The sketches, before anything was built
@@ -399,11 +413,13 @@ the scroll is 13% slower on the 2068, which is not explained
 The ROM 2.5 and second-image readings are from the first program and have
 not been repeated with the second.
 
-Still open on the v3 card: the long edit line (3), `LIST` and the
-automatic listing (5), the Pico's commands (6), the Megabank (7, and
-whether the board was fitted for the runs above), the two power cycles
-(9), and the screen's colours; the image as now built has only been
-booted and timed.
+The long edit line (point 3) was then tried on the v3 card, with the third
+image in slot 6: "I did the long edit line; worked just fine".
+
+Still open on the v3 card: `LIST` and the automatic listing (5), the
+Pico's commands (6), the Megabank (7, and whether the board was fitted for
+the runs above), the two power cycles (9), and the screen's colours; the
+image as now built has been booted, timed and given a long edit line.
 
 On a v2 card, 2026-12-08: the image (crc32 92735BF0) went onto the SD card
 as `/TAP/TS64.ROM`, for the ROM Loader to write; the slot suggested was
@@ -414,8 +430,75 @@ frames are the 64-column scroll (ROM 2.5 would be nearer 330), so the
 image booted from the slot and loaded a program from the card there. He
 then confirmed the rest of what was asked: "can confirm the proper banner
 and peek values. NEW worked." So points 1, 2, 4 and 8 hold on the v2 card
-(1 without the detail of the colours). Points 3, 5 to 7 and the colours
-are open there, as on the v3; point 9 does not apply to an SRAM slot.
+(1 without the detail of the colours).
+
+Later the same day on the v2 card, points 3 and 5: "long list worked.
+editing a line works. I edited a line that was 2 lines high; added enough
+keywords to make it 3 lines. Works fine." So a `LIST` longer than the
+screen, editing a line, and an edit line growing from two rows of the
+lower screen to three all hold there. Whether "scroll?" was answered with
+N, SPACE or STOP was not said. Then point 6: "tpi:info, CAT and LOAD all
+work". Point 9 does not apply to an SRAM slot.
+
+The colours on the v2 card: "border changes the border color. Neither INK
+nor PAPER has any effect", which is what the image is built to do (mode 6
+has no colour per character).
+
+Point 7, the Megabank, on the v2 card: `SAVE "r:test"` gave report J, and
+`CAT "r:"` gave report J with two short marks on the otherwise empty
+screen (a photograph: "J Invalid I/O device, 0:1" and two dashes a third
+of the way down). Two things, taken apart in the emulator:
+
+- **The marks are a bug in the image, now fixed.** The module's error trap
+  in HOME (14B2h) puts the bank stack pointer back when a report is raised
+  inside the module. It wrote to 65CEh, the pointer's address in mode 0;
+  in this image the pointer is at FD8Eh, and 65CEh is in the second display
+  file, row 6, columns 29 and 31. So every such report drew two bytes
+  there and left the real pointer four bytes lower each time, which after
+  enough reports would have run it into the bank code. The emulator shows
+  both, and neither after the fix (a ninth patch, HOME 14B4h; the image's
+  crc32 is then 28A4C0EB). On the 2068 since: below.
+- **The J is the v2 card's, not the image's.** The RAM disk's file system
+  (`TS/ramdisk.py`) is frozen into the v3 card's firmware only
+  (`src/boards/TSPICO_V3/manifest.py`; `src/manifest.py`, the v2 build's,
+  has no line for it). On a v2 card an `r:` command from a 2.5 ROM gets as
+  far as `RD_START`'s `from TS import ramdisk`, which raises; the command
+  loop's catch-all answers with the one status byte J and no text
+  (`FAIL_CMD`), which is the photograph: a report and no line above it.
+  `SAVE "r:test"` goes the same way at its first block. This is by design
+  (the Megabank spec's "Firmware"; [tspico-disk.md](reference/firmware/tspico-disk.md),
+  "The Megabank's RAM disk") and is the same under ROM 2.5, whatever the
+  firmware's number: 2.5.4 and 2.5.5 differ in the ROM they carry, not in
+  this code. David, the next day: "on a v3 board, CAT "r:" works. on a v2
+  board, I get a J error" (the v3 on firmware 2.5.4, the v2 on 2.5.5;
+  which ROM the v3 was running was not said). ZEsarUX gives the
+  photograph when its firmware host is started without the module, as a v2
+  build is: the image as it was on the card (crc32 92735BF0) answers
+  `CAT "r:"` with report J, no text, and the two marks at row 6, columns
+  29 and 31, and a second `CAT "r:"` leaves the bank stack pointer four
+  bytes lower again (FD8Ah, then FD86h). The v2 card's own
+  `/activity.log`, which would name the failed import, has not been read.
+  With the module there, as on a v3 card, a board with no RAM disk gives J
+  with the line "No RAM disk: FORMAT "r:" makes one", and after
+  `FORMAT "r:"` every command works, in ROM 2.5 and in this image alike.
+- **The firmware now says why** (`RD_NEEDS_V3`,
+  [tspico-disk.md](reference/firmware/tspico-disk.md#rd_needs_v3quietfalse)):
+  on a build with no RAM disk an `r:` command is answered with "r: needs a
+  v3 card" and J. In the same emulator set-up, ROM 2.5 and the fixed image
+  each print that line above the report for `CAT "r:"`, `SAVE "r:test"`,
+  `LOAD "r:test"`, `FORMAT "r:"` and `SAVE "tpi:ram"`; in the image no mark
+  is drawn and the pointer stays at FD8Eh.
+
+So on a v2 card point 7 comes down to one thing: `CAT "r:"` with the fixed
+image should give the line of text and report J, and leave the screen
+clean. **It does** (2026-12-09): the v2 card with the firmware built from
+this change (CI's build of `f910031`, which the card reports as its
+`BUILD_VERSION`) and the fixed image on its SD card as `TS64.ROM` (read
+back there as crc32 28A4C0EB), loaded by the ROM Loader as before. David:
+"CAT "r:" prints the message, J, clean screen". That is one command, once:
+`SAVE "r:test"` and the other `r:` commands were not reported, and the
+pointer was not read on the 2068. The v3 card's slot 6 still holds the
+image as it was (92735BF0), where no `r:` command has failed so far.
 
 **Loading it, v3 card.** A boot image is a 32K file in `/slots` on the
 Pico's flash. With the card on USB:
@@ -465,17 +548,28 @@ that differs:
    `LOAD "tpi:scroll.tap"` then `LOAD ""` puts a number on it.
 5. `LIST`, then ENTER for the automatic listing.
 6. `SAVE "tpi:info"`, `CAT`, and a `LOAD` of a program from the card.
-7. With the Megabank fitted: `SAVE "r:test"`, `NEW`, `LOAD "r:test"`, and
-   `LIST`. The board's code runs from its 64-column addresses here, which
-   no emulator run has covered.
+7. With the Megabank fitted, on a v3 card: `CAT "r:"` (and `FORMAT "r:"`
+   if it says there is no RAM disk, which erases the board), then
+   `SAVE "r:test"`, `NEW`, `LOAD "r:test"`, and `LIST`. The board's code
+   runs from its 64-column addresses here. On a v2 card every `r:` command
+   gives report J (the RAM disk is the v3 card's), with "r: needs a v3
+   card" above it from firmware later than 2.5.5; there, `CAT "r:"` checks
+   only that the report leaves the screen clean.
 8. `NEW`: the three lines again, still 64 columns.
 9. Off and on: the image once more. Off and on again: ROM 2.5.
 
 ## Risks
 
-- **TS-Pico 64 has only run in an emulator.** ZEsarUX runs the ROM's
-  code faithfully, but the picture, the timing of the mode switch during
-  the boot and the Megabank's part have not been seen on a 2068.
+- **The Megabank's part of TS-Pico 64 has only run in an emulator.** The
+  picture, the boot's mode switch, the editor, listings and the Pico's
+  commands have been seen on a 2068 with both cards
+  ([the results](#trying-ts-pico-64-on-a-2068)). The RAM disk's commands
+  have not: they need the v3 card, and there only the image before the
+  error-trap fix has run, with no failing `r:` command reported. The first
+  report raised inside the module on a 2068 found that fix (the emulator
+  shows the same fault, but no run there had raised one with the board's
+  model on), so reports from the module's commands are what to try on
+  the v3 card with the fixed image.
 - **The standard code leans on the ROM being read-only** in at least one
   place (the 24-line scroll above). A variant's block can turn such a
   stray write into damage. The host test now fails on any write outside
@@ -502,7 +596,7 @@ that differs:
    through it against a model of the 32-column screen, which a variant's
    test swaps for its own.
 2. **TS-Pico 64**, in the emulator. Done: the block (`screen.asm
-   -DCOL64`), eight patches, the boot hook (`C64_BOOT`), the build
+   -DCOL64`), nine patches, the boot hook (`C64_BOOT`), the build
    (`build-rom.py --col64`, which CI runs), host tests on the block at 64
    columns, and ZEsarUX end to end ([what ran](#what-ran)).
 3. **TS-Pico 64 on a 2068**, v3 then v2, with and without the Megabank.

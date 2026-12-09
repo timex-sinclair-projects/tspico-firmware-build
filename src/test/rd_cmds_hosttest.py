@@ -13,7 +13,9 @@ VERIFY through tpi:ropen + tpi:rblk, with F for a missing file, R for a
 second header and for a VERIFY that differs; CAT, MOVE, ERASE (one, and a
 pattern asked twice), FORMAT (asked twice over files), COPY between the card
 and the RAM disk both ways and on the board; tpi:ram, backup and restore;
-which commands need the card (RD_ONLY).
+which commands need the card (RD_ONLY); a build with no TS/ramdisk.py (a v2
+board) says "r: needs a v3 card" where the ROM can print it, and the bare J
+where it reads only a status.
 
 Run:  python3 src/test/rd_cmds_hosttest.py
 """
@@ -282,6 +284,59 @@ def run_tests(t, RH, CH, root):
     check(not O("TPI:DIR", "TPI:DIR") and not O("TPI:DIR", "TPI:DIR GAMES"), "CAT of the card: the card")
     check(not t.SD_NEEDED(0, "TPI:DIR", "TPI:DIR R:", {"TPI:DIR": 1})
           and t.SD_NEEDED(0, "TPI:DIR", "TPI:DIR GAMES", {"TPI:DIR": 1}), "SD_NEEDED asks RD_ONLY")
+
+    # TS/ramdisk.py is frozen into the v3 card's build only. Here it is taken
+    # away as a v2 build lacks it: `from TS import ramdisk` raises ImportError.
+    print("A v2 board: no TS/ramdisk.py in the build")
+    import TS
+    saved = sys.modules.get("TS.ramdisk"), getattr(TS, "ramdisk", None)
+    sys.modules["TS.ramdisk"] = None
+    if saved[1] is not None:
+        del TS.ramdisk
+    try:
+        try:
+            from TS import ramdisk                              # noqa: F401
+            gone = False
+        except ImportError:
+            gone = True
+        check(gone, "the test's own import fails, as on a v2 board")
+        said = ("MSG", "r: needs a v3 card", 10, True)
+        n = len(board.ops)
+        for what, handler, text in (
+                ('CAT "r:"', t.DIR, "tpi:dir r:"),
+                ('ERASE "r:x"', t.DISK_ERASE, "tpi:erase r:x"),
+                ('FORMAT "r:"', t.DISK_FORMAT, "tpi:format r:"),
+                ('MOVE "r:a" TO "r:b"', t.DISK_REN, "tpi:ren r:a|r:b"),
+                ("COPY on the board", t.DISK_COPY, "tpi:copy r:a|r:b"),
+                ("COPY from the card", t.DISK_COPY, "tpi:copy saved.tap|r:x"),
+                ("COPY to the card", t.DISK_COPY, "tpi:copy r:a|v2out"),
+                ("tpi:ram", t.RD_RAM, "tpi:ram"),
+                ("tpi:ram backup", t.RD_RAM, "tpi:ram backup v2img"),
+                ('SAVE "r:prog" (tpi:ropen)', t.RD_ROPEN, "tpi:ropen prog")):
+            r = cmd(handler, text)
+            check(r == said and len(ev) == 1 and len(board.ops) == n,
+                  "%s: J, 'r: needs a v3 card', shown; no 89h" % what)
+        check(t.RD_OPEN is None, "tpi:ropen left nothing open")
+        check(not os.path.exists(os.path.join(root, "v2out.tap"))
+              and not os.path.exists(os.path.join(root, "v2img.rdi")), "nothing written to the card")
+        check(rblk(0, 0, 0x6000, 17) == ("ST", 10) and len(ev) == 1 and len(board.ops) == n,
+              "tpi:rblk (the ROM reads a status only): the bare J")
+        check(cmd(t.RD_RCHCLOSE, "tpi:rchclose 0000", 4) == ("ST", 10) and len(ev) == 1,
+              "tpi:rchclose, a stream command: the bare J")
+        check(cmd(t.RD_RMASK, "tpi:rmask 0000") == ("ST", 1),
+              "tpi:rmask: 1, so the command behind it gets to say why")
+        t.rom_id = 0x24
+        check(cmd(t.RD_ROPEN, "tpi:ropen prog", 0) == ("ST", 10), "tpi:ropen on ROM 2.4: still the bare J")
+        t.rom_id = 0x25
+    finally:
+        if saved[0] is None:
+            del sys.modules["TS.ramdisk"]
+        else:
+            sys.modules["TS.ramdisk"] = saved[0]
+        if saved[1] is not None:
+            TS.ramdisk = saved[1]
+    r = cmd(t.DIR, "tpi:dir r:")
+    check(r[0] == "MSG2" and ended(), "with the module back, CAT \"r:\" lists again")
 
 
 if __name__ == "__main__":

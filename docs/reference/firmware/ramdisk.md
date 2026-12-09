@@ -2,8 +2,9 @@
 
 Source: [`src/TS/ramdisk.py`](../../../src/TS/ramdisk.py) (905 lines). The v3
 card only: frozen by [`src/boards/TSPICO_V3/manifest.py`](../../../src/boards/TSPICO_V3/manifest.py),
-imported by `tspico.py`'s `RD_START` when an `r:` command first runs
-([tspico-disk.md](tspico-disk.md#the-megabanks-ram-disk-r-names)).
+imported by `tspico.py`'s `RD_NEEDS_V3` when an `r:` command first runs
+([tspico-disk.md](tspico-disk.md#the-megabanks-ram-disk-r-names)); on a v2
+board that import fails and the command is refused there.
 
 The Megabank board (the TS-2068-Megabank repository's `docs/spec.md`, "The
 RAM disk") is up to 4 MB of battery-backed RAM that answers only the Z80's

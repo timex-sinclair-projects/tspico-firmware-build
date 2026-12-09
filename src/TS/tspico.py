@@ -3561,6 +3561,8 @@ def DISK_REN_WORK(a, b):
 # command answers 89h, its operations, op 0, then its ordinary answer (a
 # status, a message, a listing). Only the Megabank ROM (2.5, rom_id 25h) has
 # the mover: any other answers 89h with Report D, so r: is refused first.
+# Only the v3 card's build has TS/ramdisk.py: a v2 board refuses r: too
+# (RD_NEEDS_V3).
 #
 #   SAVE/LOAD/VERIFY/MERGE "r:name"   tpi:ropen, then tpi:rblk per block
 #   CAT "r:"                          tpi:dir r:
@@ -3725,12 +3727,35 @@ def RD_NEEDS_ROM(quiet=False):
         SEND_MSG(msg, "", _10_J_Invalid_IO, True)
 
 
+def RD_NEEDS_V3(quiet=False):
+    """True, with the answer sent, on a build that has no RAM disk.
+    TS/ramdisk.py is frozen into the v3 card's firmware only, so on a v2 board
+    a 2.5 ROM's r: command used to die at the import and get PROCESS_CMD's
+    bare J, which says nothing (seen on a 2068, 2026-12-08). Now the message
+    and J, shown whatever VERBOSE says; quiet: the bare status, where the ROM
+    reads nothing else (RD_RUN's quiet callers)."""
+    try:
+        from TS import ramdisk
+        return False
+    except ImportError:
+        pass
+    msg = 'r: needs a v3 card'
+    LOG(msg, 1)
+    if quiet:
+        CH_REPLY(_10_J_Invalid_IO)
+    else:
+        SEND_MSG(msg, "", _10_J_Invalid_IO, True)
+    return True
+
+
 def RD_RUN(work, quiet=False, listing=False):
     """Run work(disk) between the mover's first operation and op 0, then the
     answer: work returns (text, status), or (text, status, True) for a text
     that is shown whatever VERBOSE says. A refusal is its message and status.
     quiet: the bare status (a block, in the middle of a statement). listing:
     an OK answer is a scrolling listing (function 86h)."""
+    if RD_NEEDS_V3(quiet):
+        return
     s = RD_START()
     if s is None:
         RD_NEEDS_ROM(quiet)
@@ -3767,6 +3792,8 @@ def RD_ROPEN(pre, cmd):                                                       # 
     if rom_id == 0xFF or rom_id < 0x25:
         RD_NEEDS_ROM(True)
         return
+    if RD_NEEDS_V3():                       # a v2 board: with its text, as tpi:fopen's refusals
+        return                              #   are (C_END reads this answer; no tpi:rblk follows)
     if not 1 <= len(name) <= 10 or mode > 3:
         CH_REPLY(_3_F_Invalid_file)
         return
@@ -3857,7 +3884,8 @@ def RD_RMASK(pre, cmd):                                                       # 
     if rom_id == 0xFF or rom_id < 0x25:
         RD_NEEDS_ROM(True)
         return
-    CH_REPLY(_1_OK)
+    CH_REPLY(_1_OK)                         # on a v2 board too: the ROM reads a bare status here and
+                                            #   goes on, and the command behind it says why (RD_NEEDS_V3)
 
 
 def RD_RCHOPEN(pre, cmd):                                                     # tpi:rchopen <hex>
@@ -3967,6 +3995,8 @@ def RD_CONFIRMED(disk, what):
 
 def RD_ERASE(arg):                                                            # ERASE "r:name" / "r:pattern"
 
+    if RD_NEEDS_V3():
+        return
     from TS import ramdisk as rdm
     pat = arg[2:].strip()
 
@@ -3994,6 +4024,8 @@ def RD_ERASE(arg):                                                            # 
 
 def RD_FORMAT(arg):                                                           # FORMAT "r:[size]"
 
+    if RD_NEEDS_V3():
+        return
     from TS import ramdisk as rdm
 
     def work(disk):
@@ -4068,6 +4100,8 @@ def RD_SD_PATH(arg, default):                                                 # 
 
 def RD_COPY(a, b):                                                            # COPY with an r: side
 
+    if RD_NEEDS_V3():
+        return
     from TS import ramdisk as rdm
     ra, rb = RD_ARG(a), RD_ARG(b)
     if ra and rb:
@@ -4134,6 +4168,8 @@ def RD_COPY(a, b):                                                            # 
 
 def RD_RAM(pre, cmd):                                                         # SAVE "tpi:ram [backup|restore name]"
 
+    if RD_NEEDS_V3():
+        return
     from TS import ramdisk as rdm
     a = getArgs(cmd).split()
     sub = a[0].lower() if a else ""

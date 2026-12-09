@@ -472,7 +472,10 @@ op 0 and their message or listing. The answer goes in behind op 0 and only
 then says READY. Anything slow, such as card access for COPY or a backup, runs
 between operations, while the Z80 waits for READY (up to ~19.9 s each), and
 never between op 0 and the answer. On a ROM older than 2.5 every `r:` command
-is J ("r: needs the Megabank ROM").
+is J ("r: needs the Megabank ROM"). So is every one on a v2 board, whose
+firmware has no RAM disk ("r: needs a v3 card"; `tpi:rblk` and the `r:`
+channel commands, read as one status byte, give J alone), and no 89h goes
+out.
 
 **`r:` channels** (the Megabank spec's phase 9). `OPEN #s,"r:name"[,"mode"[,reclen]]`
 asks the firmware once, and from then on the ROM reads and writes the file's

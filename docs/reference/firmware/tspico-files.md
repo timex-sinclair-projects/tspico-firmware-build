@@ -1,8 +1,8 @@
 # TS/tspico.py (part 5) — mounting, the folder caches, TAP helpers, the activity log, path helpers
 
 Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 1494–2485,
-2830–2862, 5023–5028, 5133–5192, 5463–5550, 5704–5711, 6591–6648,
-7232–7246, 7328–7410 and 7574–7590 (firmware 2.5).
+2830–2862, 5059–5064, 5169–5228, 5499–5586, 5740–5747, 6627–6684,
+7268–7282, 7364–7446 and 7610–7626 (firmware 2.5).
 
 This part holds the functions the command handlers ([part 6](tspico-commands.md))
 and the dispatcher ([part 3](tspico-dispatch.md)) call to do their work:
@@ -52,22 +52,22 @@ document it is linked, not restated: the pitfalls are in
 | `CLEAR_LOG()` | 2465–2483 | truncate `/activity.log` |
 | `WALK(top)` | 2830–2843 | recursive folder walk (generator) |
 | `GET_DIRS(path='/sd/TAP')` | 2846–2861 | every folder on the card, sorted, as public paths |
-| `isTapMounted()` | 5023–5027 | is the mounted file a `.tap`? |
-| `dir_exists(filename)` | 5133–5137 | `os.stat` says directory |
-| `file_exists(filename)` | 5140–5144 | `os.stat` says not a directory |
-| `public_path(n=0)` | 5161–5173 | `TSP.cur_path` without `/sd`, optionally shortened |
-| `public_fname(n=0)` | 5176–5191 | `TSP.f_name` without `/sd`, optionally shortened |
-| `ChangeDir(potential_new_path, SDactive=False)` | 5463–5550 | the rules of `tpi:cd` / `MOVE TO` |
-| `getArgs(cmd)` | 5704–5711 | the text after the command word |
-| `getBoot()` | 6591–6599 | (memory, slot) the 2068 boots from |
-| `getDock()` | 6602–6610 | (memory, slot) in the DOCK |
-| `SYSTEM_SLOT_LOCK(mem, page)` | 6613–6624 | is it flash slot 0, the Spectrum ROM, which `tpi:blkrcv` never writes? |
-| `BOOT_SLOT_CLASH(mem, page, f_name)` | 6627–6647 | would the updater erase the booted slot? |
-| `REMOVE_DIR(d)` | 7232–7246 | delete a tree (`/TMP` at boot) |
-| `ResolveIndexName(name)` | 7328–7348 | a listing number to its file name |
-| `LOAD_TPI(name, only_tap=False, fresh=False)` | 7351–7410 | `LOAD "tpi:<name>"`: find the file, mount it, say how it went |
-| `FORGET_MOUNT()` | 7574–7590 | nothing mounted: clear the fields, delete the flash copies |
-| `AUTO_MOUNT(name)` | 7593–7622 | `config.ini`'s `AUTOMOUNT`, mounted at boot, sending nothing |
+| `isTapMounted()` | 5059–5063 | is the mounted file a `.tap`? |
+| `dir_exists(filename)` | 5169–5173 | `os.stat` says directory |
+| `file_exists(filename)` | 5176–5180 | `os.stat` says not a directory |
+| `public_path(n=0)` | 5197–5209 | `TSP.cur_path` without `/sd`, optionally shortened |
+| `public_fname(n=0)` | 5212–5227 | `TSP.f_name` without `/sd`, optionally shortened |
+| `ChangeDir(potential_new_path, SDactive=False)` | 5499–5586 | the rules of `tpi:cd` / `MOVE TO` |
+| `getArgs(cmd)` | 5740–5747 | the text after the command word |
+| `getBoot()` | 6627–6635 | (memory, slot) the 2068 boots from |
+| `getDock()` | 6638–6646 | (memory, slot) in the DOCK |
+| `SYSTEM_SLOT_LOCK(mem, page)` | 6649–6660 | is it flash slot 0, the Spectrum ROM, which `tpi:blkrcv` never writes? |
+| `BOOT_SLOT_CLASH(mem, page, f_name)` | 6663–6683 | would the updater erase the booted slot? |
+| `REMOVE_DIR(d)` | 7268–7282 | delete a tree (`/TMP` at boot) |
+| `ResolveIndexName(name)` | 7364–7384 | a listing number to its file name |
+| `LOAD_TPI(name, only_tap=False, fresh=False)` | 7387–7446 | `LOAD "tpi:<name>"`: find the file, mount it, say how it went |
+| `FORGET_MOUNT()` | 7610–7626 | nothing mounted: clear the fields, delete the flash copies |
+| `AUTO_MOUNT(name)` | 7629–7658 | `config.ini`'s `AUTOMOUNT`, mounted at boot, sending nothing |
 
 ### `COPY_FILE(src_file, dst_file)`
 
@@ -641,8 +641,8 @@ Callers: `LOAD_TPI` (every `LOAD "tpi:…"`, in both modes), `IDIR`,
 [`REMOUNT_STALE`](tspico-bus.md) (the TAP a ZX48 SAVE replaced), and the
 dispatcher after a SAVE — the re-mount of an appended file, the mount of
 a newly saved file when nothing was mounted, and the re-mount of a mounted
-TAP the SAVE replaced ([part 3](tspico-dispatch.md), lines 8913, 8930 and
-8942, inside a `try` because the card may have gone).
+TAP the SAVE replaced ([part 3](tspico-dispatch.md), lines 8949, 8966 and
+8978, inside a `try` because the card may have gone).
 
 Beware:
 
