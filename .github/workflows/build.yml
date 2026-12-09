@@ -253,7 +253,9 @@ jobs:
 
       # TS-Pico 64 (docs/64-column-proposal.md): ROM 2.5 with the 64-column
       # block and a boot into the 2068's 512-pixel mode. Not committed and in
-      # no flash slot; the build is here so that its patches keep fitting.
+      # no flash slot; the build is here so that its patches keep fitting, and
+      # the image goes in the tspico-fdd-rom artifact below. release.yml builds
+      # it the same way for a release's TS64.ROM.
       - name: Build the TS-Pico 64 image
         run: python3 tools/build-rom.py --col64 --verify
 
@@ -286,6 +288,7 @@ jobs:
           path: |
             build/TSPICO-fdd.ROM
             build/TSPICO-25.ROM
+            build/TSPICO-64.ROM
             build/TSPICO-fdd-home.bin
             build/TSPICO-fdd-exrom.bin
           if-no-files-found: error
