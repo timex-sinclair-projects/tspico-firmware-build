@@ -789,7 +789,8 @@ card's mount: with a card in, the limit is far from being reached. The
 skip was seen the same day with the card taken out after the SAVE: the
 re-mount gave up after 5.3 s (`ACTIVATE_SD`'s five tries), no block was
 sent for that `'L'`, and the ROM's next `'L'`, 2.5 s later, was served the
-built-in menu, nothing being mounted by then.
+built-in menu, nothing being mounted by then. On the v3 card the same
+two re-mounts took 0.17 s and 0.54 s (0.13 s of each the card's mount).
 
 ### `ZX_LINE`, `ZX_LINE_GAP`
 
@@ -812,4 +813,4 @@ alone left none after a filled line, because a CR at the right-hand edge
 only moves to the next line (PO-ENTER, 0A4Fh). Checked against the bytes
 of `TSPICO-ZX48-V4.BIN`, and seen on a 2068 in ZX48 mode (v2 board,
 2026-12-09): after `PRINT "abc";` both the listing and a mount's message
-started a line.
+started a line. The same on the v3 card that day.
