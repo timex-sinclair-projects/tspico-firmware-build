@@ -111,6 +111,60 @@ node test/flasher.test.mjs [firmware.uf2 ...]
 
 CI runs it on every build with the two UF2s it just built.
 
+### Over USB serial, with no BOOTSEL (prototype, `?via=serial`)
+
+A third route, for the TS-Pico 2.x (RP2040) only, aimed at Windows: the page
+never talks to the boot ROM. The running MicroPython's serial port is a plain
+CDC device that Windows drives itself, the way a USB MIDI instrument works with
+Web MIDI, so the page sends the image to MicroPython and MicroPython installs
+it ([serialinstall.js](serialinstall.js), [selfinstall.py](selfinstall.py)):
+
+1. `selfinstall.py` goes into the raw REPL. `si_recv(n)` unmounts the
+   filesystem and takes the UF2's flat image 4K at a time, an ack per block,
+   into the top of flash (`rp2.Flash`, so the firmware's own flash routines),
+   reads each block back and reports the SHA-256 of what it read. The page
+   stops unless that matches its own hash; nothing at offset 0 has changed.
+2. `si_go(n)` drops to 125 MHz, holds core 1 in reset, aborts DMA, and calls
+   a copier written in inline Thumb (`@micropython.asm_thumb`, so it runs from
+   RAM) that, with interrupts off, calls the boot ROM's flash routines: per
+   4K, read the staged sector through XIP into RAM, leave XIP, erase and
+   program the target, re-enter XIP. Then it erases the whole filesystem
+   region and resets through the watchdog.
+3. After the reboot (`_boot.py` formats a fresh filesystem) the page sends
+   `selfinstall.py` again and `si_sum(n)` hashes flash 0..n against the image.
+   It waits for the port to go away first: while the copier runs with
+   interrupts off, the RP2040's USB hardware keeps NAKing the host, so the
+   port stays listed, and even opens, for the whole copy (about 14 s for
+   firmware 2.5.4), until the watchdog reset.
+
+With `?via=serial`, Step 1's Windows card runs this route in the page
+instead of offering the updater program (the program stays a link in Step
+1's text); without it the page is unchanged.
+
+So a run does ROM updater → ROM update on the 2068 → firmware, each over
+serial, then the files step as usual; the wipe is part of each install.
+Nothing new has to be on the Pico first: it uses only what stock MicroPython
+has (`rp2.Flash`, inline Thumb, `machine.mem*`), so it should work from 1.1's
+MicroPython too (untested). If the copy is cut short the boot ROM is still
+there: BOOTSEL by hand and any other route recovers the Pico. The same
+protocol from a shell, for testing:
+
+```sh
+python3 tools/serial-install.py firmware.uf2     # needs pyserial
+python3 test/selfinstall_hosttest.py             # on a fake RP2040; CI runs it
+```
+
+Tested on a v2 board on a Mac (2026-12-07): `serial-install.py` installed
+2.5.4, 2.5.3 and 2.5.4 again, each checked by hash after the reboot, and the
+page ran the whole flow from Chrome (ROM updater, firmware, files; the ROM
+step's "The 2068 says DONE" button, with no 2068 attached). About 25 s per
+image. On Windows in Chrome (2026-12-08) the page ran the whole flow on a v2
+board in a 2068, the ROM update on the 2068 included, files and all, with no
+driver, Zadig or exe. Not done yet: a board still on 1.1's MicroPython, and
+the v3 card (an RP2350
+has a different boot ROM API; its boot ROM may also bind WinUSB on Windows by
+itself, which would make plain WebUSB work there: untested).
+
 ## Channels
 
 The page installs from `release/` and offers no choice. `?channel=main` loads
@@ -141,10 +195,12 @@ web-updater/
 ├── updater.css         both pages' styling (the site's look)
 ├── app.js              the guided run (serial, stages, ROM-update monitor)
 ├── flasher.js          BOOTSEL writing: UsbBootsel (WebUSB) + DriveBootsel (drive)
+├── serialinstall.js    no-BOOTSEL install over Web Serial (?via=serial, prototype)
+├── selfinstall.py      its Pico side: staging, the RAM copier, the hash checks
 ├── espflash.js         the v3 card's modem: ESP32-C3 ROM-loader client (Zimodem)
 ├── flash_nuke.uf2      Raspberry Pi flash-erase image (drive path + manual download)
 ├── build-payload.sh    assembles one channel directory
-├── test/               host tests for flasher.js and espflash.js
+├── test/               host tests for flasher.js, espflash.js and selfinstall.py
 ├── vendor/
 │   ├── transports.js     ViperIDE WebSerial transport (trimmed)
 │   ├── rawmode.js        ViperIDE MpRawMode: raw REPL, writeFile, walkFs… (changed here: begin() starts from / with os imported off the current directory, which may be on the SD card; writeFile renames over the old file rather than deleting it first)

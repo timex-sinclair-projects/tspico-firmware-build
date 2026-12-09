@@ -337,7 +337,9 @@ says so (below). The steps, in order:
    dispatch table and `config.ini`'s keys; the manual's
    `manual_variants_hosttest.py` runs in `manual.yml` instead. They pin invariants that
    used to be checked only by flashing a UF2; they do not observe the Z80
-   bus.
+   bus. One more runs after them: `web-updater/test/selfinstall_hosttest.py`,
+   the web updater's serial self-install (`web-updater/selfinstall.py`) on a
+   fake RP2040 — staging, the copier's parameter block, the refusals.
 4. **The flash manifest**: `tools/build-flash.py check flash/manifest.json`
    (below).
 5. **sjasmplus** v1.22.0, built from source (no Ubuntu package), then the
