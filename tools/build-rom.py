@@ -869,6 +869,16 @@ COL64_PATCHES = [
              "printer's and stays 33.",
     ),
     dict(
+        name="64: the error trap at $14B2 puts the bank stack back at FD8Eh",
+        bank="home", addr=0x14B4,
+        before="ce 65", after="8e fd",
+        note="H_TRAP's LD (65CEh),HL. In this mode the bank stack pointer is "
+             "at 65CEh + 97C0h, and 65CEh is in the second display file: "
+             "every report raised inside the module drew two bytes on the "
+             "screen (row 6, columns 29 and 31) and left the real pointer "
+             "four bytes lower. Found on a 2068 with CAT \"r:\".",
+    ),
+    dict(
         name="64: the boot's last jump, $091B JP $099A -> JP C64_BOOT",
         bank="exrom", addr=0x091B,
         before="c3 9a 09", after=None, jp="C64_BOOT",
