@@ -500,8 +500,29 @@ back there as crc32 28A4C0EB), loaded by the ROM Loader as before. David:
 pointer was not read on the 2068. The v3 card's slot 6 still holds the
 image as it was (92735BF0), where no `r:` command has failed so far.
 
+**Getting the image.** It is one 32K file, in three places:
+
+- A release from the first tag after v2.5.5 on has it as `TS64.ROM`, among
+  the release's files and in the bundle (`ts-pico-<tag>.zip`) as
+  `SD card/TAP/TS64.ROM`. v2.5.5 and the releases before it do not have
+  it.
+- Every CI run of `build.yml` has it as `TSPICO-64.ROM` in the
+  `tspico-fdd-rom` artifact, kept 30 days; downloading an artifact needs a
+  GitHub login.
+- From a checkout, with Python 3 and sjasmplus on the PATH:
+  `python3 tools/build-rom.py --col64 --verify` writes
+  `build/TSPICO-64.ROM`.
+
+All three are the same build, so at one commit the same bytes: crc32
+28A4C0EB as of 2026-12-09. No release has been made since the step was
+added, as this is written: the step's script and the bundle's have run by
+hand on a Mac only, without the step's own build of sjasmplus, and put the
+file (crc32 28A4C0EB) at `SD card/TAP/TS64.ROM` in the zip. The build they
+call is the one CI has run on every push since the image was added.
+
 **Loading it, v3 card.** A boot image is a 32K file in `/slots` on the
-Pico's flash. With the card on USB:
+Pico's flash. With the card on USB, and the image built as above (or
+`TS64.ROM` from a release in place of `build/TSPICO-64.ROM`):
 
 ```
 python3 tools/build-rom.py --col64 --verify

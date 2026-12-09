@@ -96,8 +96,10 @@ ROMs 2.4 and 2.5 are built in layers, each the image below it plus patches:
    2068's 512-pixel mode ([below](#ts-pico-64---col64)). It is written to
    `build/TSPICO-64.ROM`, is not committed and is in no flash slot: a
    separate image under trial
-   ([64-column-proposal.md](../../64-column-proposal.md)), run in the
-   emulator only.
+   ([64-column-proposal.md](../../64-column-proposal.md), which has what
+   ran in the emulator and on a 2068). CI uploads it with the other ROMs
+   and a release carries it as `TS64.ROM`
+   ([../firmware/boot.md](../firmware/boot.md#releases-releaseyml)).
 
 `TSPICO.ROM` and `TSPICO-SYNC.ROM` are build inputs, not releases; the
 build history ([ROM_CHANGES.md](../../ROM_CHANGES.md#lineage)) has the

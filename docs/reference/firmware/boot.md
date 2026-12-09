@@ -369,6 +369,8 @@ says so (below). The steps, in order:
    [../rom/home-screen.md](../rom/home-screen.md)),
    `build-rom.py --col64 --verify` (the TS-Pico 64 image, built to keep its
    patches fitting and compared with nothing, since it is not committed;
+   it is uploaded with the ROMs below, and a release builds it again,
+   [below](#releases-releaseyml);
    [../rom/overview.md](../rom/overview.md#ts-pico-64---col64)) and
    `rom_bankapi_hosttest.py` (the Timex bank API, from RAM 6200h and from
    the 64-column copy), `rom_xcross_hosttest.py` (the direct crossing and
@@ -377,7 +379,8 @@ says so (below). The steps, in order:
    crossing's hardware test, `basic/SD/TAP/test/xcross.bas`: its DATA lines
    against its assembly, and its routines) and `rom_rchan_hosttest.py` (the
    `r:` channels, against the firmware's own `ramdisk.Disk`).
-   ROM 2.4 and its two halves, and ROM 2.5, are uploaded as `tspico-fdd-rom`.
+   ROM 2.4 and its two halves, ROM 2.5 and the TS-Pico 64 image
+   (`TSPICO-64.ROM`) are uploaded as `tspico-fdd-rom`.
 7. **MicroPython v1.29.0**, cloned shallow.
 8. **The build stamp**: `cmp` of `src/TS/tspico.py` with
    `src/dev_tspico.py` (fails with the first 40 lines of `diff`), then
@@ -618,12 +621,22 @@ firmware 2.2.1 on ROM 2.2). The job, at the tag:
    `build.yml` already. The v3 card's firmware is built in its own
    MicroPython clone (`$RUNNER_TEMP/mp-v3`), as `build.yml`'s `build-v3`
    job does, because the steps before it replaced the port's
-   `boards/manifest.py` with the v2 one.
+   `boards/manifest.py` with the v2 one. **The TS-Pico 64 image** is built
+   here too, since it is committed nowhere: sjasmplus v1.22.0 from source
+   as in `build.yml`, `build-rom.py --col64 --verify`, a check that the
+   file is 32,768 bytes, and its crc32 in the log. The file is `TS64.ROM`
+   from here on, the name the ROM Loader is given (`LOAD "tpi:TS64.ROM"`).
+   A manual release of a tag whose `build-rom.py` has no `--col64` skips
+   the step with a notice, and that release has no `TS64.ROM`.
 2. **The bundle** `ts-pico-<tag>.zip`: `firmware.uf2`, a generated
    `DEPLOY.md`, `src/` (`main.py`, `config.ini`, `words.txt`,
    `assets/*.tap`, `rom/TSPICO-25.ROM`) for the Pico's flash, and
    `SD card/` (`TAP/` recursively, `help/`, the loose `*.tap` of the card's
-   root).
+   root), with `SD card/TAP/TS64.ROM` and a section on it in `DEPLOY.md`
+   when the image was built. The two folders are copied by their contents
+   (`cp -R "SD card/TAP/."`): the bundles up to v2.5.5 were made with
+   `cp -R "SD card/TAP/"`, which GNU `cp` reads as the folder itself, so
+   they hold `SD card/TAP/TAP/` and `SD card/help/help/`.
 3. **The 512K flash image** `Pico-<tag>.rom`, if a base image can be
    found (below): `build-flash.py check`, `build --base --slots v3-slots`,
    `verify`. **The v3 card's slot files**, zipped as `v3-slots.zip`: that
@@ -644,6 +657,7 @@ firmware 2.2.1 on ROM 2.2). The job, at the tag:
 6. **The release**: assets the zip, `firmware.uf2` (raw, for an in-place
    reflash), `upgrade.uf2`, `firmware-v3.uf2` and `v3-slots.zip` (the v3
    card's firmware and slots), `zimodem-v3.bin` when it was built,
+   `TS64.ROM` when it was built,
    `user-manual-half-letter.pdf`,
    `user-manual-saddle-stitch-letter.pdf`, `quick-start-half-letter.pdf`,
    `quick-start-saddle-stitch-letter.pdf`,

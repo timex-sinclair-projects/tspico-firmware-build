@@ -200,6 +200,32 @@ jobs:
       - name: Build BASIC programs (basic/ -> TAP)
         run: ./tools/build-basic.sh
 
+      # TS-Pico 64 (docs/64-column-proposal.md): the 64-column TS-2068 image,
+      # built from the tag's sources as build.yml builds it on every push. It
+      # is not committed and is in no flash slot, so the release is where
+      # people get it: TS64.ROM, as an asset and in the bundle's
+      # "SD card/TAP/", the name the ROM Loader is given
+      # (LOAD "tpi:TS64.ROM"). sjasmplus as in build.yml's "Install
+      # sjasmplus": keep the two in step. A manual release of a tag from
+      # before the image (no --col64 in its build-rom.py) carries none.
+      - name: Build the TS-Pico 64 image (TS64.ROM)
+        run: |
+          if ! grep -q -- '--col64' tools/build-rom.py; then
+            echo "::notice::This tag's tools/build-rom.py has no --col64: the release carries no TS64.ROM."
+            exit 0
+          fi
+          git clone --depth 1 --branch v1.22.0 --recursive \
+            https://github.com/z00m128/sjasmplus "$RUNNER_TEMP/sjasmplus"
+          make -C "$RUNNER_TEMP/sjasmplus" -j"$(nproc)"
+          PATH="$RUNNER_TEMP/sjasmplus:$PATH" python3 tools/build-rom.py --col64 --verify
+          SIZE="$(stat -c %s build/TSPICO-64.ROM)"
+          if [ "${SIZE}" != 32768 ]; then
+            echo "::error::build/TSPICO-64.ROM is ${SIZE} bytes, not 32768"
+            exit 1
+          fi
+          cp build/TSPICO-64.ROM "$RUNNER_TEMP/TS64.ROM"
+          python3 -c "import sys, zlib; print('TS64.ROM crc32 %08X' % zlib.crc32(open(sys.argv[1], 'rb').read()))" "$RUNNER_TEMP/TS64.ROM"
+
       # ──────────────────────────────────────────────────────────────────
       # Assemble the release bundle. Structure mirrors the Pico-flash
       # layout so an end user can drag-drop `pico-flash/` contents
@@ -221,6 +247,7 @@ jobs:
           #   │   └── rom/TSPICO.ROM      ← Z80 EXROM image (flash to chip)
           #   └── SD card/          ← goes on the user's SD card
           #       ├── TAP/                 (test TAPs, .dck/.rom etc.)
+          #       │   └── TS64.ROM         (TS-Pico 64, when the step above built it)
           #       └── help/                (tpi:help <topic> text)
           #
           # The deploy story: flash the UF2, copy the contents of src/ to
@@ -249,10 +276,18 @@ jobs:
           # SD card/: TAP files + help text the firmware reads from the
           # mounted SD card at runtime. Copy recursively so subfolders
           # (e.g. SD card/TAP/test/) come along, then pick up the loose
-          # programs that build to the card's root (readme.tap).
-          cp -R "SD card/TAP/"   "${STAGE}/SD card/TAP/"
-          cp -R "SD card/help/"  "${STAGE}/SD card/help/"
+          # programs that build to the card's root (readme.tap). The "/."
+          # copies each folder's contents: GNU cp given "SD card/TAP/" puts
+          # the folder itself inside the one made above, and the bundles up to
+          # v2.5.5 had "SD card/TAP/TAP/" and "SD card/help/help/" for it.
+          cp -R "SD card/TAP/."  "${STAGE}/SD card/TAP/"
+          cp -R "SD card/help/." "${STAGE}/SD card/help/"
           cp "SD card/"*.tap     "${STAGE}/SD card/"
+
+          # TS-Pico 64, beside the TAPs, where the ROM Loader finds it.
+          if [ -f "${RUNNER_TEMP}/TS64.ROM" ]; then
+            cp "${RUNNER_TEMP}/TS64.ROM" "${STAGE}/SD card/TAP/TS64.ROM"
+          fi
 
           # Strip macOS metadata that may have ridden along.
           find "${STAGE}" -name ".DS_Store" -delete
@@ -322,6 +357,22 @@ jobs:
           See README.md in the repo for the full picture:
           https://github.com/timex-sinclair-projects/tspico-firmware-build
           EOF
+
+          if [ -f "${STAGE}/SD card/TAP/TS64.ROM" ]; then
+            cat >> "${STAGE}/DEPLOY.md" <<EOF
+
+          ## Optional: TS-Pico 64 (64 columns, under trial)
+
+          \`SD card/TAP/TS64.ROM\` is ROM 2.5 built for the TS-2068's
+          64-column screen. It is a separate boot image and still under
+          trial; nothing above needs it. With the card's files copied
+          (step 4): \`LOAD "tpi:TS64.ROM"\` then \`LOAD ""\` runs the ROM
+          Loader, which writes it to the slot you pick (an SRAM slot is gone
+          at power-off, and ROM 2.5 in slot 1 is not touched). What it does,
+          what has run on hardware and how to load it on a v3 card:
+          https://github.com/timex-sinclair-projects/tspico-firmware-build/blob/${TAG}/docs/64-column-proposal.md
+          EOF
+          fi
 
           # Zip the bundle. The zip wraps a single ts-pico-${TAG}/
           # folder so users don't get a flat dump of files when they
@@ -436,7 +487,8 @@ jobs:
           FLASH_ROM: ${{ steps.flash.outputs.rom }}
         run: |
           # Assets: bundle + raw UF2 + the upgrade UF2 + the manual and quick guide PDFs,
-          # plus the 512K flash image when the build-flash step produced one.
+          # plus TS64.ROM when the tag builds it, and the 512K flash image when
+          # the build-flash step produced one.
           # pages.yml publishes firmware.uf2 and upgrade.uf2 to the updater.
           ASSETS=( "${ZIP_NAME}" "${UF2}#firmware.uf2 (raw, for in-place reflash)"
                    "${RUNNER_TEMP}/upgrade.uf2#upgrade.uf2 (ROM updater: writes the TS-2068 and ZX ROMs to the flash)" )
@@ -449,6 +501,9 @@ jobs:
                     "${RUNNER_TEMP}/manual-pdf/quick-reference-card-letter.pdf#quick-reference-card-letter.pdf (the Quick Reference Guide: one letter sheet, double-sided, flip on the short edge; fold in half)" )
           if [ -f "${RUNNER_TEMP}/zimodem-v3.bin" ]; then
             ASSETS+=( "${RUNNER_TEMP}/zimodem-v3.bin#zimodem-v3.bin (Zimodem for the v3 card's modem, the ESP32-C3: one image for address 0)" )
+          fi
+          if [ -f "${RUNNER_TEMP}/TS64.ROM" ]; then
+            ASSETS+=( "${RUNNER_TEMP}/TS64.ROM#TS64.ROM (TS-Pico 64, under trial: ROM 2.5 for the TS-2068's 64-column screen; copy to the SD card's TAP folder for the ROM Loader)" )
           fi
           if [ -n "${FLASH_ROM:-}" ] && [ -f "${FLASH_ROM}" ]; then
             ASSETS+=( "${FLASH_ROM}#${FLASH_ROM} (512K flash image, for a chip programmer)" )
