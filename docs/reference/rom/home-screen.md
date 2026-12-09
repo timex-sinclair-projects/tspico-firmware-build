@@ -510,7 +510,9 @@ block has also run in the emulator, in the TS-Pico 64 image
 has run on a 2068 as source; the standard block's bytes are the ROM's,
 which has. On a 2068 with a v3 card, 2026-12-08, the 64-column block ran
 as first built, then with the faster mover at `SCROLL_BY` 2, then as
-committed at `SCROLL_BY` 1; there it was only loaded, run through the
-timing program and timed, and the same on a v2 card, where it also came
-back from `NEW`
+committed at `SCROLL_BY` 1; there it was loaded, run through the timing
+program and timed, and given an edit line longer than the screen is wide,
+which worked. The same image was timed on a v2 card, where it also came
+back from `NEW`, listed a program longer than the screen, and took an edit
+line that grew from two rows to three
 ([64-column-proposal.md](../../64-column-proposal.md)).

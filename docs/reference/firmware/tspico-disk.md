@@ -1,6 +1,6 @@
 # tspico.py part 7 — the ROM's disk commands on the Pico: CAT, COPY, MOVE, ERASE, FORMAT, LIST, the label, the Megabank's `r:` RAM disk, `f:` files, the channels
 
-Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 2903–4717.
+Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 2903–4753.
 The Z80 side is [rom/exrom-fdd.md](../rom/exrom-fdd.md)
 ([`src/rom/fdd/fddcmd.asm`](../../../src/rom/fdd/fddcmd.asm)).
 
@@ -28,11 +28,11 @@ module's patches.
 | 2903–2999 | `CATALOG`, `CATALOG_TEXT` — CAT and `SAVE "tpi:dir <arg>"` | here |
 | 3008–3116 | `SD_CALL`, `SD_FREE`, `SD_QUIET`, `SD_NEEDED`, `NO_CARD_REPLY`, `REFRESH_IF`, `PROMPT_EACH` | [tspico-bus.md](tspico-bus.md), [tspico-state.md](tspico-state.md), [tspico-messages.md](tspico-messages.md) |
 | 3119–3505 | `DISK_COPY` … `DISK_REN_WORK` — COPY, ERASE, FORMAT, LIST, the label and MOVE | here |
-| 4199–4202 | `NATIVE_TAP`, `MOD_CODE`, `MOD_SCREEN`, `MOD_DATA`, `MOD_LINE`, `KIND` | [tspico-state.md](tspico-state.md) |
-| 4205–4314 | `NATIVE_OPEN`, `NATIVE_SAVE_TARGET`, `NATIVE_LOAD_PREP` — `SAVE`/`LOAD "f:path"` | here |
-| 4328–4355 | `SD_FS`; `CHANNELS`, `CH_STATUS` | here; [tspico-state.md](tspico-state.md) |
-| 4358–4390 | `CH_READY`, `CH_REPLY`, `CH_CALL` | [tspico-bus.md](tspico-bus.md) |
-| 4393–4717 | `DIR_NAMES`, `CH_OPEN`, `SCREEN_LINES`, `CH_CAT`, `CH_NOCARD_PATH`, `X_RUN`, `CH_WRITE`, `CH_READ`, `CH_CLOSE` — the channel commands | here |
+| 4235–4238 | `NATIVE_TAP`, `MOD_CODE`, `MOD_SCREEN`, `MOD_DATA`, `MOD_LINE`, `KIND` | [tspico-state.md](tspico-state.md) |
+| 4241–4350 | `NATIVE_OPEN`, `NATIVE_SAVE_TARGET`, `NATIVE_LOAD_PREP` — `SAVE`/`LOAD "f:path"` | here |
+| 4364–4391 | `SD_FS`; `CHANNELS`, `CH_STATUS` | here; [tspico-state.md](tspico-state.md) |
+| 4394–4426 | `CH_READY`, `CH_REPLY`, `CH_CALL` | [tspico-bus.md](tspico-bus.md) |
+| 4429–4753 | `DIR_NAMES`, `CH_OPEN`, `SCREEN_LINES`, `CH_CAT`, `CH_NOCARD_PATH`, `X_RUN`, `CH_WRITE`, `CH_READ`, `CH_CLOSE` — the channel commands | here |
 
 ## The two sides of every command
 
@@ -509,8 +509,13 @@ command's ordinary answer (a status, a message, a listing). Only ROM 2.5
 (`rom_id` 25h), the release ROM, has the mover; any other ROM would take
 89h for an unknown function and give Report D, so an `r:` command from one is
 refused first (`RD_NEEDS_ROM`). `ramdisk.py` is frozen into the v3 card's
-build only, and imported by `RD_START`, so on v2 an `r:` command from a 2.5
-ROM would fail at the import (the RAM disk is v3-only: the spec, "Firmware").
+build only (the RAM disk is v3-only: the spec, "Firmware"), so on a v2 board
+an `r:` command from a 2.5 ROM is refused as well: "r: needs a v3 card", J
+([`RD_NEEDS_V3`](#rd_needs_v3quietfalse)). In firmware 2.5.5 and before it
+failed at `RD_START`'s import, and `PROCESS_CMD`'s catch-all answered the
+bare status J with nothing in front of it (`FAIL_CMD`): seen on a 2068 with
+a v2 board, 2026-12-08, as `SAVE "r:test"` and `CAT "r:"` ending in report
+J on an otherwise empty screen.
 
 | Statement | The ROM sends | Handler |
 |---|---|---|
@@ -650,9 +655,38 @@ card: `tpi:ropen`, `tpi:rblk`, `tpi:rmask`, `tpi:rchopen`, `tpi:rchgrow`,
 "r: needs the Megabank ROM", J: as a forced message, or the bare status in
 the middle of a statement (`CH_REPLY`).
 
+### `RD_NEEDS_V3(quiet=False)`
+
+Whether this build lacks the RAM disk, with the refusal sent if it does.
+Tries `from TS import ramdisk`: on the v3 card it is there (and this is
+then the module's first import) and the answer is `False`, nothing sent.
+On a v2 board the import raises `ImportError`: "r: needs a v3 card" goes to
+the log and to the 2068 as a forced message with J, or as the bare status
+(`CH_REPLY`) when `quiet`, and the answer is `True`: the caller returns.
+No 89h has gone out, so there is no op 0 to send.
+
+Called first by `RD_RUN` (so by every `r:` command, with its `quiet`), by
+`RD_ROPEN`, and by the four handlers that import `ramdisk` themselves
+before they reach `RD_RUN`: `RD_ERASE`, `RD_FORMAT`, `RD_COPY` and `RD_RAM`.
+It does not look at `rom_id`: a v2 board says "a v3 card" to an older ROM
+as well, except from `tpi:ropen` and `tpi:rmask`, whose ROM check comes
+first.
+
+What a v2 board's owner sees: the message and report J from `CAT "r:"`,
+ERASE, FORMAT, MOVE, COPY with an `r:` side, `SAVE "tpi:ram"`, and
+SAVE/LOAD/VERIFY/MERGE `"r:name"` (at `tpi:ropen`). `OPEN #s,"r:name"`
+gives report J alone: the stream commands' answers are read as one status
+byte. Pinned by `src/test/rd_cmds_hosttest.py` ("A v2 board"), which takes
+the module away; run in ZEsarUX with the firmware host started the same
+way (2026-12-09: ROM 2.5 and the TS-Pico 64 image, each of `CAT "r:"`,
+`SAVE "r:test"`, `LOAD "r:test"`, `FORMAT "r:"` and `SAVE "tpi:ram"`
+printing the line above report J, and `CAT` of the card and `LIST` working
+after them). Not run on a v2 board.
+
 ### `RD_RUN(work, quiet=False, listing=False)`
 
-Every `r:` command's frame. `RD_START` (or `RD_NEEDS_ROM`); `work(disk)`,
+Every `r:` command's frame. `RD_NEEDS_V3` first (a v2 board: its answer and
+nothing else). `RD_START` (or `RD_NEEDS_ROM`); `work(disk)`,
 which runs the mover's operations and returns (text, status) or (text,
 status, True) for a text shown whatever `TSP.VERBOSE` says; an `RdError` is
 its message and status. Then `mover.end()` and the answer: the bare status
@@ -665,12 +699,17 @@ to `PROCESS_CMD`.
 
 `tpi:ropen name`, PMR1 0 SAVE, 1 LOAD, 2 VERIFY, 3 MERGE: sent by
 `SEND_FOPEN` in the middle of the statement, so the answer is the bare
-status and there is no mover here. Clears `RD_OPEN`; not ROM 2.5: J; a name
+status and there is no mover here. Clears `RD_OPEN`; not ROM 2.5: J; a
+build with no RAM disk: `RD_NEEDS_V3`'s message and J; a name
 not 1–10 characters or a bad mode: F. Otherwise `RD_OPEN` = [name, mode,
 None, False] and 1. A LOAD of a missing name is refused by the first
 `tpi:rblk`, the first moment the directory can be read.
 
-Every answer is `CH_REPLY`'s: READY without IDLE (F7h). A LOAD or VERIFY
+`RD_NEEDS_V3`'s refusal is the one answer here with text: `SEND_FOPEN`
+reads the answer with `C_END`, which prints a message as it does for
+`tpi:fopen`'s ("Not found: …"), and the statement ends there, so no
+`tpi:rblk` follows it. Every other answer is `CH_REPLY`'s: READY without
+IDLE (F7h). A LOAD or VERIFY
 sends its first `tpi:rblk` as soon as it has this answer, and `CH_SEND`
 waits only for IDLE before its SYNC; with `SEND_STATUS`'s FFh the SYNC
 landed while `PROCESS_CMD`'s tail was draining, which ate it and the first
@@ -717,7 +756,9 @@ before an `r:` command that has no payload of its own: from `TPI_SEND`
 (`MB_TPRE`) when the command text holds `r:`, and from `SET_MODE` for
 SAVE/LOAD/VERIFY/MERGE `"r:…"`. A bare status: OK, C for bad hex, or the
 `RD_NEEDS_ROM` refusal. No mover: the mask is applied by the command that
-follows.
+follows. On a v2 board the answer is still 1: the ROM reads one status
+byte here and sends its command whatever that byte is (`RMASK_SEND`), and
+that command's answer is the one that can say why (`RD_NEEDS_V3`).
 
 ### `RD_RCHOPEN(pre, cmd)`
 
@@ -832,7 +873,7 @@ question 8) is not here: anything else is Q.
 
 ## Native SD files: SAVE, LOAD, VERIFY and MERGE "f:path"
 
-The comment at line 4192 and spec [§4a](../../DISK_COMMANDS_SPEC.md)
+The comment at line 4228 and spec [§4a](../../DISK_COMMANDS_SPEC.md)
 describe the mechanism. On the ROM, `F_HOOK` (the patched jump at EXROM
 01D2h) sees an `f:` name on the calculator stack, makes the statement's
 session id (FRAMES+1, never 0) and sends `tpi:fopen <path>` with
@@ -957,7 +998,7 @@ Beware: a +3DOS file whose header length exceeds the file describes as
 
 ## OPEN # channels: tpi:chopen, tpi:chwr, tpi:chrd, tpi:chclose, tpi:chcat
 
-The comment at line 4317 lists the four commands. The ROM's channel driver
+The comment at line 4353 lists the four commands. The ROM's channel driver
 ([rom/exrom-fdd.md](../rom/exrom-fdd.md)) keeps a 200h-byte record per
 stream in CHANS with a 64-byte output buffer and a 255-byte input buffer;
 `CH_OUT` buffers what BASIC prints and `CH_FLUSH` sends it as `tpi:chwr
@@ -1262,7 +1303,7 @@ card, so they take the first path: `Channels.close` drops the entry (on
 speech, after saying what is left of an unfinished line, even when speech
 is off).
 
-The long comment at line 4679 is the history. When channels arrived (#83)
+The long comment at line 4715 is the history. When channels arrived (#83)
 `close()` only dropped the entry, so `CH_CLOSE` never activated the card
 and `TPI:CHCLOSE` went into `SD_FREE`. Records (#84) made `close()` write
 the padding, onto a card that was not mounted: an `OSError`, Report J and a
