@@ -45,7 +45,7 @@ There's a short video of the whole thing, on a Mac and on Windows:
 **You'll need:**
 
 - your 2068 with the TS-Pico plugged in, as it is now;
-- a Mac, Windows PC, Linux or ChromeOS computer. On a Mac or Linux, use **Chrome** or **Edge**;
+- a Windows PC, Mac, Linux or ChromeOS computer, with **Chrome** or **Edge**;
 - a Micro-USB cable that carries data. Some phone-charging cables don't, and the computer
   never sees the Pico.
 
@@ -62,16 +62,14 @@ There's a short video of the whole thing, on a Mac and on Windows:
 1. Plug the USB cable into the Pico and into your computer.
 2. Open the web updater:
    https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/
-3. At **Step 1**, choose your computer.
-   - **Mac** (or Linux, ChromeOS): the update runs in the page.
-   - **Windows**: the page offers **TS-Pico-Updater.exe**. Download it and run it. There's
-     nothing to install. If Windows says it doesn't know the program, click **More info**,
-     then **Run anyway**.
-4. Click **Connect to TS-Pico**. On a Mac, Chrome lists what's plugged in: choose the Pico and
-   click **Connect**. The page (or program) shows what's installed now: 1.1.
-5. Click **Start**. On Windows, click **OK** when it says it will erase the Pico. Your SD card
-   isn't touched. The updater puts the Pico into update mode and erases it. On a Mac, if Chrome
-   asks you to pick a drive, choose **RPI-RP2**.
+3. At **Step 1**, choose your computer: **Windows** or **Mac** (on Linux and ChromeOS,
+   choose Mac). The update runs in the page; there's nothing to download or install.
+4. Click **Connect to TS-Pico**. The browser lists what's plugged in: choose the Pico and
+   click **Connect**. The page shows what's installed now: 1.1.
+5. Click **Start**, and click **OK** when it says it will erase the Pico. Your SD card isn't
+   touched. On a Mac, if Chrome asks you to pick a drive, choose **RPI-RP2**. On Windows the
+   Pico disconnects for up to half a minute at a time while it installs each part: leave it
+   plugged in.
 6. When the updater asks for the ROM step, go to the 2068:
    1. Switch the 2068 **on**.
    2. Type `OUT 244,3` and press **ENTER**.

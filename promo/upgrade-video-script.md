@@ -12,7 +12,7 @@ Windows PC. Then edit two videos:
 | Video | Segments | Length |
 |---|---|---|
 | Upgrading your TS-Pico on a Mac | 1, 2, **3M**, 4, **5M**, 6, 7, 8 | about 7 minutes |
-| Upgrading your TS-Pico on Windows | 1, 2, **3W**, 4, **5W**, 6, 7, 8 | about 8 minutes |
+| Upgrading your TS-Pico on Windows | 1, 2, **3W**, 4, **5W**, 6, 7, 8 | about 7 minutes |
 
 Segment 1's and 8's narration names the computer; record both wordings. Everything else is
 shared.
@@ -26,7 +26,7 @@ The v3 card has its own updater page and no ROM step: leave it for a v3 video.
 | **TV** | The 2068's screen | VGA → USB capture, recorded on the Mac. |
 | **CAM** | The desk: the 2068, the TS-Pico, the cable, the P10 jumper | A camera or phone on a stand. Close-ups of the board need a macro lens or a phone close in. |
 | **MAC** | Chrome on the Mac | Screen recording of the browser window only, at 125 % zoom so the text reads on a phone. |
-| **WIN** | Windows 11 | Screen recording of the desktop at 1920×1080, scaled 125 %. Edge for the download. |
+| **WIN** | Chrome or Edge on Windows 11 | Screen recording of the browser window at 125 % zoom, as on the Mac. |
 | **GFX** | Titles and lower thirds | The release video's look: the warm gray, the red/yellow/green/blue bars, Poppins. |
 
 ## Before you shoot
@@ -34,12 +34,12 @@ The v3 card has its own updater page and no ROM step: leave it for a v3 video.
 - [ ] A v2 board on an older release, so the updater has something to do. 1.1 is best: it
       shows what most owners will see. Putting 1.1 back on a board means flashing an older
       MicroPython, which wipes the Pico's files: back them up first.
-- [ ] The latest release is live: the updater's **Step 2** shows it, and
-      `TS-Pico-Updater.exe` is on the release page (it arrives a few minutes after the
-      other files).
+- [ ] The latest release is live: the updater's **Step 2** shows it.
 - [ ] The Mac: Chrome, no TS-Pico tab already connected, Thonny closed.
-- [ ] The Windows PC: a fresh download of the exe, so the **More info / Run anyway** warning
-      appears on camera. Edge's own download warning may appear too; record it if it does.
+- [ ] The Windows PC: Chrome or Edge, no TS-Pico tab already connected, Thonny closed. On
+      Windows the update runs in the page too, over the USB cable; there is no program to
+      download. (The page still links to `TS-Pico-Updater.exe`, for a Pico it can't connect
+      to. The video doesn't show it.)
 - [ ] An SD card with a `TAP` folder, in the TS-Pico.
 - [ ] The P10 jumper fitted. Don't remove it at any point.
 - [ ] A data USB cable (a charge-only cable shows nothing on the computer: worth a line in
@@ -85,16 +85,15 @@ line, the button names as they appear on screen, in bold in the lower thirds.
 
 | Picture | Sound |
 |---|---|
-| **WIN**: Edge; the updater's address typed. Lower third: the address. | "Open the TS-Pico web updater in your browser. The link is in the description." |
-| **WIN**: Step 1, **Windows** clicked. Step 2: **Download TS-Pico-Updater.exe**. | "Step 1 asks which computer we're using. Choose Windows. On Windows the browser can't write to the Pico, so the page gives us a small program instead. Click Download TS-Pico-Updater.exe." |
-| **WIN**: Edge's download bar; if it warns, **Keep**. | "If the browser asks whether to keep the file, keep it." |
-| **WIN**: the exe run from Downloads; SmartScreen's "Windows protected your PC"; **More info**; **Run anyway**. | "Run it. There's nothing to install. Windows doesn't know the program yet, so it warns us. Click More info, then Run anyway." |
-| **WIN**: the TS-Pico Updater window. Zoom on "Latest". | "The window shows the latest release at the top." |
-| **WIN**: **Connect to TS-Pico**; "Installed" fills in. | "Click Connect to TS-Pico. The program finds the Pico by itself and shows what's on it now. Here it's version 1.1." |
-| **WIN**: **Start**; the "This erases everything on the Pico…" box; **OK**. The Steps list: BOOTSEL mode, Erase the Pico. | "Click Start. The program says it will erase the Pico and update the 2068's ROM; click OK. Your SD card isn't touched. The program puts the Pico into its update mode, then erases it." |
-| **WIN**: the **On the TS-2068** box with its six steps. | "Now it asks us to go to the 2068." |
+| **WIN**: Chrome; the updater's address typed. Lower third: the address. | "Open Chrome, or Edge, and go to the TS-Pico web updater. The link is in the description." |
+| **WIN**: Step 1, **Windows** clicked. Step 2 shows the release's firmware. | "Step 1 asks which computer we're using. Choose Windows. The update runs right in this page; there's nothing to download or install. Step 2 shows the release we're about to install." |
+| **WIN**: **Connect to TS-Pico**; the browser's port picker; the Pico chosen; **Connect**. | "Click Connect to TS-Pico. The browser lists what's plugged in; choose the Pico and click Connect." |
+| **WIN**: Step 2's "Installed" line fills in. | "The page reads what's on the Pico now. Here it's version 1.1." |
+| **WIN**: **Start**; the "This installs over the USB cable…" box, **OK**; the "This erases everything on the Pico…" box, **OK**. | "Click Start. The page reminds us to keep the 2068 switched off, and says it will erase the Pico and update the 2068's ROM. Click OK to both. Your SD card isn't touched." |
+| **WIN**: the **Update the TS-2068 ROM** stage: "Sending the ROM updater…", the bar filling, then "Copying it into place…", sped up. | "The page sends the ROM updater down the USB cable. Then the Pico copies it into place, and it disconnects for up to half a minute while it does. Leave it plugged in; the page finds it again by itself." |
+| **WIN**: the **Update the TS-2068 ROM** stage, with its six steps. | "Now the page asks us to go to the 2068." |
 
-### 4. The ROM, on the 2068 (2:30 Mac, 3:00 Windows)
+### 4. The ROM, on the 2068 (2:30)
 
 Shared. **CAM** and **TV** only; the computer waits.
 
@@ -114,12 +113,12 @@ Shared. **CAM** and **TV** only; the computer waits.
 | **MAC**: **The 2068 is off — continue** clicked. | "Back at the computer, click The 2068 is off, continue." |
 | **MAC**: Install the firmware; Copy the files; sped up. **Done**. | "The page installs the firmware and copies its files to the Pico. When it says Done, the Pico is finished." |
 
-### 5W. Finishing, on Windows (4:30)
+### 5W. Finishing, on Windows (4:00)
 
 | Picture | Sound |
 |---|---|
 | **WIN**: **The 2068 is off — continue** clicked. | "Back at the computer, click The 2068 is off, continue." |
-| **WIN**: Install the firmware; Copy the files; sped up. "All done" dialog. | "It installs the firmware and copies its files to the Pico. When it says All done, the Pico is finished." |
+| **WIN**: Install the firmware: sent, then "Copying it into place…"; Copy the files; sped up. **Done**. | "The page sends the firmware the same way, and the Pico disconnects once more while it copies it into place. Then the page copies the firmware's files to the Pico. When it says Done, the Pico is finished." |
 
 ### 6. Check it (5:00)
 

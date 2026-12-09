@@ -165,9 +165,9 @@ image. On Windows in Chrome (2026-12-08) the page ran the whole flow on a v2
 board in a 2068, the ROM update on the 2068 included, files and all, with no
 driver, Zadig or exe. A board still on 1.1 ran the whole flow on Windows the
 same way (2026-12-09, release 2.5.5, with `?via=serial`): the ROM updater
-loaded at the first `LOAD ""` and reached DONE. The Windows default itself
-(the page choosing the route from the computer it detects) has not been run on
-a Windows machine. Not done yet: the v3 card (an RP2350
+loaded at the first `LOAD ""` and reached DONE. The Windows default (the page
+choosing the route from the computer it detects) then ran the whole update on
+Windows the same day. Not done yet: the v3 card (an RP2350
 has a different boot ROM API; its boot ROM may also bind WinUSB on Windows by
 itself, which would make plain WebUSB work there: untested).
 

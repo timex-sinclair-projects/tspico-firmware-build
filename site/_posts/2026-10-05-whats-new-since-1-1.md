@@ -180,8 +180,8 @@ much room is left on the card:
 
 - **The web updater.** Install or update the TS-Pico from a browser: the firmware, the
   TS-2068 ROM, the Pico's files and the SD card files. No Thonny, no dragging files about.
-  It works out what your board needs and walks you through it. On Windows, where the browser
-  can't write the firmware, **TS-Pico-Updater.exe** does the same job.
+  It works out what your board needs and walks you through it, on Windows, a Mac, Linux or
+  ChromeOS.
 - **The virtual printer.** After `SAVE "tpi:picopt"`, `LPRINT` and `LLIST` go to text files
   on the card, and `COPY` saves the screen as a BMP picture you can open on any computer.
   COPY understands the second screen, hi-color and the 512-column mode. You choose the page
@@ -300,9 +300,8 @@ tests in `tools/emu`. The scripts that built and tested the software library are
 
 1. Switch the TS-2068 off.
 2. Open the [web updater]({{ site.updater_url | relative_url }}) in Chrome or Edge, choose
-   **Mac**, connect the TS-Pico by USB, and follow the steps. The update always erases the
-   Pico and updates the TS-2068 ROM. On Windows, choose **Windows** and run
-   **TS-Pico-Updater.exe** instead: it works the same way.
+   your computer (**Windows** or **Mac**), connect the TS-Pico by USB, and follow the steps.
+   The update always erases the Pico and updates the TS-2068 ROM.
 3. Keep the **P10 jumper** fitted. Writing the ROM to the flash chip needs it.
 
 Afterwards, `PRINT PEEK 101` on the 2068 gives **37** (ROM 2.5), and `SAVE "tpi:info"` shows

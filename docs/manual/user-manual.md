@@ -2843,7 +2843,7 @@ Install the firmware and the ROM from the same release: they are made to work to
 ## A.1 Before you start
 
 - A computer with **Google Chrome** or **Microsoft Edge**. The updater uses features only they
-  have. **On Windows, use the TS-Pico Updater program instead** (see the end of A.2).
+  have. It runs on Windows, a Mac, Linux and ChromeOS.
 - A **Micro-USB cable** that carries data, not just power.
 - About fifteen minutes.
 
@@ -2857,13 +2857,16 @@ Install the firmware and the ROM from the same release: they are made to work to
 2. Connect the Pico's Micro-USB socket to your computer. Close Thonny or anything else that
    might be using the Pico.
 3. Open the TS-Pico web updater,
-   <https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/>, and choose **Mac**
-   at Step 1 (on Linux and ChromeOS too). It installs the latest release.
+   <https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/>, and choose your
+   computer at Step 1: **Windows** or **Mac** (on Linux and ChromeOS, choose Mac). It installs
+   the latest release.
 4. Press **Connect to TS-Pico** and choose the Pico in the list. The page reads what's installed.
 5. Every update erases the Pico and updates the TS-2068 ROM: the firmware needs its matching
    ROM. There's nothing to choose.
-6. Press **Start**, and follow the page. It puts the Pico into its update mode by itself. If your
-   browser asks you to pick a drive, choose **RPI-RP2**.
+6. Press **Start**, and follow the page. On a Mac it puts the Pico into its update mode by
+   itself; if your browser asks you to pick a drive, choose **RPI-RP2**. On Windows it sends
+   each part down the USB cable instead, and the Pico disconnects for up to half a minute
+   while it copies each one into place: leave it plugged in.
 7. For the ROM update, the page asks you to go to the 2068:
    1. Fit the **P10 jumper** if your board has one, and leave it on.
    2. Switch the 2068 **on**.
@@ -2884,9 +2887,10 @@ the Pico's white **BOOTSEL** button, press and release the TS-Pico's **Pico Rese
 unplug and replug the USB cable), then let go. A drive called **RPI-RP2** appears on your
 computer. Leave it alone and press **Start** without connecting.
 
-**On Windows**, the browser can't put the firmware onto the Pico. Choose **Windows** at Step 1
-on the updater page and download **TS-Pico-Updater.exe**, or get it from the
-[latest release](https://github.com/timex-sinclair-projects/tspico-firmware-build/releases/latest)
+**On Windows**, the browser can't use the RPI-RP2 drive, so that doesn't work there. If the
+page can't connect, use the TS-Pico Updater program instead: download **TS-Pico-Updater.exe**
+from the link in Step 1 on the updater page, or get it from the
+[latest release](https://github.com/timex-sinclair-projects/tspico-firmware-build/releases/latest),
 and run it. There's nothing to install. Windows may warn that it doesn't know the program:
 click **More info**, then **Run anyway**. The program works like the web page: press **Connect to
 TS-Pico**, then **Start**, and follow the same steps as above. You don't have to pick a port or a drive. It finds the Pico by itself.
