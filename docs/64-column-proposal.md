@@ -20,9 +20,10 @@ a long `LIST` and an edit line growing from two rows to three work, and
 so do `tpi:info`, `CAT` and `LOAD`. `BORDER` works and `INK` and `PAPER`
 change nothing, as expected. The Megabank's commands gave report J there
 and drew two stray marks on the screen: the marks were a bug in the image,
-fixed since and not yet run on a 2068; the J is a v2 card's answer to
-every `r:` command under any 2.5 ROM, since the RAM disk is in the v3
-card's firmware only, and the firmware now says so in words
+fixed since; the J is a v2 card's answer to every `r:` command under any
+2.5 ROM, since the RAM disk is in the v3 card's firmware only, and the
+firmware now says so in words. Both fixes were seen on the v2 card the
+next day: `CAT "r:"` prints the message and report J on a clean screen
 ([the v2 results](#trying-ts-pico-64-on-a-2068)).
 Nothing has run on a PicoVideo.
 
@@ -456,7 +457,7 @@ of the way down). Two things, taken apart in the emulator:
   there and left the real pointer four bytes lower each time, which after
   enough reports would have run it into the bank code. The emulator shows
   both, and neither after the fix (a ninth patch, HOME 14B4h; the image's
-  crc32 is then 28A4C0EB). The fixed image has not run on a 2068.
+  crc32 is then 28A4C0EB). On the 2068 since: below.
 - **The J is the v2 card's, not the image's.** The RAM disk's file system
   (`TS/ramdisk.py`) is frozen into the v3 card's firmware only
   (`src/boards/TSPICO_V3/manifest.py`; `src/manifest.py`, the v2 build's,
@@ -486,12 +487,18 @@ of the way down). Two things, taken apart in the emulator:
   v3 card" and J. In the same emulator set-up, ROM 2.5 and the fixed image
   each print that line above the report for `CAT "r:"`, `SAVE "r:test"`,
   `LOAD "r:test"`, `FORMAT "r:"` and `SAVE "tpi:ram"`; in the image no mark
-  is drawn and the pointer stays at FD8Eh. This firmware has not run on a
-  v2 board: 2.5.5, on David's, still answers the bare J.
+  is drawn and the pointer stays at FD8Eh.
 
 So on a v2 card point 7 comes down to one thing: `CAT "r:"` with the fixed
-image should give report J (and the line of text, once the firmware has
-it) and leave the screen clean.
+image should give the line of text and report J, and leave the screen
+clean. **It does** (2026-12-09): the v2 card with the firmware built from
+this change (CI's build of `f910031`, which the card reports as its
+`BUILD_VERSION`) and the fixed image on its SD card as `TS64.ROM` (read
+back there as crc32 28A4C0EB), loaded by the ROM Loader as before. David:
+"CAT "r:" prints the message, J, clean screen". That is one command, once:
+`SAVE "r:test"` and the other `r:` commands were not reported, and the
+pointer was not read on the 2068. The v3 card's slot 6 still holds the
+image as it was (92735BF0), where no `r:` command has failed so far.
 
 **Loading it, v3 card.** A boot image is a 32K file in `/slots` on the
 Pico's flash. With the card on USB:
@@ -553,9 +560,16 @@ that differs:
 
 ## Risks
 
-- **TS-Pico 64 has only run in an emulator.** ZEsarUX runs the ROM's
-  code faithfully, but the picture, the timing of the mode switch during
-  the boot and the Megabank's part have not been seen on a 2068.
+- **The Megabank's part of TS-Pico 64 has only run in an emulator.** The
+  picture, the boot's mode switch, the editor, listings and the Pico's
+  commands have been seen on a 2068 with both cards
+  ([the results](#trying-ts-pico-64-on-a-2068)). The RAM disk's commands
+  have not: they need the v3 card, and there only the image before the
+  error-trap fix has run, with no failing `r:` command reported. The first
+  report raised inside the module on a 2068 found that fix (the emulator
+  shows the same fault, but no run there had raised one with the board's
+  model on), so reports from the module's commands are what to try on
+  the v3 card with the fixed image.
 - **The standard code leans on the ROM being read-only** in at least one
   place (the 24-line scroll above). A variant's block can turn such a
   stray write into damage. The host test now fails on any write outside

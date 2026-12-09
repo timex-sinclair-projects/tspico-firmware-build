@@ -516,14 +516,15 @@ frame counts and 77 ms, and a long `LIST`, editing a line, an edit line
 growing from two rows to three, `tpi:info`, `CAT` and `LOAD` worked.
 `SAVE "r:test"` and `CAT "r:"` gave report J there, the second with two
 stray marks on the screen: the marks were the error trap writing to 65CEh
-(the 14B4h patch above, made since and run in ZEsarUX with the board's
-model, not on a 2068); the J is the v2 card's answer to every `r:`
+(the 14B4h patch above, made since, run in ZEsarUX with the board's
+model, and seen on the v2 card on 2026-12-09: `CAT "r:"` in the patched
+image gave its report on a clean screen); the J is the v2 card's answer to every `r:`
 command from a 2.5 ROM, since `TS/ramdisk.py` is in the v3 card's build
 only: firmware 2.5.5 failed at the import and answered a bare J, which
 ZEsarUX reproduces, marks and all, with its firmware host started without
 the module; the firmware now answers "r: needs a v3 card"
-([tspico-disk.md](../firmware/tspico-disk.md#rd_needs_v3quietfalse)). The
-card's own log was not read. Known gaps: PLOT, DRAW, CIRCLE
+([tspico-disk.md](../firmware/tspico-disk.md#rd_needs_v3quietfalse)), as
+it did on that card. The card's own log was not read. Known gaps: PLOT, DRAW, CIRCLE
 and SCREEN$ use the first display file only; COPY is unchanged; a dock
 cartridge starts before `C64_BOOT`; the Pico's own listings are laid out
 for 32 columns; and the EXROM's calls to fixed bank-code addresses on

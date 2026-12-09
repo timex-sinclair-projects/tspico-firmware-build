@@ -681,7 +681,9 @@ the module away; run in ZEsarUX with the firmware host started the same
 way (2026-12-09: ROM 2.5 and the TS-Pico 64 image, each of `CAT "r:"`,
 `SAVE "r:test"`, `LOAD "r:test"`, `FORMAT "r:"` and `SAVE "tpi:ram"`
 printing the line above report J, and `CAT` of the card and `LIST` working
-after them). Not run on a v2 board.
+after them). On a 2068 with a v2 board the same day (CI's build of
+`f910031`, the TS-Pico 64 image): `CAT "r:"` printed the message and
+report J; the other commands were not tried there.
 
 ### `RD_RUN(work, quiet=False, listing=False)`
 
