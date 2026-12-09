@@ -75,6 +75,9 @@ class Bus:
         self.pending = None
         self.result = None
         self.cpu = None
+        self.late = 0           # reads the Z80 makes as 00h after its first 'L'
+        self.dry = 0
+        self.hold = False       # an 'L' the Pico has not answered yet
 
     # ---- the Pico's side (the StateMachine API tspico_io uses) -----------
     def tx_fifo(self):
@@ -102,6 +105,7 @@ class Bus:
         t = s.replace(" ", "")
         if t == "mov(y,invert(null))":
             self.y = 0xFFFFFFFF
+            self.hold = False
         elif t == "pull(noblock)":
             if self.tx:
                 self.tx.pop(0)
@@ -112,8 +116,20 @@ class Bus:
     def z80_out(self, port, v):
         self.rx.append(v | (0x100 if port == 0x0F else 0))
         self.y = 0
+        if port == 0x0E and v == 0x4C:
+            self.hold = True
+            if self.late:
+                self.dry, self.late = self.late, 0  # the Pico is busy: see pump()
 
     def pump(self):
+        while self.script is not None and self.dry and self.pending and self.pending[0] == "in":
+            # The original ROM doesn't wait: while the Pico is away after the
+            # 'L' it reads what is queued, then 00h from the empty FIFO.
+            if self.tx:
+                self._advance(self.tx.pop(0))
+            else:
+                self.dry -= 1
+                self._advance(0)
         if self.script is not None:
             op = self.pending
             if op[0] == "out":
@@ -121,7 +137,11 @@ class Bus:
                     self.z80_out(op[1], op[2])
                     self._advance(None)
             elif op[0] == "in":
-                if self.tx:
+                # Not until the Pico has answered its 'L' (READY, the last
+                # thing serve does for one): the ROM reads 0.94 ms after the
+                # 'L' and the Pico is done in microseconds. When it is
+                # slower, that is `late`, above.
+                if self.tx and not self.hold:
                     self._advance(self.tx.pop(0))
             elif op[0] == "ready":             # ZX v3's WAIT_RDY: ~3.8 s, then Report R
                 if self.y & 0x40:
@@ -190,6 +210,42 @@ def z80_load_updater(tape, v3=False):
         got.append((yield from ld_bytes(n - 2, v3)))
         o += n + 2
     return got
+
+
+def rom_header(want, seen, limit):
+    """The 1.1 ROM's LD-LOOK-H: LD-BYTES for 17 bytes, whatever the block is
+    (its LD-BYTES never checks the flag, only the XOR), until a header with
+    the right type. Any good header's name is printed (seen)."""
+    while True:
+        if seen[0] >= limit:
+            return None
+        seen[0] += 1
+        _flag, hdr, ok = yield from ld_bytes(17)
+        if not ok or hdr[0] > 3:            # CP 4 / JR NC: no such type, not printed
+            continue
+        seen.append(("Program: ", "Number array: ", "Character array: ", "Bytes: ")[hdr[0]]
+                    + hdr[1:11].decode("latin-1").rstrip())
+        if hdr[0] == want:
+            return hdr
+
+
+def z80_rom_load(limit=2000):
+    """LOAD "" on the 1.1 ROM: a Program header, its block, then the loader's
+    LOAD ""CODE: a Bytes header, its block. Returns (what it printed,
+    [program ok, code]) -- or what it printed and None after limit header
+    reads, the endless "Bytes: updater" seen on a 1.1 board (2026-12-08).
+    What it printed starts with the number of header reads it made."""
+    seen = [0]
+    yield ("idle", 200)
+    hdr = yield from rom_header(0, seen, limit)
+    if hdr is None:
+        return seen, None
+    _f, prog, ok1 = yield from ld_bytes(hdr[11] | hdr[12] << 8)
+    hdr = yield from rom_header(3, seen, limit)
+    if hdr is None:
+        return seen, None
+    _f, code, ok2 = yield from ld_bytes(hdr[11] | hdr[12] << 8)
+    return seen, [ok1, code if ok2 else None]
 
 
 def attach_cpu(bus, code, flash_image, we=True):
@@ -378,6 +434,58 @@ def main():
           "the upgrade completes with every block sent by DMA (%s)" % end)
     check(len(L.FakeDMA.made) == 192,
           "one DMA channel per block, none for the short 'I'/'S' answers (%d)" % len(L.FakeDMA.made))
+
+    print("the 1.1 ROM's own LOAD \"\" (header search reads 17 bytes from any block)")
+
+    def rom_session(late, wrap_zeros=0):
+        bus = Bus()
+        bus.late = late
+        box = {}
+        real_arm = tio.ZX_ARM
+
+        def arm_at_wrap(MQ, stream):
+            # ZX_STREAM's own rewind, the whole tape read: on the board the
+            # Z80 is mid-read and gets a few 00s before the tape is back.
+            bus.dry = wrap_zeros
+            bus.pump()
+            bus.dry = 0
+            return real_arm(MQ, stream)
+
+        tio.ZX_ARM = arm_at_wrap
+
+        def z80():
+            box["load"] = yield from z80_rom_load()
+            raise Done("loaded")
+            yield
+
+        bus.run(z80())
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                upgrade.serve(bus, data)
+        except Done:
+            pass
+        except AssertionError:
+            pass
+        finally:
+            tio.ZX_ARM = real_arm
+        return box.get("load")
+
+    seen, got = rom_session(0) or ([0], None)
+    check(got is not None and got[0] and got[1] == code and seen == [2, "Program: tsupdate", "Bytes: updater"],
+          "a Pico on time: two header reads, the loader, then the updater (%s)" % seen)
+    # The board, 2026-12-09 (zx_update_serve_harness.py): the Pico was away
+    # for the whole first header read (MQX encoding READY for the first time),
+    # the Z80 read 4 bytes and 15 00s, and every read after it started
+    # mid-block: 1, 7, 13 bytes in, round and round, "Bytes: updater" every
+    # third pass and never "Program: tsupdate".
+    # (Not 3 short: with this tape those 19 bytes happen to pass the ROM's
+    # XOR, it prints a garbage "Program:" and the next block is Report R. No
+    # ROM check can catch that; the LOAD "" after it is in step again.)
+    for late, zeros in ((15, 3), (15, 0), (5, 3), (8, 2)):
+        seen, got = rom_session(late, zeros) or ([0], None)
+        check(got is not None and got[0] and got[1] == code and seen[0] <= 8,
+              "the first read %d bytes short, %d 00s at each rewind: it loads within a pass (%d header reads: %s)"
+              % (late, zeros, seen[0], ", ".join(seen[1:6]) or "nothing"))
 
     print("a word the Z80 sends mid-reply is handed back, not lost")
 

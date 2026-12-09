@@ -1032,14 +1032,16 @@ regenerate it when a line number moves (the test checks that it is current).
 
 | Symbol | Kind | Line | Explained in |
 |---|---|---|---|
-| `VERSION` | variable | [48](../../../src/upgrade/upgrade.py#L48) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `REWIND_MS` | variable | [49](../../../src/upgrade/upgrade.py#L49) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `REPLY_STALL_MS` | variable | [50](../../../src/upgrade/upgrade.py#L50) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `STATUS_NAMES` | variable | [51](../../../src/upgrade/upgrade.py#L51) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `report` | function | [55](../../../src/upgrade/upgrade.py#L55) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `reply` | function | [61](../../../src/upgrade/upgrade.py#L61) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `drained` | function | [102](../../../src/upgrade/upgrade.py#L102) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `serve` | function | [110](../../../src/upgrade/upgrade.py#L110) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `VERSION` | variable | [51](../../../src/upgrade/upgrade.py#L51) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `REWIND_MS` | variable | [52](../../../src/upgrade/upgrade.py#L52) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `REPLY_STALL_MS` | variable | [53](../../../src/upgrade/upgrade.py#L53) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `STATUS_NAMES` | variable | [54](../../../src/upgrade/upgrade.py#L54) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `report` | function | [58](../../../src/upgrade/upgrade.py#L58) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `reply` | function | [64](../../../src/upgrade/upgrade.py#L64) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `drained` | function | [105](../../../src/upgrade/upgrade.py#L105) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `warm` | function | [113](../../../src/upgrade/upgrade.py#L113) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `wind_on` | function | [129](../../../src/upgrade/upgrade.py#L129) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `serve` | function | [154](../../../src/upgrade/upgrade.py#L154) | [firmware/upgrade.md](../firmware/upgrade.md) |
 
 ## `src/TS/tspico.py`
 

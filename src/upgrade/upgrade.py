@@ -10,7 +10,10 @@ talk to the current firmware. It does two things:
    Spectrum ROM, whatever the 2068 ROM is) and LOAD "". That ROM has no
    handshake -- 'L', a fixed ~0.94 ms, then it reads -- so TX always holds
    the tape as one stream (tspico_io's TAPE_STREAM_OF / ZX_ARM /
-   ZX_STREAM, proven on a v15w board). READY goes up at each 'L' too, so a
+   ZX_STREAM, proven on a v15w board). Nothing in a block tells that ROM
+   where it is, so each 'L' must find the tape at a block's first byte:
+   warm() keeps the first answer on time and wind_on() puts a read that
+   went astray back in step. READY goes up at each 'L' too, so a
    board that already has ZX v3 or v4 in slot 0 (which wait for it) can run the
    upgrade again. (ZX v2 can't: its WAIT_RDY bug breaks every LOAD.)
 
@@ -107,6 +110,47 @@ def drained(MQ, ms):
     return not MQ.tx_fifo()
 
 
+def warm(MQ):
+    """Do MQX's slow first calls now, before the tape is armed.
+
+    The first MQX of an instruction imports rp2 and assembles it: about a
+    millisecond from a cold start. The original Spectrum ROM reads 0.94 ms
+    after its 'L' and never waits, so at the first 'L' it got 4 bytes of the
+    header and then 15 00s, and every read after that began mid-block: 1, 7
+    and 13 bytes in, round and round, "Bytes: updater" on every third pass
+    and never "Program: tsupdate" (a 1.1 board, 2026-12-09,
+    src/test/zx_update_serve_harness.py). The byte queued here is only there
+    so ZX_FLUSH_TX has something to take out."""
+    MQ.put(0)
+    ZX_FLUSH_TX(MQ)
+    MQX(MQ, "mov(y, invert(null))")
+
+
+def wind_on(MQ, stream, starts, pos):
+    """An 'L' has arrived: if the Z80 stopped mid-block, wind the tape on to
+    the next block (the first, past the last) and return the new position.
+
+    What the Z80 has read is pos less what is still in TX. A cassette has a
+    pilot tone before each block to find; this stream has nothing, so a read
+    that got one 00 from an empty TX (a GC, a USB interrupt) would leave
+    every later read out of step. A read that asked for less than the block
+    holds lands here too. On time, this is one FIFO test."""
+    read = pos - MQ.tx_fifo()
+    if read in starts:
+        return pos
+    at = 0
+    for s in starts:
+        if s >= read:
+            at = s
+            break
+    ZX_FLUSH_TX(MQ)
+    pos = at
+    while pos < at + TX_DEPTH:
+        MQ.put(stream[pos])
+        pos += 1
+    return pos
+
+
 def serve(MQ, data):
     """Run the update, forever: the Pico has nothing else to do until the web
     page writes the real firmware."""
@@ -115,6 +159,7 @@ def serve(MQ, data):
     blk = bytearray(257)
     service = False                         # the updater is running
     report("waiting", say='On the 2068: OUT 244,3, then LOAD ""')
+    warm(MQ)
     gc.collect()
     pos = ZX_ARM(MQ, stream)
     loading = False
@@ -131,12 +176,16 @@ def serve(MQ, data):
 
         if not w & PORT_0F:
             if w == 0x4C:                   # the Spectrum ROM's LD-BYTES
-                # Its bytes are already queued. The original ROM just reads;
-                # ZX v3/v4 (a board upgraded before) polls READY first -- raise it.
-                MQX(MQ, "mov(y, invert(null))")
+                # Its bytes are already queued, at a block's first byte or
+                # wind_on puts them there. The original ROM just reads; ZX
+                # v3/v4 (a board upgraded before) polls READY first -- raise it.
                 if service:                 # a reset, and LOAD "" again
-                    service = False
                     pos = ZX_ARM(MQ, stream)
+                else:
+                    pos = wind_on(MQ, stream, starts, pos)
+                MQX(MQ, "mov(y, invert(null))")
+                if service:
+                    service = False
                     report("tape", note="the updater stopped; tape rewound")
                 elif not loading:
                     loading = True
