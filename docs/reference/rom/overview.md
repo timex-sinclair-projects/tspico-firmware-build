@@ -526,7 +526,18 @@ only: firmware 2.5.5 failed at the import and answered a bare J, which
 ZEsarUX reproduces, marks and all, with its firmware host started without
 the module; the firmware now answers "r: needs a v3 card"
 ([tspico-disk.md](../firmware/tspico-disk.md#rd_needs_v3quietfalse)), as
-it did on that card. The card's own log was not read. Known gaps: PLOT, DRAW, CIRCLE
+it did on that card. The card's own log was not read. The patched image
+(crc32 28A4C0EB) then went into the v3 card's slot 6, under firmware
+2.5.6: it booted into 64 columns, `CAT "r:"` listed the RAM disk and
+`LOAD "r:nosuch"` gave report F on a clean screen. That `LOAD` does not
+reach the trap (in ZEsarUX the unpatched image gives the same clean F);
+a failing disk keyword does (`ERASE "r:nosuch"` there: the two marks and
+a pointer 4 bytes lower in the unpatched image, neither in the patched
+one), and `ERASE "r:nosuch"` and `CAT "r:zz*"` then passed on the v3 card,
+as reported: the patch seen on both cards. `SAVE`, `LOAD` and `FORMAT`
+on the RAM disk worked there as well, also as reported; the `r:` channels,
+`COPY`, `MOVE` and `tpi:ram` have not been run in the image on a 2068.
+Known gaps: PLOT, DRAW, CIRCLE
 and SCREEN$ use the first display file only; COPY is unchanged; a dock
 cartridge starts before `C64_BOOT`; the Pico's own listings are laid out
 for 32 columns; and the EXROM's calls to fixed bank-code addresses on
