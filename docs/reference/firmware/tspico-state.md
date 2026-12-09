@@ -783,8 +783,10 @@ byte of its reply (9390), so any other status is Report Q. See
 3500. In `ZX48_IO`, a re-mount at the ROM's `'L'` (`REMOUNT_STALE`) that
 ends more than this many milliseconds after the `'L'` was taken is treated
 as having outlasted the ZX ROM's READY wait (~3.8 s): no block is sent,
-and the loop waits for the ROM's next `'L'`. *(inferred)* The margin is a
-guess: the time a re-mount takes on hardware has not been measured.
+and the loop waits for the ROM's next `'L'`. On a v2 board (2026-12-09, telemetry) a re-mount took 0.19 s for a
+one-line program and 0.71 s for a 35K block, 0.14 s of each being the
+card's mount: the limit is far from being reached, and the skip has not
+been seen on hardware.
 
 ### `ZX_LINE`, `ZX_LINE_GAP`
 
@@ -805,4 +807,6 @@ space lands on the line TAB left, or wraps onto the next after a line TAB
 filled, and the CR ends that line: one blank line either way. TAB and CR
 alone left none after a filled line, because a CR at the right-hand edge
 only moves to the next line (PO-ENTER, 0A4Fh). Checked against the bytes
-of `TSPICO-ZX48-V4.BIN`; not yet seen on a Spectrum screen.
+of `TSPICO-ZX48-V4.BIN`, and seen on a 2068 in ZX48 mode (v2 board,
+2026-12-09): after `PRINT "abc";` both the listing and a mount's message
+started a line.

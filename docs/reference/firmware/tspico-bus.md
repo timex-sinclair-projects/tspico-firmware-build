@@ -869,9 +869,13 @@ the name too (`MOUNT_FILE`, step 9), so a `LOAD "tpi:..."` in between
 needs no re-mount. State: `TSP.mount_stale`, and all `MOUNT_FILE` writes.
 [`zx48_tpi_hosttest.py`](../../../src/test/zx48_tpi_hosttest.py) pins the
 remount argument, the cleared name, the no-card path and that nothing is
-put in TX. Not run on hardware yet: how long the mount takes against the
-ZX ROM's ~3.8 s wait is not measured (`ZX_REMOUNT_MS`,
-[tspico-state.md](tspico-state.md#zx_remount_ms)).
+put in TX. On a 2068 with a v2 board (2026-12-09): `SAVE "x"` over the
+mounted `x.tap` in ZX48 mode, then `LOAD ""` and `VERIFY "x"` there, and
+`LOAD ""` after the switch back, all got the new program; the re-mount took
+0.19 s, and 0.71 s for a 35K block, against the ZX ROM's ~3.8 s wait
+(`ZX_REMOUNT_MS`,
+[tspico-state.md](tspico-state.md#zx_remount_ms)). The command hook
+(`PROCESS_CMD`) and the no-card path have only run in the host test.
 
 ### `REMOUNT_FOR_LOAD()`
 
