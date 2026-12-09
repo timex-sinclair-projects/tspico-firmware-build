@@ -661,7 +661,12 @@ Beware:
   name, a `.tap` with a TZX signature) gave `0 OK` and left the Q in TX. In
   ZX48 mode the same byte, with READY, would have been read as a block's
   flag. [`zx48_tpi_hosttest.py`](../../../src/test/zx48_tpi_hosttest.py)
-  checks the source of both copies for it.
+  checks the source of both copies for it. The new behavior was seen on a
+  2068 (v2 board, 2026-12-09): after `tpi:close`, `LOAD "tpi:tzx.tap"` for
+  a `.tap` with a TZX signature gave its error report, and the
+  `SAVE "tpi:dir"` typed next listed the folder, in TS-2068 mode and in
+  ZX48 mode. The telemetry has no `UNMOUNT` in either, and in TS-2068 mode
+  one `SEND_MSG`: "Error mounting file:" with Q.
 - *(inferred)* A `.BIN`/`.ROM` whose copy to `temp.bin` succeeded but whose
   `romupdate.tap` could not be read leaves `remount` False: `TSP.f_name`
   still names the previous file while `temp.bin` holds the new image.
@@ -1180,9 +1185,11 @@ Called once, from `TS2068_IO`, with the card mounted and the MQ not yet
 started, after `BLINK_LED` has stopped
 ([tspico-dispatch.md](tspico-dispatch.md)). It does what `MOUNT_FILE` does
 for a `.tap`, but sends nothing and leaves the SD and the MQ alone:
-`MOUNT_FILE` ends with `DEACTIVATE_SD`/`ACTIVATE_MQ`, and when a mount fails
-with nothing mounted it calls `UNMOUNT`, whose `SEND_MSG("Unmounting file.
-")` would be an orphan ahead of the boot's status pre-load.
+`MOUNT_FILE` ends with `DEACTIVATE_SD`/`ACTIVATE_MQ`. (Until #488 a mount
+that failed with nothing mounted also called `UNMOUNT`, whose
+`SEND_MSG("Unmounting file. ")` would have been an orphan ahead of the
+boot's status pre-load; the docstring still gives that reason, though
+`MOUNT_FILE` calls `FORGET_MOUNT` now and sends nothing.)
 
 1. `catalog.resolve(catalog.ROOT, name)`. `None` (a path out of the top
    folder), a name not ending `.TAP` (any case), or no such file: fails.

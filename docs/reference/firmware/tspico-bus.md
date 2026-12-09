@@ -874,8 +874,15 @@ mounted `x.tap` in ZX48 mode, then `LOAD ""` and `VERIFY "x"` there, and
 `LOAD ""` after the switch back, all got the new program; the re-mount took
 0.19 s, and 0.71 s for a 35K block, against the ZX ROM's ~3.8 s wait
 (`ZX_REMOUNT_MS`,
-[tspico-state.md](tspico-state.md#zx_remount_ms)). The command hook
-(`PROCESS_CMD`) and the no-card path have only run in the host test.
+[tspico-state.md](tspico-state.md#zx_remount_ms)). The same day, on the
+merged build: `SAVE "tpi:tapdir"` as the first thing typed after the switch
+back listed the new program — the command hook mounted it in 0.19 s, after
+`REFRESH_LISTING` and before the handler ran. And with the card taken out
+after the SAVE, `LOAD ""` in ZX48 mode: `ACTIVATE_SD` gave up after its
+five tries (5.3 s), nothing was left mounted, that `'L'` got no block, and
+the ROM's next `'L'` 2.5 s later loaded the built-in menu (`nofile.tap`),
+as any `LOAD ""` with nothing mounted does. With the card back in,
+`SAVE "tpi:dir"` listed it. The v3 card has not run any of this.
 
 ### `REMOUNT_FOR_LOAD()`
 

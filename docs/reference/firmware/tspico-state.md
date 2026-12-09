@@ -785,8 +785,11 @@ ends more than this many milliseconds after the `'L'` was taken is treated
 as having outlasted the ZX ROM's READY wait (~3.8 s): no block is sent,
 and the loop waits for the ROM's next `'L'`. On a v2 board (2026-12-09, telemetry) a re-mount took 0.19 s for a
 one-line program and 0.71 s for a 35K block, 0.14 s of each being the
-card's mount: the limit is far from being reached, and the skip has not
-been seen on hardware.
+card's mount: with a card in, the limit is far from being reached. The
+skip was seen the same day with the card taken out after the SAVE: the
+re-mount gave up after 5.3 s (`ACTIVATE_SD`'s five tries), no block was
+sent for that `'L'`, and the ROM's next `'L'`, 2.5 s later, was served the
+built-in menu, nothing being mounted by then.
 
 ### `ZX_LINE`, `ZX_LINE_GAP`
 
