@@ -1545,12 +1545,13 @@ PRELOAD:
 ; Free bytes: PS_READ stays at 377Fh, where HOME's patch jumps (build-rom.py's
 ; FIXED_SYMS). Code before it that shrinks leaves room here (#375: 14 bytes).
     IFDEF MEGABANK
-; PS_READ's exits in ROM 2.5 (#455): SCR_CT back as PS_READ found it, then the
-; caller's AF with carry set (03h, the end of an $86 loop) or clear (00h). Here
-; because the code after PS_READ can't grow: MB_BOOT's address is fixed. HL is
-; free: PRINT_A may change any register, so no caller keeps one across this.
+; The reader's exits in ROM 2.5 (#455; PS_FAST's now): SCR_CT back as the
+; reader found it, then the caller's AF with carry set (03h, the end of an $86
+; loop) or clear (00h). Here because the code after PS_READ can't grow:
+; MB_BOOT's address is fixed. HL is free: no caller keeps a register across
+; the reader, which prints through HOME.
 PS_LOOPEND:
-        pop     hl                 ; L: the count PS_READ found
+        pop     hl                 ; L: the count the reader found
         pop     af
         scf
         jr      PS_PUT
@@ -1586,23 +1587,21 @@ PS_PUT: ld      (iy+SCR_CT-$5C3A),l ; flags kept: LD doesn't touch them
 ; ran off the top of the screen. In ROM 2.5 PS_READ keeps the count it found
 ; and puts it back on both exits, so the Pico's lines don't count and the
 ; program's scroll? comes where it would have. ROM 2.4 keeps v1.1's leak.
+;
+; ROM 2.5 (-DMEGABANK) keeps this address and jumps to PS_FAST, the same
+; reader printing a piece at a time through one crossing; its exits are
+; PS_END and PS_LOOPEND, below. The body here is the 2.3 and 2.4 reader.
 ;------------------------------------------------------------------------------
 PS_READ:
-        push    af                 ; the caller's status
     IFDEF MEGABANK
-        ld      hl,(SCR_CT)        ; L: the program's count, back at the end (#455)
-        push    hl
-    ENDIF
-.next:  call    TSPICO_READ_DATA
-    IFDEF MEGABANK
-        jr      z,PS_END           ; 00h: the end of the text or the page
-        cp      $03
-        jr      z,PS_LOOPEND       ; 03h: the end of an $86/$88 loop
+        jp      PS_FAST            ; ROM 2.5: the reader that prints a piece at a time
+        BLOCK   PS_READ+$36-$,$FF  ; free: FDD_ENTRY and MB_BOOT, after this, stay put
     ELSE
+        push    af                 ; the caller's status
+.next:  call    TSPICO_READ_DATA
         jr      z,.end             ; 00h: the end of the text or the page
         cp      $03
         jr      z,.loopend         ; 03h: the end of an $86/$88 loop
-    ENDIF
         cp      $10
         jr      c,.print
         cp      $18
@@ -1623,7 +1622,6 @@ PS_READ:
         jr      .next
 .print: call    PRINT_A
         jr      .next
-    IFNDEF MEGABANK                ; ROM 2.5's exits are before PS_READ (#455)
 .loopend:
         pop     af
         scf
@@ -1631,8 +1629,6 @@ PS_READ:
 .end:   pop     af
         and     a
         ret
-    ELSE
-        BLOCK   2,$FF              ; free: MB_BOOT, after this, stays put (#455)
     ENDIF
 
 ;------------------------------------------------------------------------------
@@ -2885,6 +2881,115 @@ MB_CALL_HOME:
         call    $0F99              ; BANK_SWITCH
         pop     ix
         ret
+
+;------------------------------------------------------------------------------
+; PS_FAST -- ROM 2.5's string reader (PS_READ jumps here). The same bytes in,
+; the same characters out, the same exits as PS_READ, but it goes into HOME
+; once for a piece of up to PSB_LEN bytes instead of once for every
+; character: it gathers the piece in a buffer on the machine stack and prints
+; it with HOME's PR-STRING (21DBh: DE = the text, BC = its length, RST 10h
+; for each byte). Each crossing (X_CALL, xcross.asm) costs about 900
+; T-states, as much again as RST 10h prints a letter in; a piece shares one
+; among 32 characters, as the ZX ROM's TPI_CMD prints a piece with
+; PR_STRING.
+;
+;   - Terminators as PS_READ: 00h and 03h end the text, unless they are a
+;     control code's value byte (C counts those, one after INK..OVER, two
+;     after AT and TAB), which go into the piece unexamined. A code and its
+;     values may straddle two pieces: RST 10h keeps the state between calls
+;     (the channel's output address), as it does between PRINT_A's calls.
+;   - Paced: PS_IN waits before each IN, so a byte is read about every 220
+;     T-states (~63 us), no faster than the ZX ROM's TPI_CMD reads its
+;     pieces (217 T), which both boards' streams keep ahead of. PS_READ read
+;     about one every 2,700 T.
+;   - SCR_CT: FFh before each piece (PRINT_A set it before each character),
+;     and the program's count back on both exits (PS_END, PS_LOOPEND), as
+;     PS_READ (#455). A piece of 32 can't scroll 255 times.
+;
+; Registers: HL the next free byte, B the bytes in the piece, C the value
+; bytes still to come, E PS_IN's delay. Only with -DMEGABANK (ROM 2.5 and the
+; TS-Pico 64 image).
+;------------------------------------------------------------------------------
+PSB_LEN         EQU 32             ; a piece: one crossing for this many bytes
+PS_DLY          EQU 6              ; PS_IN's turns: ~220 T a byte with the loop
+H_PR_STRING     EQU $21DB          ; HOME PR-STRING (build-rom.py MB_ANCHORS)
+
+PS_FAST:
+        push    af                 ; the caller's status
+        ld      hl,(SCR_CT)        ; L: the program's count, back at the end
+        push    hl
+        ld      hl,-PSB_LEN
+        add     hl,sp
+        ld      sp,hl              ; the buffer: SP up to SP+PSB_LEN-1
+        ld      c,0                ; no value bytes due
+.piece: ld      hl,0
+        add     hl,sp              ; HL = the buffer
+        ld      b,0
+.next:  call    PS_IN              ; A = the byte
+        inc     c
+        dec     c
+        jr      z,.test
+        dec     c                  ; a value byte: never a terminator
+        jr      .store
+.test:  and     a                  ; the byte's own flags (DEC C's Z brought us here)
+        jr      z,.end             ; 00h: the end of the text or the page
+        cp      $03
+        jr      z,.loopend         ; 03h: the end of an $86/$88 loop
+        cp      $10
+        jr      c,.store
+        cp      $18
+        jr      nc,.store          ; $18 and up, $80-$FF included: print it
+        inc     c                  ; INK, PAPER, FLASH, BRIGHT, INVERSE, OVER: one
+        cp      $16
+        jr      c,.store
+        inc     c                  ; AT, TAB: two
+.store: ld      (hl),a
+        inc     hl
+        inc     b
+        ld      a,b
+        cp      PSB_LEN
+        jr      nz,.next
+        call    PS_FLUSH           ; the piece is full: print it
+        jr      .piece
+.end:   call    PS_FLUSH
+        ld      hl,PSB_LEN
+        add     hl,sp
+        ld      sp,hl              ; the buffer gone
+        jp      PS_END             ; carry clear, SCR_CT back
+.loopend:
+        call    PS_FLUSH
+        ld      hl,PSB_LEN
+        add     hl,sp
+        ld      sp,hl
+        jp      PS_LOOPEND         ; carry set, SCR_CT back
+
+; PS_FLUSH -- print the B bytes at the buffer (SP+2 here) through HOME's
+; PR-STRING. Keeps C. B = 0 prints nothing.
+PS_FLUSH:
+        ld      a,b
+        and     a
+        ret     z
+        push    bc                 ; C: value bytes still due
+        ld      (iy+SCR_CT-$5C3A),$FF ; no scroll? in the Pico's text
+        ld      c,b
+        ld      b,0                ; BC = the length
+        ld      hl,4
+        add     hl,sp
+        ex      de,hl              ; DE = the buffer (past BC and the return)
+        call    .pr
+        pop     bc
+        ret
+.pr:    push    ix
+        exx
+        ld      hl,H_PR_STRING
+        jp      CALL_HOME
+
+; PS_IN -- TSPICO_READ_DATA after a short wait (PS_FAST's pacing). Keeps BC,
+; HL; uses E.
+PS_IN:  ld      e,PS_DLY
+.w:     dec     e
+        jr      nz,.w
+        jp      TSPICO_READ_DATA   ; IN A,(0Eh) / AND A / RET
 
     ENDIF   ; MEGABANK
 
