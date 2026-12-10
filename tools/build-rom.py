@@ -549,6 +549,8 @@ MB_FIXED_SYMS = {"MB_BOOT": 0x3998, "R_SA": 0x39F5, "R_LD": 0x3A06, "FN_EXT": 0x
 # Base-ROM code the Megabank code relies on (checked with ANCHORS when
 # building --megabank).
 MB_ANCHORS = [
+    dict(name="HOME PR-STRING at $21DB: PS_FAST prints its pieces with it (DE = text, BC = length)",
+         bank="home", addr=0x21DB, bytes="78 b1 0b c8 1a 13 d7 18 f7"),
     dict(name="HOME's JP (HL) at $2C8C: the fast entry waits on it until chunk 1 is the EXROM",
          bank="home", addr=0x2C8C, bytes="e9"),
     dict(name="SYSCON_END: DEC HL / LD (HL),80h / CALL_HOME $0A35 (MB_BOOT ends here)",

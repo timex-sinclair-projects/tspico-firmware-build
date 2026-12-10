@@ -270,6 +270,12 @@ jobs:
       - name: Test the Megabank ROM's direct crossing in the Z80 interpreter
         run: python3 src/test/rom_xcross_hosttest.py
 
+      # ROM 2.5's string reader (PS_FAST): the Pico's text printed a piece at
+      # a time through one crossing, the same characters and exits as
+      # PS_READ, reads paced no faster than the ZX ROM's.
+      - name: Test ROM 2.5's string reader in the Z80 interpreter
+        run: python3 src/test/rom_psfast_hosttest.py
+
       # The crossing's hardware test (basic/SD/TAP/test/xcross.bas, run on a
       # 2068 with tools/xcross-hw.py): its DATA lines are xcross.asm beside it
       # assembled, and its three routines against the same modelled late card.

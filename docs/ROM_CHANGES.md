@@ -28,7 +28,7 @@ sources are listed [at the end](#sources).
 | **2.2** | `src/rom/TSPICO-22.ROM`, crc 8363E100 | 2.1 plus a 16th patch (EXROM 20BEh) and two module fixes: `tpi:tape` keeps the printer switch ([TAPE_MODE](#tape_mode-tpitape-keeps-the-printer-switch), #176) and a pre-load of 0 is Report J ([PRELOAD](#preload-a-pre-load-of-0-is-report-j), #179). The module is 1919 bytes, 3000h–377Eh. It shipped with firmware 2.2 and 2.2.1. |
 | **2.3** | `src/rom/TSPICO-23.ROM` until 2.4, crc D7352D58 (as released in 2.3.1) | 2.2 plus four patches and `PS_READ`: keys go to the Pico as typed (0572h) and function 86h/88h goes on round its loop after `N`, the Pico ending it with 03h (21F0h, #227); command pre-headers carry the ROM's version, 23h, in byte 2 (1BB5h and the module); the string reader passes control-code values and bytes ≥ 80h through (045Fh → `PS_READ` at 377Fh, #228). FDD_VERSION 8. It shipped with firmware 2.3 and 2.3.1. |
 | **2.4** | `src/rom/TSPICO-24.ROM`, crc 96D7CEAA | 2.3 plus three patches and module code: COPY goes through the disk hook (19D7h, 25D6h) and MOVE renames ([below](#rom-24-copy-and-move)); `LIST "x"` shows a file and `RESTORE #n` rewinds one (19AFh, 19D0h, [below](#rom-24-list-and-restore)); `OPEN #n,"v:"` opens the v3 card's speech ([below](#rom-24-the-speech-channel), #375) and `OPEN #n,"x:"` a command channel ([below](#rom-24-the-command-channel), #404); `CAT #n` writes a listing into a file ([below](#rom-24-cat-n), #404). Version marker 24h. The module is 2456 bytes, 3000h–3997h, FDD_VERSION 9. Needs the matching firmware. It shipped with firmware 2.4; it is still built and checked in CI as the previous release. |
-| **2.5** | `src/rom/TSPICO-25.ROM`, crc 888F8389 (`TSPICO-MB.ROM`, the Megabank test ROM, until it was promoted) | 2.4 built with `tools/build-rom.py --megabank`: the module assembled `-DMEGABANK`, with the TS-2068 Megabank's code after it, `rchan.asm` at EXROM 2400h, `bankapi.asm` and `xcross.asm` over the RAM bank code, and 20 more patches ([below](#rom-25-the-ts-2068-megabank)). Rebuilt for #446 (no keyboard echo after `INPUT #`, item 7 [below](#rom-25-the-ts-2068-megabank)), #455 (the Pico's text leaves the scroll count alone, item 8), #444 (`CAT ""` sends `tpi:idir`, six bytes at EXROM 3705h in the module) and the direct crossing (item 9); the image in release v2.5 was crc 44F90522, with the same version marker. Version marker 25h, FDD_VERSION 9. It runs with or without the board. This is the release ROM and the slot-1 image. |
+| **2.5** | `src/rom/TSPICO-25.ROM`, crc 677EA944 (`TSPICO-MB.ROM`, the Megabank test ROM, until it was promoted) | 2.4 built with `tools/build-rom.py --megabank`: the module assembled `-DMEGABANK`, with the TS-2068 Megabank's code after it, `rchan.asm` at EXROM 2400h, `bankapi.asm` and `xcross.asm` over the RAM bank code, and 20 more patches ([below](#rom-25-the-ts-2068-megabank)). Rebuilt for #446 (no keyboard echo after `INPUT #`, item 7 [below](#rom-25-the-ts-2068-megabank)), #455 (the Pico's text leaves the scroll count alone, item 8), #444 (`CAT ""` sends `tpi:idir`, six bytes at EXROM 3705h in the module) the direct crossing (item 9) and the reader that prints a piece at a time (item 10); the image in release v2.5 was crc 44F90522, and in v2.5.5 and v2.5.6 888F8389, with the same version marker. Version marker 25h, FDD_VERSION 9. It runs with or without the board. This is the release ROM and the slot-1 image. |
 | **ZX v3** | `src/rom/TSPICO-ZX48-V3.BIN`, from `tspico-zx48-v3.asm` | The ZX v2 Spectrum ROM (crc B3D40C73), with a WAIT_RDY fix and `LOAD "tpi:…"`. |
 | **ZX v4** | `src/rom/TSPICO-ZX48-V4.BIN`, from the same source with `-DZXV=4` | v3 plus `SAVE "tpi:dir"`: it sends the op with bit 7 set and reads the reply in pieces (length 1–255, the bytes, … then 0), so a reply can be longer than 255 bytes. Flash slot 0's image (the flash image and the upgrade UF2) from 2026-10-03. |
 
@@ -720,6 +720,19 @@ What it adds over 2.4:
    the v2 board, the Megabank board fitted for both; every bank switch
    measured, 4,096 over the two boards, had taken effect by the first read.
    Not yet run in 64-column mode, nor on a 2068 without the board.
+10. **The Pico's text a piece at a time.** `PS_READ` (377Fh) is `JP
+   PS_FAST`, a reader at the end of the Megabank code (3E53h) that takes
+   the same bytes and prints the same characters, with the same exits, but
+   gathers up to 32 bytes in a buffer on the stack and prints them with
+   HOME's PR-STRING (21DBh) through one crossing, instead of one crossing a
+   character through `PRINT_A`. The ZX ROM's `TPI_CMD` already printed its
+   pieces this way, and a listing printed about 1.4 times as fast in ZX48
+   mode as on the 2068 (Ryan, 2026-12-09). In the Z80 interpreter the cost
+   on top of RST 10h's own falls from 1,063 T-states a character to 368,
+   most of it a wait before each read that keeps it no faster than the ZX
+   ROM's (217 T): the reads are blind, as before, and the firmware's
+   streams are proven at that pace. `rom_psfast_hosttest.py`; not yet run
+   on a 2068.
 
 The patches (`MB_PATCHES` in build-rom.py), after the 2.4 patches:
 

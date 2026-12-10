@@ -375,7 +375,7 @@ says so (below). The steps, in order:
    `rom_bankapi_hosttest.py` (the Timex bank API, from RAM 6200h and from
    the 64-column copy), `rom_xcross_hosttest.py` (the direct crossing and
    the frame interrupt, against CALL_BANK and HOME's own interrupt routine,
-   with the card's late switch modelled), `xcross_hw_hosttest.py` (the
+   with the card's late switch modelled), `rom_psfast_hosttest.py` (ROM 2.5's string reader, `PS_FAST`: the characters, exits and pacing, a piece a crossing), `xcross_hw_hosttest.py` (the
    crossing's hardware test, `basic/SD/TAP/test/xcross.bas`: its DATA lines
    against its assembly, and its routines) and `rom_rchan_hosttest.py` (the
    `r:` channels, against the firmware's own `ramdisk.Disk`).
@@ -704,7 +704,7 @@ and DOCK slots by the `bank_sm` word, a nibble each
 | Slot | Size | Contents | Source | crc32 |
 |---|---|---|---|---|
 | 0 | 32K | TS-Pico ZX Spectrum ROM v4 | `src/rom/TSPICO-ZX48-V4.BIN` | `083655BF` |
-| 1 | 32K | TS-Pico TS-2068 ROM 2.5 | `src/rom/TSPICO-25.ROM` | `888F8389` |
+| 1 | 32K | TS-Pico TS-2068 ROM 2.5 | `src/rom/TSPICO-25.ROM` | `677EA944` |
 | 2 | 32K | ZX Diagnostics v0.37 | base image | `FA54FB1D` |
 | 3 | 32K | Rodolfo Guerra's TK90/95 ROM | base image | `9554B434` |
 | 4–9 | — | spare | — | — |

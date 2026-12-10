@@ -59,16 +59,16 @@ the Pico Interface BIOS.
 | 1491–1509 | | `HEXDIG`, `STRLEN` |
 | 1511–1528 | to 3769h | the command strings, `MODE_R` |
 | 1530–1543 | 376Ah–3770h | `PRELOAD` |
-| 1545–1563 | 3771h–377Eh | 14 free bytes (`FFh`): `PS_READ` stays at 377Fh. With `-DMEGABANK`, `PS_READ`'s exits `PS_LOOPEND`, `PS_END`, `PS_PUT` (3771h–377Ch, #455), then 2 free |
-| 1565–1636 | 377Fh–37B4h | `PS_READ` (ROM 2.3's string reader) |
-| 1638–1845 | 37B5h–38ECh | `FDD_ENTRY`, `FDD_COPY` (COPY), `FDD_LIST` (LIST), `FDD_RESTORE` (RESTORE), `STRM_REC`, `STR_NEXT`, `HC_USE_ZERO`, `CMD_LIST`, `CMD_CD_MENU` |
-| 1847–1912 | 38EDh–3928h | the speech and command channels' helpers: `SPEC_KIND`, `DV_TEST`, `PUSH_LETTER`, `REC_FLAGS` (#375, #404) |
-| 1914–1919 | 3929h–3931h | `IN_DROP` (#404) |
-| 1921–1981 | 3932h–3997h | `CAT_HASH`, `CMD_CHCAT`: `CAT #n` (#404) |
-| 1983–2889 | 3998h–3E52h | only with `-DMEGABANK`: the Megabank build (`MB_BOOT`, `R_SA`, `R_LD`, `FN_EXT`, `MOVER`, …, `MB_DETECT`, `MB_CALL_HOME`) |
-| 2891–2961 | 3E53h–3EAEh | only with `-DCOL64`: `C64_BOOT` and its `EQU`s ([the TS-Pico 64 build](#the-ts-pico-64-build--dcol64)) |
-| 2964–2965 | 3998h (3E53h) | `FDD_END` |
-| 2967–2979 | 2400h–2C77h | only with `-DMEGABANK`: `RCH_BASE`, `rchan.asm` included, `RCH_END` ([the `r:` channels](#the-r-channels-rchanasm-phase-9)) |
+| 1545–1564 | 3771h–377Eh | 14 free bytes (`FFh`): `PS_READ` stays at 377Fh. With `-DMEGABANK`, the reader's exits `PS_LOOPEND`, `PS_END`, `PS_PUT` (3771h–377Ch, #455; `PS_FAST`'s now), then 2 free |
+| 1566–1632 | 377Fh–37B4h | `PS_READ` (ROM 2.3's string reader); with `-DMEGABANK` a `JP PS_FAST` and 51 free bytes |
+| 1634–1841 | 37B5h–38ECh | `FDD_ENTRY`, `FDD_COPY` (COPY), `FDD_LIST` (LIST), `FDD_RESTORE` (RESTORE), `STRM_REC`, `STR_NEXT`, `HC_USE_ZERO`, `CMD_LIST`, `CMD_CD_MENU` |
+| 1843–1908 | 38EDh–3928h | the speech and command channels' helpers: `SPEC_KIND`, `DV_TEST`, `PUSH_LETTER`, `REC_FLAGS` (#375, #404) |
+| 1910–1915 | 3929h–3931h | `IN_DROP` (#404) |
+| 1917–1977 | 3932h–3997h | `CAT_HASH`, `CMD_CHCAT`: `CAT #n` (#404) |
+| 1979–2994 | 3998h–3ECCh | only with `-DMEGABANK`: the Megabank build (`MB_BOOT`, `R_SA`, `R_LD`, `FN_EXT`, `MOVER`, …, `MB_DETECT`, `MB_CALL_HOME`, then ROM 2.5's string reader `PS_FAST` at 3E53h) |
+| 2996–3066 | 3ECDh–3F28h | only with `-DCOL64`: `C64_BOOT` and its `EQU`s ([the TS-Pico 64 build](#the-ts-pico-64-build--dcol64)) |
+| 3069–3070 | 3998h (3ECDh; 3F29h with `-DCOL64`) | `FDD_END` |
+| 3072–3084 | 2400h–2C77h | only with `-DMEGABANK`: `RCH_BASE`, `rchan.asm` included, `RCH_END` ([the `r:` channels](#the-r-channels-rchanasm-phase-9)) |
 
 Labels inside a routine (`.bare`, `.loop`) are explained with it. Names
 that also exist elsewhere — CALL_HOME, SESSION_SETUP, READ_STATUS_BYTE,
@@ -112,7 +112,7 @@ ROM that moves one fails instead of jumping into the wrong code
 | `OPEN_STREAM` | EXROM 0426h | open stream A (through HOME CHAN-OPEN) |
 | `LOOP_BODY` | EXROM 21E6h | function 86h's loop after its opening |
 | `TSPICO_READ_DATA` | EXROM 2298h | `IN A,(0Eh) / AND A / RET`: one byte from the Pico, no ready-wait, Z for 00h. `PS_READ`'s read |
-| `PRINT_A` | EXROM 05FAh | `LD (IY+52h),FFh` (SCR_CT, so the 2068 never stops with its own "scroll?") then RST 10h through CALL_HOME: what the v1.1 reader printed with. `PS_READ`'s print. It never puts SCR_CT back; ROM 2.5's `PS_READ` does (#455) |
+| `PRINT_A` | EXROM 05FAh | `LD (IY+52h),FFh` (SCR_CT, so the 2068 never stops with its own "scroll?") then RST 10h through CALL_HOME: what the v1.1 reader printed with. `PS_READ`'s print (ROM 2.5's `PS_FAST` prints through HOME's PR-STRING instead). It never puts SCR_CT back; ROM 2.5's reader does (#455) |
 | `THUNK_HX` | HOME 03FCh | the returning HOME→EXROM thunk (named; the module never calls it — HOME's stubs do) |
 | `H_COPY` | HOME 0A02h | HOME's COPY (`EXX / LD HL,1630h / JP 3CE3h`), the screen to the printer: `FDD_COPY` hands it back to the 25D6h hook for a bare COPY (`build-rom.py` checks its bytes) |
 | `H_LIST` | HOME 1545h | HOME's LIST (`LD A,2 / LD (IY+2),0 …`), class 05h: it parses its own `#n` and line number. `FDD_LIST` hands it back to the hook for `LIST`, `LIST n` and `LIST #n`, on both passes |
@@ -137,7 +137,7 @@ ROM that moves one fails instead of jumping into the wrong code
 | `CH_ADD` | 5C5Dh | the next character of the BASIC line: the module's parser |
 | `FLAGS` | 5C3Bh | bit 7: 1 = run time, 0 = syntax check |
 | `TV_FLAG` | 5C3Ch | bit 3: echo the edit line at the next key read. HOME's RDCH (11CFh) sets it before each character, the keyboard's IN_K clears it (0C83h). ROM 2.5's `MB_IN` clears it for every read from a record (#446) |
-| `SCR_CT` | 5C8Ch | the scrolls left before HOME's `scroll?`. `PRINT_A` sets it to FFh; ROM 2.5's `PS_READ` keeps the value it found and puts it back (#455) |
+| `SCR_CT` | 5C8Ch | the scrolls left before HOME's `scroll?`. `PRINT_A` sets it to FFh (ROM 2.5's `PS_FAST` before each piece); ROM 2.5's reader keeps the value it found and puts it back (#455) |
 | `TADDR` | 5C74h | T-ADDR: its low byte is the pre-header's TADDR |
 | `STKEND` | 5C65h | the calculator stack's end: strings are popped from below it, commands built above it |
 | `FRAMES` | 5C78h | the session id's seed |
@@ -1034,6 +1034,11 @@ PS_READ`, and checks the module still puts it at 377Fh (`FIXED_SYMS`). Its
 callers all enter at 045Fh: function 81h (027Ah), 82h (219Eh), and 86h's
 loop (21E7h), which 88h joins.
 
+**In ROM 2.5** (`-DMEGABANK`) `PS_READ` is `JP PS_FAST` and 51 free bytes:
+the same reader, printing a piece at a time ([`PS_FAST`](#ps_fast-3e53h-rom-25),
+below). The body here, and what follows, is ROM 2.3's and 2.4's; the rules
+(value bytes, terminators, exits, SCR_CT) hold for `PS_FAST` unchanged.
+
 ```text
 PS_READ:  PUSH AF                ; the caller's status
 .next:    CALL TSPICO_READ_DATA  ; no ready-wait; Z for 00h
@@ -1073,13 +1078,12 @@ pages its text itself. Up to ROM 2.4 nothing put it back, so after `CAT`,
 `tpi:info`, `tpi:path`, a Replace? question or any other printed answer,
 the program's next 255 scrolls didn't stop either, and a listing printed
 after one ran off the top of the screen. v1.1's reader did the same. In
-ROM 2.5 (`-DMEGABANK`) `PS_READ` starts `LD HL,(SCR_CT) / PUSH HL` after its
-`PUSH AF`, and its two `JR Z`s go to `PS_END` and `PS_LOOPEND` (above),
-which put it back. So the Pico's lines don't count, and the program's `scroll?` comes where
+ROM 2.5 (`-DMEGABANK`) the reader starts `LD HL,(SCR_CT) / PUSH HL` after its
+`PUSH AF`, and its exits go to `PS_END` and `PS_LOOPEND` (above), which put
+it back (`PS_READ`'s own two `JR Z`s did, until `PS_FAST` took over). So the Pico's lines don't count, and the program's `scroll?` comes where
 it would have without them. Putting the count back, rather than setting
 1, keeps a loop that runs a command and then prints from stopping at
-`scroll?` on every pass. In 2.5 `PS_READ` ends with two free bytes where
-`.loopend` and `.end` were, so everything after it stays where it was. HL
+`scroll?` on every pass. HL
 is free: `PRINT_A` may change any register, so no caller keeps one across
 `PS_READ`. A BREAK in the middle of the text leaves SCR_CT at FFh, as
 before. ROM 2.4 keeps v1.1's leak. Found by `tools/emu/probe.py` (#454);
@@ -1160,7 +1164,7 @@ statement and returns, and at run time **`tpi:list x`** goes to the Pico
 Why not scan the expression and look at its type: a scan in syntax mode
 done at run time inserts a second hidden number after each number in the
 line (the line has them already), and a scan in run mode evaluates the
-expression a second time (the comment at 1694–1698). So the test is lexical, and `LIST (a$)` counts as a number:
+expression a second time (the comment at 1690–1694). So the test is lexical, and `LIST (a$)` counts as a number:
 HOME's LIST then says Report C at the syntax pass.
 
 ### `FDD_RESTORE` (3819h)
@@ -1438,6 +1442,95 @@ CALL_BANK's copy of 266 bytes from SP, which on the 2068 sits just below
 whole call: a hang and reset, found by the ZEsarUX smoke test
 (`SAVE "tpi:ram"`) and now caught by `rom_bankapi_hosttest.py`. Reached from EXROM code, where
 chunk 1 is the EXROM.
+
+### `PS_FAST` (3E53h, ROM 2.5)
+
+Only with `-DMEGABANK`: ROM 2.5's string reader. `PS_READ` (377Fh, where
+EXROM 045Fh jumps) is `JP PS_FAST`. It takes the bytes `PS_READ` took and
+prints the characters it printed, with the same exits, but it goes into
+HOME once for a piece of up to `PSB_LEN` bytes instead of once a character.
+
+```text
+PS_FAST:  PUSH AF / LD HL,(SCR_CT) / PUSH HL   ; as PS_READ in 2.5
+          LD HL,-PSB_LEN / ADD HL,SP / LD SP,HL ; the buffer, on the stack
+          LD C,0                               ; no value bytes due
+.piece:   HL = SP (the buffer), B = 0
+.next:    CALL PS_IN                           ; the byte, paced
+          C > 0: DEC C, store it               ; a value byte: never a terminator
+.test:    AND A / JR Z,.end                    ; 00h
+          CP 03h / JR Z,.loopend               ; 03h
+          10h-15h: C = 1; 16h-17h: C = 2       ; INK..OVER, AT/TAB
+.store:   (HL) = A, INC HL, INC B; B = PSB_LEN -> CALL PS_FLUSH, .piece
+.end:     CALL PS_FLUSH, the buffer off the stack, JP PS_END      ; carry clear
+.loopend: CALL PS_FLUSH, the buffer off the stack, JP PS_LOOPEND  ; carry set
+```
+
+**Why.** Each character `PS_READ` printed went through `PRINT_A`, `CALL_HOME`
+and the crossing into HOME and back (`X_CALL`, [the direct crossing](#the-direct-crossing-xcrossasm)):
+1,063 T-states a character on top of RST 10h's own ~1,600 for a letter, in
+the Z80 interpreter. The ZX ROM's `TPI_CMD` reads a piece and prints it with
+its PR-STRING, about 270 T a character on top of RST 10h, so the same
+listing printed about 1.4 times as fast in ZX48 mode (Ryan's report,
+2026-12-09; before the direct crossing, in v2.5.4 and earlier, 3 to 5
+times). `PS_FAST` does what the ZX ROM does: 368 T a character on top of
+RST 10h, most of it the pacing (`PS_IN`), so a 21-line page of 32 columns
+prints in about 0.37 s of Z80 time instead of 0.51 s *(the RST 10h figure is
+the Spectrum ROM's, measured in the interpreter; the 2068's HOME routine is
+the same code, assumed to cost the same; contention not modelled)*.
+
+**The rules it keeps.** Value bytes after a control code (one after
+10h–15h, two after 16h–17h) go into the piece unexamined, as `PS_READ`
+passed them; only 00h and 03h end the text; 80h–FFh are printed. A code
+and its values may fall in two pieces: RST 10h keeps a code's state between
+calls in the channel's output address, as it did between `PRINT_A`'s calls.
+Nothing is read past the terminator. SCR_CT is FFh while a piece prints and
+the program's count comes back at either exit (#455).
+
+**Where the buffer is.** 32 bytes below the stack pointer, so in RAM
+whatever the board maps in chunks 2–7, and visible to HOME: the crossing
+changes chunks 0–1 only. An interrupt pushes below it. A BREAK or error in
+the middle leaves through HOME's error path, which resets the stack, as it
+did with `PS_READ`.
+
+Tested in the Z80 interpreter on the committed image by
+[`rom_psfast_hosttest.py`](../../../src/test/rom_psfast_hosttest.py) (25
+texts, with and without a board, from the 64-column copy of the bank code,
+and with the card's late switch), and through function 86h by
+[`rom_fn86_hosttest.py`](../../../src/test/rom_fn86_hosttest.py). Not yet
+run on a 2068.
+
+| Name | Value | What |
+|---|---|---|
+| `PSB_LEN` | 32 | a piece: one crossing for this many bytes. The ZX ROM's pieces are up to 255; 32 already brings the crossing down to about 28 T a character, and keeps the buffer small on the 2068's stack |
+| `PS_DLY` | 6 | `PS_IN`'s turns of `DEC E / JR NZ`: with the loop, about 220 T from one read to the next |
+| `H_PR_STRING` | 21DBh | HOME's PR-STRING (`LD A,B / OR C / DEC BC / RET Z / LD A,(DE) / INC DE / RST 10h / JR`), DE = the text, BC = its length. `build-rom.py` checks the bytes (`MB_ANCHORS`) |
+
+### `PS_FLUSH`
+
+Prints the B bytes in the buffer, if any: SCR_CT = FFh, BC = B, DE = the
+buffer (SP + 4 there, past the saved BC and the return), then the
+`CALL_HOME` preamble (`.pr`: `PUSH IX / EXX / LD HL,H_PR_STRING / JP
+CALL_HOME`) runs HOME's PR-STRING. Keeps C, the value bytes still due:
+PR-STRING and RST 10h may change any register.
+
+### `PS_IN`
+
+`LD E,PS_DLY`, `DEC E / JR NZ` until 0, then `JP TSPICO_READ_DATA` (`IN
+A,(0Eh) / AND A / RET`). Keeps BC and HL.
+
+**Why the wait.** `PS_READ` read a byte about every 2,700 T: RST 10h came
+between reads. `PS_FAST` reads a whole piece between prints, and every read
+is blind: an empty FIFO reads 00h and silently ends the text. So it reads
+no faster than the ZX ROM's `TPI_CMD` (217 T a byte, [zx48.md](zx48.md#tpi_dly)),
+which both boards' streams keep ahead of: the firmware builds each message
+and page in RAM and feeds the FIFO by DMA on v2 and through the tsbus queue
+on v3 (`CMD_SEND`, [../firmware/tspico-bus.md](../firmware/tspico-bus.md)).
+`rom_psfast_hosttest.py` checks no two reads are closer than 217 T. Where
+there is no DMA channel (`CAN_STREAM()` false), `CMD_SEND` feeds the FIFO
+a byte at a time from Python, and a garbage collection longer than the
+FIFO's four bytes (about 0.25 ms at this pace) would end the text early;
+`PS_READ`'s pace hid that for about 3 ms *(not seen; the release firmware
+has a DMA channel on both boards)*.
 
 ### `FR_TEST`
 
@@ -1727,7 +1820,8 @@ were. It fills the 263 bytes exactly (an `ASSERT` at 6307h).
 
 Why. CALL_BANK is general: a 19-byte frame, the caller's parameters copied
 down and back, SAVE_STATUS (17 port reads), BANK_ENABLE, RESTORE_STATUS.
-The EXROM calls HOME once for every character the module prints, and none
+The EXROM called HOME once for every character the module printed (until
+`PS_FAST`, which calls it once a 32-byte piece), and none
 of those calls has parameters or leaves HOME's chunks 0–1: all that has to
 change is F4h's bits 0–1 and FFh bit 7. Timex's interrupt handler did the
 same work for HOME's keyboard scan, 60 times a second while the EXROM was

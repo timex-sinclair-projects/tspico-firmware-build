@@ -19,7 +19,9 @@ data port a queue the model refills when the Z80 sends a key) and checks:
     ROM 2.4 (TSPICO-24.ROM) for contrast leaves it at FFh.
 
 HOME is not modelled, so the calls into it are trapped: $05FA (print A through
-RST 10h) records A and sets SCR_CT to FFh, as its first instruction does; $04F1 (open the main screen) and $03C1 (KEY-SCAN, DE = FFFFh:
+RST 10h) records A and sets SCR_CT to FFh, as its first instruction does;
+CALL_HOME ($03DD) with HOME's PR-STRING ($21DB) for its target -- ROM 2.5's
+reader, PS_FAST, printing a piece -- records the BC bytes at DE; $04F1 (open the main screen) and $03C1 (KEY-SCAN, DE = FFFFh:
 no key held) return; BRK_TEST ($2327, which reads IY) says no BREAK; and
 POLL_KEYPRESS ($0546) is entered past its IY prologue at $0566 with a key in
 LAST_K, so the case logic under test runs as it is in the ROM.
@@ -44,6 +46,8 @@ SCR_CT = 0x5C8C
 DONE = 0xFF00
 LAST_K = 0x5C08
 PRINT_A = 0x05FA
+CALL_HOME = 0x03DD          # PUSH IX / EXX / LD HL,target / JP here
+H_PR_STRING = 0x21DB        # HOME PR-STRING: DE = the text, BC = its length
 OPEN_MAIN = 0x04F1
 KEY_SCAN = 0x03C1
 BRK_TEST = 0x2327
@@ -100,6 +104,15 @@ def run(rom, pc, tx, keys=(), replies=(), a=0, scr=None):
         if cpu.pc == PRINT_A:
             printed.append(cpu.a)
             mem[SCR_CT] = 0xFF                            # LD (IY+52h),FFh
+            cpu.pc = cpu.pop()
+        elif cpu.pc == CALL_HOME and (cpu.h << 8 | cpu.l) == H_PR_STRING:
+            # the caller's registers are in the alternate set (the preamble's EXX)
+            bc, de = cpu.alt[1], cpu.alt[2]
+            printed.extend(mem[(de + i) & 0xFFFF] for i in range(bc))
+            main = [cpu.get_rp(0), cpu.get_rp(1), cpu.get_rp(2)]
+            cpu.set_rp(0, cpu.alt[1]); cpu.set_rp(1, cpu.alt[2]); cpu.set_rp(2, cpu.alt[3])
+            cpu.alt[1:4] = main                           # EXX back, as CALL_HOME does
+            cpu.ix = cpu.pop()                            # the preamble's PUSH IX
             cpu.pc = cpu.pop()
         elif cpu.pc in (OPEN_MAIN,):
             cpu.pc = cpu.pop()
