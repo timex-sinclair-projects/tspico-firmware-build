@@ -2714,9 +2714,11 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
             else:
                 c += 1
 
-        elif msg[i] == '\\':
-            if i+1 < n and msg[i+1] == '*':
+        elif msg[i] == '\\' and i+1 < n: # Copyright (\*)
+            if msg[i+1] == '*':
                 ch = 127
+                i += 1
+            elif msg[i+1] == '\\': # Escaped backslash (\\)
                 i += 1
             c += 1
 
@@ -5942,7 +5944,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
     if msg:
         if st != _1_OK:
             LOG(msg,lv)
-        SEND_MSG2(msg, st, False)
+        SEND_MSG2(msg, st, False, True)
     else:
         SEND_STATUS(st)
     return
