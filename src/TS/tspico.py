@@ -2685,11 +2685,12 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                 # 2.2 took them for the end of the page or loop. A value RST
                 # 10h refuses (Report K mid-text), and every code in other
                 # text, is dropped with its value byte.
-                if colour and i + 1 < n and ord(msg[i+1]) in ATTR_VALUES[ch - 0x10]:
-                    wrt(ch)
-                    wrt(ord(msg[i+1]))
                 i += 1
-                continue
+                if colour and i < n and ord(msg[i]) in ATTR_VALUES[ch - 0x10]:
+                    wrt(ch)
+                    ch = ord(msg[i])
+                else:
+                    continue
 
             else:
                 ch = 0x3F   # '?'
@@ -5881,21 +5882,21 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('can press 1-9 or 0 to scroll')
         M.append('only 1-10 lines at a time.')
         M.append('')
-        M.append(CYANP_ + '----------- Navigate -----------')
+        M.append(CYANP_ + '----------- Navigate -----------' + PLAIN_)
         M.append(BLUE_ + 'MOVE TO "fname"' + PLAIN_ + '  Change to dir.')
         M.append(BLUE_ + 'MOVE TO ""     ' + PLAIN_ + '  Pick a dir.')
         M.append(BLUE_ + 'MOVE TO "-"    ' + PLAIN_ + '  Previous dir.')
         M.append(BLUE_ + 'SAVE "tpi:path"' + PLAIN_ + '  Show cur. dir.')
         M.append('An fname can use ? and * to')
         M.append('match a single file.')
-        M.append(MAGENTA_ + '------ Directory Catalog -------')
+        M.append(CYANP_ + '------ Directory Catalog -------')
         M.append(BLUE_ + 'CAT        ' + PLAIN_ + '      See the dir.')
         M.append(BLUE_ + 'CAT ""     ' + PLAIN_ + '      Pick a file')
         M.append(BLUE_ + 'CAT "fspec"' + PLAIN_ + '      List some files')
         M.append('An fspec can use ? and * to')
         M.append('match multiple files:')
         M.append('  "foo.tap", "*.tap", "fo?.tap"')
-        M.append(CYANP_ + '     --< Mount a File >--       ')
+        M.append(CYANP_ + '         Mount a File           ')
         M.append(BLUE_ + 'LOAD "tpi:fname"' + PLAIN_ + '  Mount by name')
         M.append(BLUE_ + 'LOAD "tpi:nn"   ' + PLAIN_ + '  Mount by index')
         M.append('Mount a .tap, .dck, .rom, or')
@@ -5947,7 +5948,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
             M.append('External commands loaded are:')
             for e in EXT_SA_FUNCT:
                 M.append('  "%s"' % e)
-            M.append(CYANP_ + '')
+            M.append('')
         msg = chr(13).join(M)
         
     if msg:
