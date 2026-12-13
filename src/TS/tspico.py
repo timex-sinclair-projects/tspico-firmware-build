@@ -2741,8 +2741,8 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
         # line is counted and the overflow carried over, and no CR is written
         # (the print position is already on the next line). Found together
         # with the width fix above (2026-09-30 audit).
-        if c >= 32:
-
+        #if c >= 32:
+        if c >= 32 and (not colour or (i+1<n and (msg[i+1] < chr(0x10) or msg[i+1] > chr(0x15)))):
             l += 1
 
             if c > 32:
@@ -5888,20 +5888,20 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append(BLUE_ + 'SAVE "tpi:path"' + PLAIN_ + '  Show cur. dir.')
         M.append('An fname can use ? and * to')
         M.append('match a single file.')
-        M.append(CYANP_ + '------ Directory Catalog -------')
+        M.append(MAGENTA_ + '------ Directory Catalog -------')
         M.append(BLUE_ + 'CAT        ' + PLAIN_ + '      See the dir.')
         M.append(BLUE_ + 'CAT ""     ' + PLAIN_ + '      Pick a file')
         M.append(BLUE_ + 'CAT "fspec"' + PLAIN_ + '      List some files')
         M.append('An fspec can use ? and * to')
         M.append('match multiple files:')
         M.append('  "foo.tap", "*.tap", "fo?.tap"')
-        M.append(GREENP_ + '-------- Mount a File ----------')
+        M.append(CYANP_ + '     --< Mount a File >--       ')
         M.append(BLUE_ + 'LOAD "tpi:fname"' + PLAIN_ + '  Mount by name')
         M.append(BLUE_ + 'LOAD "tpi:nn"   ' + PLAIN_ + '  Mount by index')
         M.append('Mount a .tap, .dck, .rom, or')
         M.append('.bin type to work with.')
         M.append('Unmount with: ' + BLUE_ + 'SAVE "tpi:close"' + PLAIN_)
-        M.append(GREENP_ + '------ LOAD From Mounted -------')
+        M.append(CYANP_ + '------ LOAD From Mounted -------')
         M.append(PLAIN_ + 'Use LOAD as with tape for .tap:')
         M.append(BLUE_ + '  LOAD ""  or LOAD "name"' + PLAIN_)
         M.append('Use SAVE/VERIFY/MERGE also.')
@@ -5947,7 +5947,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
             M.append('External commands loaded are:')
             for e in EXT_SA_FUNCT:
                 M.append('  "%s"' % e)
-            M.append('')
+            M.append(CYANP_ + '')
         msg = chr(13).join(M)
         
     if msg:
