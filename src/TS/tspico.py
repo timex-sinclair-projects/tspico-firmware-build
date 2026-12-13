@@ -2658,16 +2658,16 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
 
         if ch < 32:
 
-            if ch == 0x0D:
-                if i+1 < n and msg[i+1] == '\n':
+            if ch == 0x0D: # CR, Timex EOL
+                if i+1 < n and msg[i+1] == '\n': # CR+LF, PC EOL
                     i += 1
                 c = 32
 
-            elif ch == 0x0A:
+            elif ch == 0x0A: # LF, Unix/Mac EOL
                 ch = 0x0D
                 c = 32
 
-            elif ch == 0x08:
+            elif ch == 0x08: # Backspace
                 if l > 0 or c > 0:
                     if c == 0:
                         c = 31
@@ -2742,27 +2742,39 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
         # line is counted and the overflow carried over, and no CR is written
         # (the print position is already on the next line). Found together
         # with the width fix above (2026-09-30 audit).
-        #if c >= 32:
-        if c >= 32 and (not colour or (i+1<n and (msg[i+1] < chr(0x10) or msg[i+1] > chr(0x15)))):
+        if c >= 32:
+            if colour and (i+1<n and (msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15))):
+                LOG("Got color code after col 32, line %d" % l,0)
+                continue # go print the codes, then back to here
             l += 1
 
             if c > 32:
                 c -= 32                              # the part of the keyword that wrapped
+                LOG("Wrapped %d chars, line %d" % (c, l-1), 0)
             else:
                 c = 0
 
                 if ch == 0x0D:
                     if i == 0 or (i == 1 and msg[1] == '\n'):
                         l -= 1
+                    LOG("Line ended on 0x0D, line %d" % (l-1), 0)
+                elif ch == 0x0A:
+                    if i == 0 or (i == 1 and msg[1] == '\n'):
+                        l -= 1
+                    LOG("Line ended on 0x0A, line %d" % (l-1), 0)
                 else:
+                    # Line ended not from a newline ch
                     if i + 1 < n:
-                        if msg[i+1] == '\r':
-                            if i + 2 < n and msg[i+2] == '\n':
+                        # Look for newline right after non-newline char at col 32 and skip it
+                        if msg[i+1] == '\r': # CR
+                            if i + 2 < n and msg[i+2] == '\n': # CR+LF
                                 i += 1
                             i += 1
-                        elif msg[i+1] == '\n':
+                            LOG("Newline after col 32, line %d" % (l-1), 0)
+                        elif msg[i+1] == '\n': # LF
                             i += 1
-                    wrt(0x0D)
+                            LOG("Newline after col 32, line %d" % (l-1), 0)
+                    #wrt(0x0D)
 
             # Prompt at the page's end unless what's left fits on the line or
             # two the screen can still scroll: under 34 characters AND at most
@@ -5889,20 +5901,20 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append(BLUE_ + 'SAVE "tpi:path"' + PLAIN_ + '  Show cur. dir.')
         M.append('An fname can use ? and * to')
         M.append('match a single file.')
-        M.append(CYANP_ + '------ Directory Catalog -------')
+        M.append(CYANP_ + '------ Directory Catalog -------' + PLAIN_)
         M.append(BLUE_ + 'CAT        ' + PLAIN_ + '      See the dir.')
         M.append(BLUE_ + 'CAT ""     ' + PLAIN_ + '      Pick a file')
         M.append(BLUE_ + 'CAT "fspec"' + PLAIN_ + '      List some files')
         M.append('An fspec can use ? and * to')
         M.append('match multiple files:')
         M.append('  "foo.tap", "*.tap", "fo?.tap"')
-        M.append(CYANP_ + '         Mount a File           ')
+        M.append(CYANP_ + '         Mount a File           ' + PLAIN_)
         M.append(BLUE_ + 'LOAD "tpi:fname"' + PLAIN_ + '  Mount by name')
         M.append(BLUE_ + 'LOAD "tpi:nn"   ' + PLAIN_ + '  Mount by index')
         M.append('Mount a .tap, .dck, .rom, or')
         M.append('.bin type to work with.')
         M.append('Unmount with: ' + BLUE_ + 'SAVE "tpi:close"' + PLAIN_)
-        M.append(CYANP_ + '------ LOAD From Mounted -------')
+        M.append(CYANP_ + '------ LOAD From Mounted -------' + PLAIN_)
         M.append(PLAIN_ + 'Use LOAD as with tape for .tap:')
         M.append(BLUE_ + '  LOAD ""  or LOAD "name"' + PLAIN_)
         M.append('Use SAVE/VERIFY/MERGE also.')
@@ -5910,7 +5922,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('Inside another: ' + BLUE_ + 'CAT "fname.tap"' + PLAIN_)
         M.append('For .dck/.rom/.bin, use ' + BLUE_ + 'LOAD ""' + PLAIN_)
         M.append('to start the DCK or ROM loader.')
-        M.append(CYANP_ + '------ More Disk Commands ------')
+        M.append(CYANP_ + '------ More Disk Commands ------' + PLAIN_)
         M.append(BLUE_ + 'MOVE "fname" TO "new" ' + PLAIN_ + '   Rename')
         M.append(BLUE_ + 'MOVE "fspec" TO "dir" ' + PLAIN_ + '   Move')
         M.append(BLUE_ + 'COPY "fspec" TO "dest"' + PLAIN_ + '   Copy')
@@ -5919,7 +5931,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append(BLUE_ + 'FORMAT ":label"' + PLAIN_ + '   Label SD card')
         M.append(BLUE_ + 'ERASE "fspec"  ' + PLAIN_ + '   Erase file(s)')
         M.append(BLUE_ + 'LIST "fname"   ' + PLAIN_ + '   Display a file')
-        M.append(CYANP_ + '-------- Other Commands --------')
+        M.append(CYANP_ + '-------- Other Commands --------' + PLAIN_)
         M.append(BLUE_ + 'SAVE "tpi:sdcard"' + PLAIN_)
         M.append('  SAVE/LOAD using the SD card')
         M.append(BLUE_ + 'SAVE "tpi:tape"' + PLAIN_)
@@ -5930,7 +5942,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('  Show verbose command results.')
         M.append(BLUE_ + 'SAVE "tpi:info"' + PLAIN_)
         M.append('  System info summary')
-        M.append(CYANP_ + '------- Topics for More --------')
+        M.append(CYANP_ + '------- Topics for More --------' + PLAIN_)
         M.append(PLAIN_ + '  - boot        - Mounting')
         M.append('  - dock        - Printing')
         M.append('  - log         - Streams')
