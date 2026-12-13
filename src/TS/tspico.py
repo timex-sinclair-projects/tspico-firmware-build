@@ -5853,6 +5853,10 @@ def GETHELP(pre, cmd):                                                 # Shows T
 
     else:
         #         01234567890123456789012345678901
+        BLUEP_ = PAPER_ + "\x01" + INK_ + "\x09"
+        REDP_  = PAPER_ + "\x02" + INK_ + "\x09"
+        MAGENTAP_ = PAPER_ + "\x03" + INK_ + "\x09"
+        GREENP_ = PAPER_ + "\x04" + INK_ + "\x09"
         CYANP_ = PAPER_ + "\x05" + INK_ + "\x09"
         #  out.append(PAPER_ + "\x05" + INK_ + "\x09" + row[:3] + PLAIN_ + row[3:])
         M =     [INV1_ + ' TS-Pico Quick Help ' + INV0_]
@@ -5884,20 +5888,20 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append(BLUE_ + 'SAVE "tpi:path"' + PLAIN_ + '  Show cur. dir.')
         M.append('An fname can use ? and * to')
         M.append('match a single file.')
-        M.append(INV1_ + '------ Directory Catalog -------' + INV0_)
-        M.append(CYAN_ + 'CAT        ' + PLAIN_ + '      See the dir.')
+        M.append(CYANP_ + '       Directory Catalog        ' + PLAIN_)
+        M.append(BLUE_ + 'CAT        ' + PLAIN_ + '      See the dir.')
         M.append(BLUE_ + 'CAT ""     ' + PLAIN_ + '      Pick a file')
         M.append(BLUE_ + 'CAT "fspec"' + PLAIN_ + '      List some files')
         M.append('An fspec can use ? and * to')
         M.append('match multiple files:')
         M.append('  "foo.tap", "*.tap", "fo?.tap"')
-        M.append(CYANP_ + '-------- Mount a File ----------' + PLAIN_)
+        M.append(GREENP_ + '-------- Mount a File ----------' + PLAIN_)
         M.append(BLUE_ + 'LOAD "tpi:fname"' + PLAIN_ + '  Mount by name')
         M.append(BLUE_ + 'LOAD "tpi:nn"   ' + PLAIN_ + '  Mount by index')
         M.append('Mount a .tap, .dck, .rom, or')
         M.append('.bin type to work with.')
         M.append('Unmount with: ' + BLUE_ + 'SAVE "tpi:close"' + PLAIN_)
-        M.append(CYANP_ + '------ LOAD From Mounted -------' + PLAIN_)
+        M.append(INV1_ + '       LOAD From Mounted        ' + INV0_)
         M.append('Use LOAD as with tape for .tap:')
         M.append('  LOAD ""  or LOAD "name"')
         M.append('Use SAVE/VERIFY/MERGE also.')
@@ -5905,16 +5909,16 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('Inside another: ' + BLUE_ + 'CAT "fname.tap"' + PLAIN_)
         M.append('For .dck/.rom/.bin, use ' + BLUE_ + 'LOAD ""' + PLAIN_)
         M.append('to start the DCK or ROM loader.')
-        M.append(CYANP_ + '------ More Disk Commands ------' + PLAIN_)
+        M.append(BLUEP_ + '------ More Disk Commands ------' + PLAIN_)
         M.append(BLUE_ + 'MOVE "fname" TO "new" ' + PLAIN_ + '   Rename')
-        M.append(RED_ + 'MOVE "fspec" TO "dir" ' + PLAIN_ + '   Move')
-        M.append(MAGENTA_ + 'COPY "fspec" TO "dest"' + PLAIN_ + '   Copy')
-        M.append(GREEN_ + 'FORMAT "name"  ' + PLAIN_ + '   New .tap file')
-        M.append(CYAN_ + 'FORMAT "dir/"  ' + PLAIN_ + '   New directory')
+        M.append(BLUE_ + 'MOVE "fspec" TO "dir" ' + PLAIN_ + '   Move')
+        M.append(BLUE_ + 'COPY "fspec" TO "dest"' + PLAIN_ + '   Copy')
+        M.append(BLUE_ + 'FORMAT "name"  ' + PLAIN_ + '   New .tap file')
+        M.append(BLUE_ + 'FORMAT "dir/"  ' + PLAIN_ + '   New directory')
         M.append(BLUE_ + 'FORMAT ":label"' + PLAIN_ + '   Label SD card')
         M.append(BLUE_ + 'ERASE "fspec"  ' + PLAIN_ + '   Erase file(s)')
         M.append(BLUE_ + 'LIST "fname"   ' + PLAIN_ + '   Display a file')
-        M.append(CYANP_ + '-------- Other Commands --------' + PLAIN_)
+        M.append(REDP_ + '-------- Other Commands --------' + PLAIN_)
         M.append(BLUE_ + 'SAVE "tpi:sdcard"' + PLAIN_)
         M.append('  SAVE/LOAD using the SD card')
         M.append(BLUE_ + 'SAVE "tpi:tape"' + PLAIN_)
@@ -5925,7 +5929,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('  Show verbose command results.')
         M.append(BLUE_ + 'SAVE "tpi:info"' + PLAIN_)
         M.append('  System info summary')
-        M.append(CYANP_ + '------- Topics for More --------' + PLAIN_)
+        M.append(MAGENTAP_ + '------- Topics for More --------' + PLAIN_)
         M.append('  - boot        - Mounting')
         M.append('  - dock        - Printing')
         M.append('  - log         - Streams')
