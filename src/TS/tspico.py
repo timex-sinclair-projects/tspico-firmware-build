@@ -2750,37 +2750,35 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
         # (the print position is already on the next line). Found together
         # with the width fix above (2026-09-30 audit).
         if c >= 32:
-            # if colour and (i+1<n and (msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15))):
-            #     LOG("Got color code after col 32, line %d" % l,0)
-            #     continue # go print the codes, then back to here
+            if colour and (i+1<n and (msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15))):
+                LOG("Got color code after col 32, line %d" % l,0)
+                continue # go print the codes, then back to here
             l += 1
 
             if c > 32:
                 c -= 32                              # the part of the keyword that wrapped
-                LOG("Wrapped %d chars, line %d" % (c, l-1), 0)
             else:
                 c = 0
 
                 if ch == 0x0D:
                     if i == 0 or (i == 1 and msg[1] == '\n'):
                         l -= 1
-                    LOG("Line ended on 0x0D, line %d" % (l-1), 0)
                 elif ch == 0x0A:
+                    # We shouldn't have this case since all line ending types
+                    # for the current ch are changed to 0x0D.
                     if i == 0 or (i == 1 and msg[1] == '\n'):
                         l -= 1
-                    LOG("Line ended on 0x0A, line %d" % (l-1), 0)
                 else:
                     # Line ended not from a newline ch
                     if i + 1 < n:
-                        # Look for newline right after non-newline char at col 32 and skip it
+                        # Look for newline right after non-newline char at col 32 and skip it.
+                        # Here we have to check all line ending types when looking ahead.
                         if msg[i+1] == '\r': # CR
                             if i + 2 < n and msg[i+2] == '\n': # CR+LF
                                 i += 1
                             i += 1
-                            LOG("Newline after col 32, line %d" % (l-1), 0)
                         elif msg[i+1] == '\n': # LF
                             i += 1
-                            LOG("Newline after col 32, line %d" % (l-1), 0)
                     #wrt(0x0D)
 
             # Prompt at the page's end unless what's left fits on the line or
@@ -2850,7 +2848,7 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     wrt(0x08)
                 if colour:
                     # Put back current ink and paper attributes
-                    for m in PAPER_ + "%c" % paper + INK_ + "%c" % ink:
+                    for m in "%s%s%s%s" % (PAPER_, paper, INK_, ink):
                         wrt(ord(m))
 
     wrt(end_char)
