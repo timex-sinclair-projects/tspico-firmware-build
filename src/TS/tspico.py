@@ -436,6 +436,8 @@ sd_space = None                                                                #
 # are dropped, as before.
 INK_ = "\x10"
 PAPER_ = "\x11"
+INV1_ = "\x14\x01"
+INV0_ = "\x14\x00"
 # The values RST 10h takes after INK, PAPER, FLASH, BRIGHT, INVERSE and OVER
 # (10h-15h); anything else is Report K (see SEND_MSG2).
 ATTR_VALUES = (tuple(range(10)), tuple(range(10)), (0, 1, 8), (0, 1, 8), (0, 1), (0, 1))
@@ -5850,10 +5852,8 @@ def GETHELP(pre, cmd):                                                 # Shows T
         ACTIVATE_MQ()
 
     else:
-        CYANP_ = PAPER_ + "\0x05" + INK_ + "\0x00"
-        INV1_ = "\x14\0x01"
-        INV0_ = "\x14\0x00"
         #         01234567890123456789012345678901
+        CYANP_ = PAPER_ + "\x05" + INK_ + "\x09"
         #  out.append(PAPER_ + "\x05" + INK_ + "\x09" + row[:3] + PLAIN_ + row[3:])
         M =     [INV1_ + ' TS-Pico Quick Help ' + INV0_]
         #M.append('================================')
@@ -5877,11 +5877,11 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('can press 1-9 or 0 to scroll')
         M.append('only 1-10 lines at a time.')
         M.append('')
-        M.append(PAPER_ + "\0x05" + INK_ + "\0x00" + '----------- Navigate -----------' + PLAIN_)
+        M.append(CYANP_ + '----------- Navigate -----------' + PLAIN_)
         M.append(BLUE_ + 'MOVE TO "fname"' + PLAIN_ + '  Change to dir.')
-        M.append(RED_  + 'MOVE TO ""     ' + PLAIN_ + '  Pick a dir.')
-        M.append(MAGENTA_ + 'MOVE TO "-"    ' + PLAIN_ + '  Previous dir.')
-        M.append(GREEN_ + 'SAVE "tpi:path"' + PLAIN_ + '  Show cur. dir.')
+        M.append(BLUE_ + 'MOVE TO ""     ' + PLAIN_ + '  Pick a dir.')
+        M.append(BLUE_ + 'MOVE TO "-"    ' + PLAIN_ + '  Previous dir.')
+        M.append(BLUE_ + 'SAVE "tpi:path"' + PLAIN_ + '  Show cur. dir.')
         M.append('An fname can use ? and * to')
         M.append('match a single file.')
         M.append(INV1_ + '------ Directory Catalog -------' + INV0_)
