@@ -2612,6 +2612,8 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
     end_char = LOOP_END                                # 0x03: end of the 0x86 loop
 
     scroll = "Scroll? (Y/n)"
+    paper = chr(8)
+    ink   = chr(8)
 
     s = len(scroll) + 6
     n = len(msg)
@@ -2688,6 +2690,11 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                 i += 1
                 if colour and i < n and ord(msg[i]) in ATTR_VALUES[ch - 0x10]:
                     wrt(ch)
+                    # Keep track of current INK and PAPER
+                    if ch == 0x10:
+                        ink = ch
+                    elif ch == 0x11:
+                        paper = ch
                     ch = ord(msg[i])
                 else:
                     continue
@@ -2743,9 +2750,9 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
         # (the print position is already on the next line). Found together
         # with the width fix above (2026-09-30 audit).
         if c >= 32:
-            if colour and (i+1<n and (msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15))):
-                LOG("Got color code after col 32, line %d" % l,0)
-                continue # go print the codes, then back to here
+            # if colour and (i+1<n and (msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15))):
+            #     LOG("Got color code after col 32, line %d" % l,0)
+            #     continue # go print the codes, then back to here
             l += 1
 
             if c > 32:
@@ -2786,6 +2793,13 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                             - msg.count("\r\n", i + 1) > 1):
                 # Scroll-prompt path (inline-wrt style).
                 l = 0
+                if colour: # Reset color for prompt. Breaks color if msg meant for color to continue.
+                    # We could look for the INK and PAPER codes and keep track
+                    # of those colors so we can reset them after we erase the
+                    # prompt. Before we see any codes, we don't know what the 
+                    # colors are, but we can use 08/08 until we do. 
+                    for m in NORMAL_:
+                        wrt(ord(m))
                 for m in "(%2d%%) " % ((i * 100) // n):
                     wrt(ord(m))
                 for m in scroll:
@@ -2834,6 +2848,10 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     wrt(0x08)
                     wrt(0x20)
                     wrt(0x08)
+                if colour:
+                    # Put back current ink and paper attributes
+                    for m in PAPER_ + "%c" % paper + INK_ + "%c" % ink:
+                        wrt(ord(m))
 
     wrt(end_char)
     CMD_SEND(ob, True)
