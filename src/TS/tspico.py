@@ -446,6 +446,9 @@ NORMAL_ = PAPER_ + "\x08" + INK_ + "\x08"
 # PLAIN_ follows them.
 BLUE_ = PAPER_ + "\x07" + INK_ + "\x01"
 RED_ = PAPER_ + "\x07" + INK_ + "\x02"
+MAGENTA_ = PAPER_ + "\x07" + INK_ + "\x03"
+GREEN_ = PAPER_ + "\x07" + INK_ + "\x04"
+CYAN_ = PAPER_ + "\x07" + INK_ + "\x05"
 # The rest of a listing: the screen's paper with INK 9, black or white to
 # suit it, so the user's own ink (black on a blue screen, say) can't make it
 # hard to read (#370). Every listing ends with NORMAL_.
@@ -5848,11 +5851,8 @@ def GETHELP(pre, cmd):                                                 # Shows T
 
     else:
         CYANP_ = PAPER_ + "\0x05" + INK_ + "\0x00"
-        MAGENTA_ = PAPER_ + "\0x07" + INK_ + "\0x03"
-        GREEN_ = PAPER_ + "\0x07" + INK_ + "\0x04"
-        CYAN_ = PAPER_ + "\0x07" + INK_ + "\0x05"
-        INV1_ = "\x11\0x01"
-        INV0_ = "\x11\0x00"
+        INV1_ = "\x14\0x01"
+        INV0_ = "\x14\0x00"
         #         01234567890123456789012345678901
         #  out.append(PAPER_ + "\x05" + INK_ + "\x09" + row[:3] + PLAIN_ + row[3:])
         M =     [INV1_ + ' TS-Pico Quick Help ' + INV0_]
