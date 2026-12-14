@@ -2689,15 +2689,17 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                 # text, is dropped with its value byte.
                 i += 1
                 if colour and i < n and ord(msg[i]) in ATTR_VALUES[ch - 0x10]:
-                    wrt(ch)
                     # Keep track of current INK and PAPER
                     if ch == 0x10:
                         ink = ch
+                        LOG("Ink is now %d" % ch, 0)
                     elif ch == 0x11:
                         paper = ch
+                        LOG("Paper is now %d" % ch, 0)
+                    wrt(ch)
                     ch = ord(msg[i])
-                else:
-                    continue
+                    wrt(ch)
+                continue
 
             else:
                 ch = 0x3F   # '?'
@@ -2750,9 +2752,9 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
         # (the print position is already on the next line). Found together
         # with the width fix above (2026-09-30 audit).
         if c >= 32:
-            if colour and (i+1<n and (msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15))):
-                LOG("Got color code after col 32, line %d" % l,0)
-                continue # go print the codes, then back to here
+            # if colour and (i+1<n and (msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15))):
+            #     LOG("Got color code after col 32, line %d" % l,0)
+            #     continue # go print the codes, then back to here
             l += 1
 
             if c > 32:
@@ -2761,11 +2763,6 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                 c = 0
 
                 if ch == 0x0D:
-                    if i == 0 or (i == 1 and msg[1] == '\n'):
-                        l -= 1
-                elif ch == 0x0A:
-                    # We shouldn't have this case since all line ending types
-                    # for the current ch are changed to 0x0D.
                     if i == 0 or (i == 1 and msg[1] == '\n'):
                         l -= 1
                 else:
@@ -2779,7 +2776,7 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                             i += 1
                         elif msg[i+1] == '\n': # LF
                             i += 1
-                    #wrt(0x0D)
+                    wrt(0x0D)
 
             # Prompt at the page's end unless what's left fits on the line or
             # two the screen can still scroll: under 34 characters AND at most
@@ -2852,8 +2849,8 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     # Put back current ink and paper attributes
                     a = "%s%s%s%s" % (PAPER_, paper, INK_, ink)
                     LOG(a, 0)
-                    for m in a:
-                        wrt(ord(m))
+                    #for m in a:
+                    #    wrt(ord(m))
 
     wrt(end_char)
     CMD_SEND(ob, True)
