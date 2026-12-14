@@ -2754,7 +2754,7 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
         # (the print position is already on the next line). Found together
         # with the width fix above (2026-09-30 audit).
         if c >= 32:
-            if colour and i+2<n and msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15) and ord(msg[i+2]) in ATTR_VALUES[msg[i+1] - 0x10]:
+            if colour and i+2<n and msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15) and ord(msg[i+2]) in ATTR_VALUES[ord(msg[i+1]) - 0x10]:
                 LOG("l=%d, c=%d and got colors to print before newline" % (l, c), 0)
                 continue # go print the codes, then back to here
             l += 1
