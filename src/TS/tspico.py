@@ -2693,8 +2693,10 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     # Keep track of current INK and PAPER
                     if ch == 0x10:
                         ink = ord(msg[i])
+                        LOG("New ink is %d, c=%d" % (ink, c), 0)
                     elif ch == 0x11:
                         paper = ord(msg[i])
+                        LOG("New paper is %d, c=%d" % (paper, c), 0)
                     ch = ord(msg[i])
                     #wrt(ch)
                     # Fall through to write 2nd attribute byte and check for EOL
@@ -2752,7 +2754,8 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
         # (the print position is already on the next line). Found together
         # with the width fix above (2026-09-30 audit).
         if c >= 32:
-            if colour and (i+1<n and (msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15))):
+            if colour and i+2<n and msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15) and ord(msg[i+2]) in ATTR_VALUES[msg[i+1] - 0x10]:
+                LOG("l=%d, c=%d and got colors to print before newline" % (l, c), 0)
                 continue # go print the codes, then back to here
             l += 1
 
@@ -2773,8 +2776,10 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                             if i + 2 < n and msg[i+2] == '\n': # CR+LF
                                 i += 1
                             i += 1
+                            LOG("EOL not on newline but CR after, l=%d" % l, 0)
                         elif msg[i+1] == '\n': # LF
                             i += 1
+                            LOG("EOL not on newline but LF after, l=%d" % l, 0)
                     #wrt(0x0D)
 
             # Prompt at the page's end unless what's left fits on the line or
