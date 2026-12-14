@@ -2796,7 +2796,7 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     # of those colors so we can reset them after we erase the
                     # prompt. Before we see any codes, we don't know what the 
                     # colors are, but we can use 08/08 until we do. 
-                    for m in NORMAL_:
+                    for m in "\x11\x08\x10\x08":
                         wrt(ord(m))
                 for m in "(%2d%%) " % ((i * 100) // n):
                     wrt(ord(m))
