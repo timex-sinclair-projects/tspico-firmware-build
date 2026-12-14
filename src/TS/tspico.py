@@ -2752,9 +2752,8 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
         # (the print position is already on the next line). Found together
         # with the width fix above (2026-09-30 audit).
         if c >= 32:
-            # if colour and (i+1<n and (msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15))):
-            #     LOG("Got color code after col 32, line %d" % l,0)
-            #     continue # go print the codes, then back to here
+            if colour and (i+1<n and (msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15))):
+                continue # go print the codes, then back to here
             l += 1
 
             if c > 32:
@@ -5875,16 +5874,10 @@ def GETHELP(pre, cmd):                                                 # Shows T
         ACTIVATE_MQ()
 
     else:
-        BLUEP_ = PAPER_ + "\x01" + INK_ + "\x09"
-        REDP_  = PAPER_ + "\x02" + INK_ + "\x09"
-        MAGENTAP_ = PAPER_ + "\x03" + INK_ + "\x09"
-        GREENP_ = PAPER_ + "\x04" + INK_ + "\x09"
         CYANP_ = PAPER_ + "\x05" + INK_ + "\x09"
-        #  out.append(PAPER_ + "\x05" + INK_ + "\x09" + row[:3] + PLAIN_ + row[3:])
         #                 01234567890123456789012345678901
-        M =     [INV1_ + '       TS-Pico Quick Help       ']
-        #M.append('================================')
-        M.append(INV0_ + '')
+        M =     [INV1_ + '       TS-Pico Quick Help       ' + INV0_]
+        M.append('')
         M.append(BLUE_ + 'SAVE "tpi:help command"' + PLAIN_)
         M.append('  More info on command or topic,')
         M.append('  including BASIC keywords.')
@@ -5918,7 +5911,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('An fspec can use ? and * to')
         M.append('match multiple files:')
         M.append('  "foo.tap", "*.tap", "fo?.tap"')
-        M.append(CYANP_ + '         Mount a File           ' + PLAIN_)
+        M.append(CYANP_ + '-------- Mount a File ----------' + PLAIN_)
         M.append(BLUE_ + 'LOAD "tpi:fname"' + PLAIN_ + '  Mount by name')
         M.append(BLUE_ + 'LOAD "tpi:nn"   ' + PLAIN_ + '  Mount by index')
         M.append('Mount a .tap, .dck, .rom, or')
@@ -5953,7 +5946,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append(BLUE_ + 'SAVE "tpi:info"' + PLAIN_)
         M.append('  System info summary')
         M.append(CYANP_ + '------- Topics for More --------' + PLAIN_)
-        M.append(PLAIN_ + '  - boot        - Mounting')
+        M.append('  - boot        - Mounting')
         M.append('  - dock        - Printing')
         M.append('  - log         - Streams')
         M.append('  - config      - native-files')
