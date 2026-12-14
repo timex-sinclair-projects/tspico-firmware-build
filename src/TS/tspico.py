@@ -2796,10 +2796,10 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     # of those colors so we can reset them after we erase the
                     # prompt. Before we see any codes, we don't know what the 
                     # colors are, but we can use 08/08 until we do. 
-                    a = "\x11\x08\x10\x08"
+                    a = "%c%c%c%c" % (0x11, 0x08, 0x10, 0x08)
                     LOG(a, 0)
-                    for m in [0x11, 0x08, 0x10, 0x08]:
-                        wrt(m)
+                    #for m in a:
+                    #    wrt(ord(m))
                 for m in "(%2d%%) " % ((i * 100) // n):
                     wrt(ord(m))
                 for m in scroll:
@@ -2850,7 +2850,9 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     wrt(0x08)
                 if colour:
                     # Put back current ink and paper attributes
-                    for m in "%s%s%s%s" % (PAPER_, paper, INK_, ink):
+                    a = "%s%s%s%s" % (PAPER_, paper, INK_, ink)
+                    LOG(a, 0)
+                    for m in a:
                         wrt(ord(m))
 
     wrt(end_char)
