@@ -2689,14 +2689,14 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                 # text, is dropped with its value byte.
                 i += 1
                 if colour and i < n and ord(msg[i]) in ATTR_VALUES[ch - 0x10]:
+                    wrt(ch)
                     # Keep track of current INK and PAPER
                     if ch == 0x10:
-                        ink = ch
-                        LOG("Ink is now %d" % ch, 0)
+                        ink = ord(msg[i])
+                        LOG("Ink is now %d" % ink, 0)
                     elif ch == 0x11:
-                        paper = ch
-                        LOG("Paper is now %d" % ch, 0)
-                    wrt(ch)
+                        paper = ord(msg[i])
+                        LOG("Paper is now %d" % paper, 0)
                     ch = ord(msg[i])
                     wrt(ch)
                 continue
@@ -2793,10 +2793,9 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     # of those colors so we can reset them after we erase the
                     # prompt. Before we see any codes, we don't know what the 
                     # colors are, but we can use 08/08 until we do. 
-                    a = "%c%c%c%c" % (0x11, 0x08, 0x10, 0x08)
-                    LOG(a, 0)
-                    #for m in a:
-                    #    wrt(ord(m))
+                    a = [0x11, 0x08, 0x10, 0x08]
+                    for m in a:
+                        wrt(m)
                 for m in "(%2d%%) " % ((i * 100) // n):
                     wrt(ord(m))
                 for m in scroll:
@@ -2847,10 +2846,9 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     wrt(0x08)
                 if colour:
                     # Put back current ink and paper attributes
-                    a = "%s%s%s%s" % (PAPER_, paper, INK_, ink)
-                    LOG(a, 0)
-                    #for m in a:
-                    #    wrt(ord(m))
+                    a = [0x11, paper, 0x10, ink]
+                    for m in a:
+                        wrt(m)
 
     wrt(end_char)
     CMD_SEND(ob, True)
