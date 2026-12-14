@@ -2775,7 +2775,7 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                             i += 1
                         elif msg[i+1] == '\n': # LF
                             i += 1
-                    wrt(0x0D)
+                    #wrt(0x0D)
 
             # Prompt at the page's end unless what's left fits on the line or
             # two the screen can still scroll: under 34 characters AND at most
