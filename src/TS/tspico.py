@@ -2693,13 +2693,13 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     # Keep track of current INK and PAPER
                     if ch == 0x10:
                         ink = ord(msg[i])
-                        LOG("Ink is now %d" % ink, 0)
                     elif ch == 0x11:
                         paper = ord(msg[i])
-                        LOG("Paper is now %d" % paper, 0)
                     ch = ord(msg[i])
-                    wrt(ch)
-                continue
+                    #wrt(ch)
+                    # Fall through to write 2nd attribute byte and check for EOL
+                else:
+                    continue
 
             else:
                 ch = 0x3F   # '?'
@@ -2788,13 +2788,9 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                             - msg.count("\r\n", i + 1) > 1):
                 # Scroll-prompt path (inline-wrt style).
                 l = 0
-                if colour: # Reset color for prompt. Breaks color if msg meant for color to continue.
-                    # We could look for the INK and PAPER codes and keep track
-                    # of those colors so we can reset them after we erase the
-                    # prompt. Before we see any codes, we don't know what the 
-                    # colors are, but we can use 08/08 until we do. 
-                    a = [0x11, 0x08, 0x10, 0x08]
-                    for m in a:
+                if colour:
+                    # Reset color for printing the scroll prompt
+                    for m in [0x11, 0x08, 0x10, 0x08]:
                         wrt(m)
                 for m in "(%2d%%) " % ((i * 100) // n):
                     wrt(ord(m))
@@ -2846,8 +2842,7 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     wrt(0x08)
                 if colour:
                     # Put back current ink and paper attributes
-                    a = [0x11, paper, 0x10, ink]
-                    for m in a:
+                    for m in [0x11, paper, 0x10, ink]:
                         wrt(m)
 
     wrt(end_char)
