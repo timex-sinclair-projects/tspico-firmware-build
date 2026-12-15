@@ -2651,6 +2651,7 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
     c = 0       # char count
     l = 0       # line count
     ll = 21     # initial line limit
+    nl = False  # the line was ended by a CR or LF in msg (not by column 32)
     i = -1
 
     while i < n - 1:
@@ -2664,10 +2665,12 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                 if i+1 < n and msg[i+1] == '\n': # CR+LF, PC EOL
                     i += 1
                 c = 32
+                nl = True
 
             elif ch == 0x0A: # LF, Unix/Mac EOL
                 ch = 0x0D
                 c = 32
+                nl = True
 
             elif ch == 0x08: # Backspace
                 if l > 0 or c > 0:
@@ -2765,8 +2768,10 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
             else:
                 c = 0
 
-                if ch == 0x0D:
-                    if i == 0: # CR at start of msg
+                if nl:
+                    # The CR is already written; colour codes after it may
+                    # have deferred the count, so ch can be their value byte.
+                    if i == 0 or (i == 1 and msg[1] == '\n'): # CR at start of msg
                         # Don't count an initial blank line
                         l -= 1
                         LOG("Got CR at msg[0], line not counted, printed %d lines [i=%d]" % (l, i), 0)
@@ -2783,7 +2788,8 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                         elif msg[i+1] == '\n': # LF
                             i += 1
                             LOG("EOL not on newline but LF after, l=%d" % l, 0)
-                    #wrt(0x0D)
+                    wrt(0x0D)
+                nl = False
 
             # Prompt at the page's end unless what's left fits on the line or
             # two the screen can still scroll: under 34 characters AND at most
