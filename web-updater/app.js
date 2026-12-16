@@ -1124,21 +1124,23 @@ function chooseOS(os, scroll) {
 async function init() {
     libraryNote()
     // Step 1: the user picks the computer, and the page shows that path.
-    // Windows gets the updater program (windows-updater/): WebUSB can't open
-    // RP2 Boot there and the drive picker won't take RPI-RP2, so the firmware
-    // steps fail in the browser. "Use the browser updater anyway" is for a
+    // The v3 page (and ?via=exe) gives Windows the updater program
+    // (windows-updater/): WebUSB can't open RP2 Boot there and the drive
+    // picker won't take RPI-RP2, so those firmware steps fail in the browser. "Use the browser updater anyway" is for a
     // Zadig'd machine, which can use WebUSB. The detected computer is only
     // marked, not chosen.
     const detected = detectOS()
     if (detected) $(detected === 'windows' ? 'os-windows' : 'os-mac').classList.add('detected')
-    // The serial route needs no boot ROM, so Windows runs in the page too
-    // (passed on Windows 2026-12-08, and from 1.1 on 2026-12-09); the updater
+    // The serial route needs no boot ROM, so on the 2.x page Windows runs in
+    // the page too (passed on Windows 2026-12-08, and from 1.1 on 2026-12-09)
+    // and index.html's Windows card says so on every computer; the updater
     // program stays a link away, for a Pico with no firmware to talk to.
-    if (VIA_SERIAL) {
-        $('os-windows').dataset.os = 'browser'
-        $('os-windows').querySelector('.sub').textContent = 'Update in the browser: Chrome or Edge.'
-        $('os-lead').innerHTML = 'The update runs right in this page, on Windows too. ' +
-            'If the page can’t connect to the Pico, <a href="' + $('win-download').href + '">download TS-Pico-Updater.exe</a> and use that.'
+    // ?via=exe puts the program's card back. (The v3 page's card is the
+    // program's already.)
+    if (PAGE_BOARD === 'v2' && VIA === 'exe') {
+        $('os-windows').dataset.os = 'windows'
+        $('os-windows').querySelector('.sub').textContent = 'Download the TS-Pico Updater program'
+        $('os-lead').textContent = 'Windows needs a small updater program. On a Mac the update runs right in this page.'
     }
     for (const id of ['os-windows', 'os-mac']) {
         $(id).addEventListener('click', () => {
