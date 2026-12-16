@@ -39,6 +39,13 @@ BANK.active(1)
 ROM.put(10)                                 # config.ini's ROM_SM default: both from flash
 BANK.put(1)                                 # ROM = flash slot 1, dock = flash page 0
 
+# The SD card off D2 (GPIO 4) before the bus state machine takes GPIO 2-4:
+# upgrade.sd_free. U6 is off (GPIO 12 high), so the 2068 isn't on these pins.
+upgrade.sd_wait(U3_CS, Pin(2, Pin.OUT, value=0), Pin(3, Pin.OUT, value=1),
+                Pin(4, Pin.IN, Pin.PULL_UP), utime.sleep_ms)
+Pin(3, Pin.IN)
+Pin(4, Pin.IN)
+
 MQ = StateMachine(0, TS_IO_DUAL, freq=30_000_000, out_base=Pin(2, Pin.OUT),
                   in_base=Pin(2, Pin.IN), jmp_pin=Pin(11), sideset_base=Pin(12, Pin.OUT))
 MQ.active(1)

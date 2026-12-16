@@ -389,6 +389,56 @@ def main():
         lines = [json.loads(l[4:]) for l in out.getvalue().splitlines() if l.startswith("UPG ")]
         return end, box, lines, bus
 
+    print("the SD card and data bit 2 (sd_free, sd_wait)")
+
+    class Card:
+        """A card on GPIO 2-4: MISO stays low until `need` clocks have come
+        with CS at `level`; never, with need None, until it is taken out."""
+        def __init__(self, need, level=1):
+            self.need, self.level, self.csv, self.n, self.out = need, level, 1, 0, False
+            self.clk = 0
+        def cs(self, v=None):
+            self.csv = v
+        def sck(self, v=None):
+            self.clk += v
+            if v and self.csv == self.level:
+                self.n += 1
+        def mosi(self, v=None):
+            pass
+        def miso(self, v=None):
+            return int(self.out or (self.need is not None and self.n >= self.need))
+        def pins(self):
+            return self.cs, self.sck, self.mosi, self.miso
+
+    def sd(card, removed_after=None):
+        naps = []
+        def nap(ms):
+            naps.append(ms)
+            if removed_after is not None and len(naps) >= removed_after:
+                card.out = True
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            got = upgrade.sd_wait(*card.pins(), nap)
+        ev = [json.loads(l[4:]) for l in out.getvalue().splitlines() if l.startswith("UPG ")]
+        return got, [e.get("state") for e in ev if e["event"] == "sdcard"], naps
+
+    c = Card(0)
+    got, ev, naps = sd(c)
+    check(got == "clear" and ev == [] and c.clk == 0 and c.csv == 1,
+          "a free line: no clocks, no report, CS left high (%s %s)" % (got, ev))
+    c = Card(8)
+    got, ev, naps = sd(c)
+    check(got == "freed" and ev == ["freed"] and c.clk == 16,
+          "a deselected card lets go after clocks with CS high (%s %s, %d clocks)" % (got, ev, c.clk))
+    c = Card(520 * 8, level=0)
+    got, ev, naps = sd(c)
+    check(got == "freed" and ev == ["freed"] and c.csv == 1 and not naps,
+          "a card inside a block lets go after the 520 FFh (%s %s)" % (got, ev))
+    c = Card(None)
+    got, ev, naps = sd(c, removed_after=3)
+    check(got == "held" and ev == ["held"] * 3 + ["out"] and len(naps) == 3,
+          "a card that won't let go: the page is asked each second until it is out (%s %s)" % (got, ev))
+
     print("a normal upgrade")
     end, box, lines, bus = session()
     tape = box.get("tape") or []

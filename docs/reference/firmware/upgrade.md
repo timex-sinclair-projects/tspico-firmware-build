@@ -71,13 +71,17 @@ tape path was proven on hardware with a real flash chip
 
 | Where | What |
 |---|---|
-| main.py 12–27 | the bus pins at their idle levels, the CPU clock |
-| main.py 29–39 | the three state machines: `ROM`, `BANK`, `MQ`, with the default slot mapping |
-| main.py 41 | `upgrade.serve(MQ, upgrade_data)` |
-| upgrade.py 44–55 | imports from `tspico_io`; `VERSION`, `REWIND_MS`, `REPLY_STALL_MS`, `STATUS_NAMES` |
-| upgrade.py 58–110 | `report`, `reply`, `drained` |
-| upgrade.py 113–151 | `warm`, `wind_on`: each `'L'` finds the tape at a block's first byte |
-| upgrade.py 154–244 | `serve`: tape mode and service mode |
+| main.py 12–32 | the bus pins at their idle levels, the core voltage, the CPU clock |
+| main.py 34–40 | the state machines `ROM` and `BANK`, with the default slot mapping |
+| main.py 42–47 | `upgrade.sd_wait`: the SD card off D2 before `MQ` takes GPIO 2–4 |
+| main.py 49–51 | the state machine `MQ` |
+| main.py 53 | `upgrade.serve(MQ, upgrade_data)` |
+| upgrade.py 44–56 | imports from `tspico_io`; `VERSION`, `REWIND_MS`, `REPLY_STALL_MS`, `SD_BUSY_BYTES`, `STATUS_NAMES` |
+| upgrade.py 59–62 | `report` |
+| upgrade.py 65–141 | `_clocks`, `_sd_byte`, `_sd_ready`, `sd_free`, `sd_wait`: the SD card and data bit 2 |
+| upgrade.py 144–190 | `reply`, `drained` |
+| upgrade.py 193–231 | `warm`, `wind_on`: each `'L'` finds the tape at a block's first byte |
+| upgrade.py 234–324 | `serve`: tape mode and service mode |
 | updater.asm 47–68 | ports, ROM and RAM addresses, HSR values, failure reasons |
 | updater.asm 73–119 | `start`: hello, both phases, DONE |
 | updater.asm 123–239 | `phase`: erase, then fetch, program, verify, block by block |
@@ -126,6 +130,7 @@ each with an `event` field:
 
 | event | Other fields | Meaning |
 |---|---|---|
+| sdcard | `state`: `held` (with `say`), then `out`; or `freed` | `sd_wait`, before `serve`: the SD card held data bit 2. `held` once a second until the card is taken out |
 | waiting | `say` | `serve` has armed the tape |
 | tape | `note` when the updater had been running | the first `'L'` of a LOAD; or a LOAD after a reset, the tape rewound |
 | ignored | `byte`, `say` | a port-0Eh write that was not `'L'` outside service mode: the old TS-2068 ROM's command burst |
@@ -147,7 +152,8 @@ The pins first. Each is set to the level `src/main.py` lines 64–70 set
 ([boot.md](boot.md) explains the lines; [hardware.md](../hardware.md) the
 wiring); `U3_CS` is the one line the firmware's `main.py` does not touch
 here, added so the SD card stays deselected. The order is deliberate: pins,
-then the ROM and bank state machines, then the data port. Until `ROM` and
+then the ROM and bank state machines, then the SD card off the data pins,
+then the data port. Until `ROM` and
 `BANK` run, the 2068 sees no ROM at all and beeps at power-on, which is how
 the #82 import failure showed itself (`manifest.py`'s comment).
 
@@ -196,6 +202,21 @@ slot 1 at 8000h–FFFFh of flash page 0, the model
 `updater_hosttest.py` encodes ("page 0 of the flash chip (slots 0 and 1:
 chip address = Z80 address)"). It never changes during the update.
 
+### The SD card off D2
+
+Between `BANK` and `MQ`: `upgrade.sd_wait(U3_CS, Pin(2, Pin.OUT, value=0),
+Pin(3, Pin.OUT, value=1), Pin(4, Pin.IN, Pin.PULL_UP), utime.sleep_ms)`,
+then GPIO 3 and 4 back to plain inputs. GPIO 2–4 are Z80 D0–D2 and the SD
+card's clock, data in and data out
+([board.md](board.md), `sd_spi`), and here they are still plain GPIOs: `MQ`
+does not exist yet, and U6 is off (GPIO 12 driven 1 above), so the 2068 is
+not on them. The pull-up on GPIO 4 makes the read mean something with no
+card fitted: nothing drives the pin then. What the call does and why is
+[`sd_free`](#sd_freecs-sck-mosi-miso)'s. It returns at once when the line
+is free, so a board with no card, or a card that has let go, starts as
+before. `MQ`'s constructor then takes the pins for PIO, as the firmware's
+`make_mq` does after every SD card access ([tspico_io.md](tspico_io.md)).
+
 ### `MQ`
 
 State machine 0 running `TS_IO_DUAL` ([pio.md](pio.md)) at 30 MHz:
@@ -210,7 +231,7 @@ The last line, `upgrade.serve(MQ, upgrade_data)`, never returns.
 
 ## src/upgrade/upgrade.py
 
-The Pico side of the ROM update: one module, six functions, four
+The Pico side of the ROM update: one module, eleven functions, five
 constants. It imports from [tspico_io.md](tspico_io.md) exactly what it
 relies on: `MQX` (a PIO instruction without the assembler), `TAPE_STREAM_OF`,
 `ZX_ARM` and `ZX_STREAM` (the tape as one stream, armed and fed), `ZX_FLUSH_TX`
@@ -245,6 +266,15 @@ before it gives the reply up (`STREAM_DMA`'s `stall_ms`, `ZX_ROOM`'s
 `stall_ms` on the hand path). It was a literal 1000 in `reply` until the
 2026-10-06 fix.
 
+### `SD_BUSY_BYTES`
+
+`int`, 2000. The most bytes `_sd_ready` clocks while it waits for a busy
+card, at each of `sd_free`'s three waits. It bounds the wait in clocks, not
+in time: the pins are toggled from Python, a few tens of microseconds a
+clock *(estimated, not measured)*, so 2000 bytes is somewhere under a
+second. `sdcard._recover` waits by the clock instead
+([sdcard.md](sdcard.md)).
+
 ### `STATUS_NAMES`
 
 `dict`, code letter to word: `P` phase, `E` erased, `W` written, `V`
@@ -259,6 +289,78 @@ One line for the web page. Adds `event` to the keyword fields and prints
 The page's reader ignores lines that do not start with `UPG ` and lines
 whose JSON does not parse, so a MicroPython traceback on the same port does
 no harm to it.
+
+### `_clocks(sck, n)`
+
+`n` clock pulses on the SD card's SCK: `sck(1)`, `sck(0)`, `n` times. The
+data line is left as it is (high, wherever `sd_free` calls it), so to the
+card these are FFh bytes. No return.
+
+### `_sd_byte(sck, mosi, v)`
+
+One byte to the card, most significant bit first, SPI mode 0: the bit on
+MOSI, then a clock pulse. Leaves MOSI high. No return. `sd_free` uses it
+for STOP_TRAN and CMD12.
+
+### `_sd_ready(sck, miso, tries)`
+
+Wait for the card to let go of its data out. Up to `tries` times: return
+True if MISO reads high, else clock 8 more. Returns False when the line is
+still low after the last try. `sd_free` ignores the result between its
+steps (the next step is worth sending either way) and reads the pin itself
+at the end.
+
+### `sd_free(cs, sck, mosi, miso)`
+
+Get the SD card off Z80 data bit 2. The four arguments are pins used as
+callables, as `machine.Pin` objects are: called with a level they drive it,
+called with nothing they read. Returns `"clear"` when the line was already
+free, `"freed"` when the card let go, `"held"` when it did not.
+
+Why: GPIO 4 is both D2 and the card's data out. A card that holds it low
+wins over the Pico (U6 only passes on what the pin carries), so every byte
+the 2068 reads has bit 2 clear. On a board that had been using its card,
+`LOAD ""` printed `Program: psqp£apa` for `tsupdate` and stopped with
+`C Nonsense in BASIC, 10:1`; with the card taken out, the same Pico reached
+DONE (2026-12-16). The tape's XOR does not catch it: a bit that is 0 in
+every byte, the check byte included, still adds up. The card can be left
+that way because nothing in the update takes its power away, and GPIO 28,
+its chip select, floats (the RP2040's reset state is input with a
+pull-down) while the Pico sits in BOOTSEL, so the card may be selected and
+clocked by whatever is on GPIO 2 *(inferred: which state the card was in on
+that board was not measured)*. Had the tape loaded anyway, `start`'s
+`cp 'T'` would have stopped the updater: `'T'` (54h) reads as `'P'` (50h)
+with bit 2 clear.
+
+What it does, in order, stopping as soon as MISO reads high:
+
+1. CS high, MOSI high, SCK low. If MISO is high: `"clear"`, with no clock
+   sent.
+2. 16 clocks with CS high: what a card needs after being deselected before
+   it releases the line. If MISO is high: `"freed"`.
+3. What `sdcard._recover` does ([sdcard.md](sdcard.md)), bit by bit, since
+   there is no SPI object and the bus pins are plain GPIOs here: CS low,
+   520 FFh (finishes a half-sent block), wait for busy to end, STOP_TRAN
+   (FDh) and a byte, wait, CMD12 (`4C 00 00 00 00 61`), 16 bytes, wait, CS
+   high, 16 more clocks. `"freed"` if MISO is high, else `"held"`.
+
+Steps 2 and 3 have not been seen to free a card on hardware: the one card
+that showed the fault was taken out. The host test drives them against a
+model card (`upgrade_hosttest.py`, "the SD card and data bit 2").
+
+### `sd_wait(cs, sck, mosi, miso, sleep_ms)`
+
+`sd_free`, then wait for a card that will not let go. While the answer is
+`"held"`: `report("sdcard", state="held", say="Take the SD card out of the
+TS-Pico")`, `sleep_ms(1000)`, and read MISO again; high means the card is
+out (the pin's pull-up, set by `main.py`, has it), and the state becomes
+`"out"`. The line is repeated each second because the page may not be
+listening yet when the first one is printed. Then, unless the line was
+clear from the start, one `report("sdcard", state=…)` with `freed` or
+`out`. Returns `sd_free`'s first answer.
+
+It waits instead of going on because serving the tape with a bit stuck can
+only load nonsense. `main.py` calls it once, before `MQ` exists.
 
 ### `reply(MQ, data)`
 
@@ -459,7 +561,9 @@ flash's final contents, and that after `X 2` TX holds the tape's first four
 bytes again. Since 2026-10-06 it runs the whole upgrade once more with every
 block sent through a fake DMA channel (`load_ts_hosttest.FakeDMA`), and
 checks that a word the Z80 writes mid-reply comes back from `reply` on both
-paths. The model's Z80 never reads an empty TX, so none of this can show
+paths. Before all of that it runs `sd_wait` against a model card four ways:
+a free line, a card that lets go after clocks with CS high, one that needs
+the 520 FFh, and one that never lets go until it is taken out. The model's Z80 never reads an empty TX, so none of this can show
 the dry FIFO the DMA fixes: that was seen, and must be checked, on
 hardware. It also checks that every module-level import of the frozen
 files is itself frozen and that both workflows stage exactly the frozen
@@ -1116,6 +1220,8 @@ JSON and calls `onUpg`. Every event but a `W` status is also logged as
 
 | Event | The page |
 |---|---|
+| sdcard, state `held` | "The SD card is holding one of the TS-Pico's data lines. Take the SD card out of the TS-Pico: the update carries on by itself." (warning) |
+| sdcard, other states | "Waiting for LOAD "" on the 2068…" |
 | waiting | "Waiting for LOAD "" on the 2068…" |
 | tape without note | "Loading the updater from the TS-Pico…" |
 | tape with note | "The updater stopped; the tape rewound. Type LOAD "" again."; `writing` cleared |
