@@ -40,6 +40,6 @@ page's **SD card files** section.
 within the US. Email me first and I'll send the details; outside the US, get in touch and
 we'll work something out.
 
-**Something to load.** A ready-made SD card of 1,327 TS-2068 programs, every one
+**Something to load.** A ready-made SD card of 2,334 TS-2068 programs, every one
 test-loaded on the TS-Pico, is a free download from archive.org:
 https://archive.org/details/timex-sinclair-software-archive
