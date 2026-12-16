@@ -19,6 +19,12 @@ narration says what the guide is. The upgrade gains a last step, copying the new
 folder to the card. The menu's **T** is the tiny Pico menu. Chapter 10 turns messages on and
 off with `tpi:verbose on` / `off`.
 
+**Revised 2026-12-16 for 2.5.7.** The Sound column follows the narration doc again. On
+Windows the 2.x update now runs in the browser too (#492, #506), so the Windows line no
+longer sends viewers to the updater program. The archive card has 2,334 programs. The
+upgrade names the USB cable's Micro-B end; the close drops the flyer and the last line.
+The tour TAP is unchanged: it ran clean on 2.5.7 in the emulator (0 OK, 9999:1).
+
 **Record on 2.5.3 or later** (released 2026-12-06). The tour uses `COPY`/`MOVE`, `LIST "file"`,
 `RESTORE #`, `CAT #` and `x:` (2.4: #349, #405, #406) and `CAT ">"` (#449), and the by-hand
 section uses cartridge dock mode (#442). `CAT ">"` and dock mode came after the v2.5 tag. The
@@ -94,16 +100,16 @@ step-by-step version for owners is [`upgrade-video-script.md`](upgrade-video-scr
 
 | Picture | Sound |
 |---|---|
-| **CAM**: the TS-Pico on the 2068, the USB cable, the Mac. | "To update your TS-Pico, you'll need the TS-Pico plugged into your twenty sixty-eight, a USB cable, and Chrome or Edge browser." |
+| **CAM**: the TS-Pico on the 2068, the USB cable, the Mac. | "To update your TS-Pico, you'll need the TS-Pico plugged into your twenty sixty-eight, a USB cable, and Chrome or Edge browser. The USB cable needs a Micro-B end to connect to the Raspberry Pi Pico module on the TS-Pico." |
 | **CAM**: the 2068 switched off; the USB cable into the Pico. | "Switch the twenty sixty-eight off, and connect the TS-Pico to your computer by USB." |
 | **MAC**: the web updater in Chrome. Step 1: **Mac**. Step 3: **Connect to TS-Pico**; Step 2 fills in what's installed. | "Open the web updater. I'm using a Mac, so I choose Mac, and click Connect to TS-Pico. The page shows what's installed now." |
 | **MAC**: **Start**; the stages list. | "Click Start." |
-| **MAC** inset: Step 1's **Windows** button and "TS-Pico-Updater.exe" over a Windows screenshot, or a lower third only. | "If you're using Windows, choose it instead. Because Windows doesn't support connecting to the TS-Pico through web browsers as easily as other operating systems, you'll need to download the TS-Pico Updater program, which does the same job." |
+| **MAC** inset: Step 1's **Windows** button ("Update in the browser: Chrome or Edge") over a Windows screenshot, or a lower third only. | "If you're using Windows, choose it instead. The update runs in the browser there too, in Chrome or Edge." |
 | **CAM**: the P10 jumper, close up. | "When the page asks for the ROM step, check that the P10 jumper is fitted. Only the earliest TS-Pico boards have a jumper; if yours is later, it likely has a soldered jumper at P10." |
 | **TV**: the 2068 switched on; `OUT 244,3`; `LOAD ""`; then DONE. Speed up the wait. | "Switch your twenty sixty-eight on. Type OUT 244,3 and press ENTER, then LOAD "" and ENTER. Wait for DONE; the page follows along." |
 | **MAC**: **The 2068 is off — continue**; the firmware step; the files copied. | "Switch your twenty sixty-eight off and click The twenty sixty-eight is off — continue. The page installs the firmware." |
 | **CAM**: unplug USB; switch on. **TV**: `2026 TS-Pico ROM v2.5`. `PRINT PEEK 101` gives 37. | "Unplug the USB cable and switch the twenty sixty-eight on. The start-up copyright line will show you're now on ROM 2.5." |
-| **MAC**: the updater page's **SD card files** section; the zip unzipped; the `help` folder dragged to the card. | "The help pages are stored on the SD card, and the updater doesn't touch the card. Make sure you download the SD card files from the upgrade page and copy the help folder to the top of the card." |
+| **MAC**: the updater page's **SD card files** section; the zip unzipped; the `help` folder dragged to the card. | "The help pages are stored on the SD card, and the updater doesn't touch the card. Make sure you download the SD card files from the upgrade page and copy the help folder to your SD card." |
 
 ### 4. The tour (3:00)
 
@@ -112,20 +118,20 @@ Hold the card for a beat, then cut to the steps.
 
 | Chapter (tour) | Picture | Sound |
 |---|---|---|
-| Intro | **CAM**: `LOAD "tpi:tour.tap"`, `LOAD ""` typed. **TV**: "Getting ready…" | "I've written a short program to walk us through what's new. It's a TAP file on the card, so let's mount it and load it." |
+| Intro | **CAM**: `LOAD "tpi:tour.tap"`, `LOAD ""` typed. **TV**: "Getting ready…" | "I have a short program to walk us through some of what's new. It's a TAP file on the card, so let's mount it and load it." |
 | 1. Welcome (3:15) | `PRINT PEEK 101` gives 37; the keywords step (`CAT COPY MOVE ERASE FORMAT LIST OPEN #`); `SAVE "tpi:info"`. | "Here's the biggest change. The twenty sixty-eight has disk keywords Timex never finished: CAT, COPY, MOVE, ERASE and FORMAT. Now they work, on the SD card. The TS-Pico's other commands start with SAVE "tpi:, and LOAD "tpi: only mounts a TAP file. SAVE "tpi:info" shows the firmware, the ROM and the card at a glance." |
-| 2. Listings in color (3:45) | `CAT`; `CAT "*.tap"`; `CAT "library"` stopping at `Scroll? (Y/n)`; **Y**. | "CAT lists the card in color, with its size and free space. It takes wildcards. A long folder stops and asks before it scrolls." |
+| 2. Listings in color (3:45) | `CAT`; `CAT "*.tap"`; `CAT "library"` stopping at `Scroll? (Y/n)`; **Y**. | "CAT lists the card in color, with its size and free space. It takes wildcards. A long folder listing stops and asks before it scrolls." |
 | 3. Folders (4:15) | `FORMAT "tour/"`, `MOVE TO "tour"`, `tpi:path`, `MOVE TO "-"`. | "FORMAT makes a folder. It never formats the card; it only makes new things. MOVE TO goes into a folder, and MOVE TO "-" comes back out." |
-| 4. Copies, renames and tapes (4:40) | `COPY "multi.tap" TO "tour"`; `FORMAT "songs.tap"`; `CAT "multi.tap"`; `CAT ">"`; `MOVE "songs.tap" TO "tunes.tap"`; `CAT "*.tap"`. | "COPY copies a file, and never overwrites one. FORMAT with a file name starts a new, empty TAP file. CAT with a TAP's file name lists the blocks inside it without mounting it. MOVE with TO renames a file." |
-| 5. Single files with f: (5:20) | The picture drawn; `SAVE "f:title.scr" SCREEN$`; the screen wiped; `LOAD "f:title.scr" SCREEN$`. Then the two graphics. | "Until now, everything on the card lived inside TAP files. Put f: in front of a name, and LOAD and SAVE use a single file instead. A SCREEN$ saved this way is the plain 6,912 bytes, so the picture tools on your computer can open it." |
+| 4. Copies, renames and tapes (4:40) | `COPY "multi.tap" TO "tour"`; `FORMAT "songs.tap"`; `CAT "multi.tap"`; `CAT ">"`; `MOVE "songs.tap" TO "tunes.tap"`; `CAT "*.tap"`. | "COPY copies a file, and never overwrites one. FORMAT with a file name creates a new, empty TAP file. CAT with a TAP's file name lists the blocks inside the TAP file without mounting it. MOVE with TO renames a file." |
+| 5. Single files with f: (5:20) | The picture drawn; `SAVE "f:title.scr" SCREEN$`; the screen wiped; `LOAD "f:title.scr" SCREEN$`. Then the two graphics. | "Until now, everything on the card lived inside TAP files. Put f: in front of a name, and LOAD and SAVE use a single file instead, just like the micro drives Timex promised us. A SCREEN$ saved this way is the plain 6,912 bytes, so the picture tools on your computer can open it." |
 | | **MAC** insert (optional): `title.scr` opened in a viewer on the Mac. | |
-| 6. Files as streams (6:10) | `OPEN #4,"f:notes.txt","w"`, `PRINT #4`, `CLOSE #4`; read back until 8 End of file, caught by `ON ERR`; `RESTORE #4` and the first line again; the high-score record file; the `d:` listing. | "Our own programs can read and write files now, with the twenty sixty-eight's OPEN #, PRINT # and INPUT #: notes, logs, high-score tables. RESTORE # goes back to the start of a file. In a record file, TAB jumps straight to a record; here it's record 3. A d: stream reads a folder listing one name at a time." |
-| 7. Looking inside (7:00) | `LIST "notes.txt"`; `CAT #4;"/*.tap"` into `tapes.txt`, then `LIST "tapes.txt"`; `OPEN #4,"x:"`, `path` and `info` answered. | "LIST with a file name shows the file: text as text, anything else as a hex dump. CAT # writes a listing into a file instead of onto the screen. An x: stream lets a program ask the TS-Pico what it knows: the current folder, what's mounted, the card's free space and the versions." |
+| 6. Files as streams (6:10) | `OPEN #4,"f:notes.txt","w"`, `PRINT #4`, `CLOSE #4`; read back until 8 End of file, caught by `ON ERR`; `RESTORE #4` and the first line again; the high-score record file; the `d:` listing. | "Our own programs can read and write files now, with the twenty sixty-eight's OPEN #, PRINT # and INPUT #. RESTORE # goes back to the start of a file. In a record file, TAB jumps straight to a record; here it's record 3. A d: stream reads a folder listing one name at a time." |
+| 7. Looking inside (7:00) | `LIST "notes.txt"`; `CAT #4;"/*.tap"` into `tapes.txt`, then `LIST "tapes.txt"`; `OPEN #4,"x:"`, `path` and `info` answered. | "LIST with a file name shows the file: text as text, anything else as a hex dump. CAT # writes a listing into a file instead of onto the screen. An x: stream lets a program ask the TS-Pico about its current state: the current folder, what's mounted, the card's free space and the versions." |
 | 8. The virtual printer (7:45) | `SAVE "tpi:picopt"`; `LPRINT`; `LLIST`; `COPY`; `SAVE "tpi:ts2040"`. | "No printer? After SAVE "tpi:picopt", LPRINT and LLIST write text files on the card, and COPY saves the screen as a picture." |
 | | **MAC** insert: the card on the Mac; the text file and the BMP from `/VLPRINT` and `/VSCREEN` opened. | "Here they are on the Mac. SAVE "tpi:ts2040" sends printing back to a real printer." |
-| 9. Mounting a tape (8:30) | `LOAD "tpi:pics.tap"`; `CAT ">"` with the pointer; `LOAD "" CODE`; `CAT ">"` again; `LOAD "" SCREEN$`. | "Tapes work as they always have, and now we can see inside them. CAT ">" lists the mounted tape and highlights the next block, so we can see where the tape pointer is." |
+| 9. Mounting a tape (8:30) | `LOAD "tpi:pics.tap"`; `CAT ">"` with the pointer; `LOAD "" CODE`; `CAT ">"` again; `LOAD "" SCREEN$`. | "TAP files work as they always have, and now we can see inside them. CAT ">" lists the mounted tape and highlights the next block, so we can see where the tape pointer is." |
 | 10. Reports, not hangs (9:10) | `LOAD "tpi:dir"` gives F; `SAVE "my game"` gives F; `ERASE "*.tap"` asking about each file: **Y**, **N**, **Y**; `CAT`. | "When something's wrong, the TS-Pico gives a report straight away. LOAD "tpi:dir", the 1.1 habit, now looks for a file called dir. A name with a space gives F, and nothing is written. ERASE with a pattern asks about each file; N skips that file and moves to the next." |
-| 11. BREAK is safe (9:55) | `CAT "/library"` at Scroll?; **CAM**: CAPS SHIFT + SPACE pressed; **TV**: D BREAK - CONT repeats; the next command works. | "CAPS SHIFT and SPACE stop any TS-Pico command, and the next command works normally. In 1.1, a stuck transfer meant a twenty-second wait. Now, if the TS-Pico has to give up, it reports T, try again, at once." |
+| 11. BREAK is safe (9:55) | `CAT "/library"` at Scroll?; **CAM**: CAPS SHIFT + SPACE pressed; **TV**: D BREAK - CONT repeats; the next command works. | "CAPS SHIFT and BREAK stops any TS-Pico command, and the next command works normally. In 1.1, a stuck transfer meant a twenty-second wait. Now, if the TS-Pico has to give up, it reports T, try again, at once." |
 | 12. Help (10:25) | `SAVE "tpi:help"` (the quick guide); `SAVE "tpi:help cat"`; `SAVE "tpi:help ?"` (the topics). | "SAVE "tpi:help" is a quick guide to the everyday commands. Behind it is a page for every command, most BASIC keywords and topics like printing and streams. Add a word for its page; a question mark lists them all." |
 | 13. Tidying up (10:55) | The tour deleting its files; the end card. | "The tour deletes the files it made. A few things can't be shown from inside a program, so let's do those by hand." |
 
@@ -174,23 +180,23 @@ Hold the card for a beat, then cut to the steps.
 
 | Picture | Sound |
 |---|---|
-| **MAC**: the archive.org page for the TS-2068 Software Library; the zip; the folders on the card. | "A TS-Pico is only as useful as what's on its card, so there's a ready-made one: 1,327 TS twenty sixty-eight programs from the Timex Sinclair Software Archive. Every one was test-loaded with the real TS-Pico firmware. They're in folders, with short names you can type." |
+| **MAC**: the archive.org page for the TS-2068 Software Library; the zip; the folders on the card. | "A TS-Pico is only as useful as what's on its card, so there's a ready-made one: 2,334 TS twenty sixty-eight programs from the Timex Sinclair Software Archive. They're in folders, with short file names." |
 | **TV**: `MOVE TO "games"`, `CAT`, a game mounted and loaded. | "It's a free download from archive.org, and from the web updater's SD card section." |
 
 ### 7. No 2068 on your desk? (14:00)
 
 | Picture | Sound |
 |---|---|
-| **MAC**: ZEsarUX with the TS-Pico: `CAT` in the emulator window, `pico_host` in a terminal beside it. | "The real TS-Pico firmware also runs on a computer, beside the ZEsarUX and Fuse emulators. The emulated twenty sixty-eight then has a TS-Pico, with a folder standing in for its SD card." |
-| **MAC**: the emulator guide page on the site. | "Much of this release was tested that way, and it's a convenient way to write programs that use the TS-Pico. The guide is on the website." |
+| **MAC**: ZEsarUX with the TS-Pico: `CAT` in the emulator window, `pico_host` in a terminal beside it. | "The real TS-Pico firmware also runs on a computer, inside the ZEsarUX and Fuse emulators. The emulated twenty sixty-eight then has a TS-Pico, with a folder standing in for its SD card." |
+| **MAC**: the emulator guide page on the site. | "Much of this release was tested that way, and it's a convenient way to write programs that use the TS-Pico." |
 
 ### 8. Close (14:45)
 
 | Picture | Sound |
 |---|---|
-| **GFX**: the flyer's back page, or a card with the three links: web updater, what's new, the manuals. | "Everything is on the TS-Pico website: the web updater, the full list of what's new, the user manual as a PDF, and a flyer to print for your user group." |
+| **GFX**: the flyer's back page, or a card with the three links: web updater, what's new, the manuals. | "Everything is on the TS-Pico website: the web updater, the full list of what's new, the user manual, and more." |
 | **GFX**: the Quick Start booklet and the Quick Reference card, side by side. | "If you'd rather not read the whole manual, there's an eight-page Quick Start, and a Quick Reference card in the style of the one that came with the twenty sixty-eight." |
-| **CAM**: the 2068 with the TS-Pico, the drawing card fading in. | "TS-Pico 2.5 is free, takes about fifteen minutes to install, and finishes the disk commands Timex started." |
+| **CAM**: the 2068 with the TS-Pico, the drawing card fading in. | (no narration: hold on the card) |
 
 ## Editing notes
 
@@ -226,7 +232,7 @@ Hold the card for a beat, then cut to the steps.
 > 8:30 Tapes, reports and BREAK
 > 10:25 Help on the 2068
 > 11:15 The menu, the card's name, cartridges (the TS-Pico's and real ones) and Spectrum mode
-> 13:15 1,327 programs to load
+> 13:15 2,334 programs to load
 > 14:00 Try it in an emulator
 > 14:45 Where to get it
 
