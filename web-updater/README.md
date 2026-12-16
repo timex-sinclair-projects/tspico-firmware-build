@@ -139,10 +139,12 @@ it ([serialinstall.js](serialinstall.js), [selfinstall.py](selfinstall.py)):
    firmware 2.5.4), until the watchdog reset.
 
 On a Windows computer (as `detectOS` reads it) the 2.x page takes this route
-by itself: Step 1's Windows card runs the update in the page, and the updater
-program stays a link in Step 1's text, for a Pico with no MicroPython to talk
-to. `?via=serial` asks for the route on any computer; `?via=exe` gives Windows
-the updater program's card back. On a Mac or Linux the page is unchanged.
+by itself. Step 1's Windows card says "Update in the browser" and opens the
+browser path on every computer (so the page reads the same from a Mac), and
+the updater program stays a link in Step 1's text, for a Pico with no
+MicroPython to talk to. `?via=serial` asks for the route on any computer;
+`?via=exe` gives Windows the updater program's card back. The route a Mac or
+Linux takes is unchanged.
 
 So a run does ROM updater → ROM update on the 2068 → firmware, each over
 serial, then the files step as usual; the wipe is part of each install.
