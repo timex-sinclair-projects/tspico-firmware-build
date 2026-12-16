@@ -207,7 +207,7 @@ much room is left on the card:
 
 ## The TS-2068 Software Library on an SD card
 
-A TS-Pico is only as good as what's on the card, so we've made one: **1,327 TS-2068 programs**
+A TS-Pico is only as good as what's on the card, so we've made one: **2,334 TS-2068 programs**
 from the [Timex Sinclair Software Archive](https://archive.org/details/timex-sinclair-software-archive)
 on archive.org, ready to copy to an SD card.
 
