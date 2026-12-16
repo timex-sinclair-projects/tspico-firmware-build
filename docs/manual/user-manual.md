@@ -2962,7 +2962,7 @@ the card's memory, written like any other file.
 ## A.1 Before you start
 
 - A computer with **Google Chrome** or **Microsoft Edge**. The updater uses features only they
-  have. **On Windows, use the TS-Pico Updater program instead** (see the end of A.2).
+  have. It runs on Windows, a Mac, Linux and ChromeOS.
 - A **USB-C cable** that carries data, not just power.
 - About five minutes, or seven with the modem's software.
 
@@ -2976,13 +2976,16 @@ the card's memory, written like any other file.
    using it.
 3. Open the v3 card's updater,
    <https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/v3/>, and choose
-   **Mac** at Step 1 (on Linux and ChromeOS too). It installs the latest release. (The main
+   your computer at Step 1: **Windows** or **Mac** (on Linux and ChromeOS, choose Mac). It
+   installs the latest release. (The main
    updater is for the TS-Pico 2.x boards; it sends a v3 card here.)
 4. Press **Connect to TS-Pico** and choose the card in the list.
 5. Leave **Modem firmware** ticked: it checks the modem's own software and installs
    the release's if it's missing or older, in about a minute and a half. Your WiFi settings and
    phonebook are kept. Then press **Start**, and follow the page. It puts the card into its
-   update mode by itself. If your browser asks you to pick a drive, choose **RP2350**.
+   update mode by itself. If the page asks for USB access, press **Allow USB access** and choose
+   **RP2350 Boot** in the list. If your browser asks you to pick a drive instead, choose
+   **RP2350**.
 6. The page installs the firmware, then copies its files and the ROM slots. Slots 0 and 1, the
    Spectrum and TS-Pico ROMs, are always replaced; your own ROMs and cartridges in the other
    slots are kept. Nothing is erased.
@@ -2994,9 +2997,10 @@ the card's memory, written like any other file.
 button, press and release **RUN**, then let go. A drive called **RP2350** appears on your
 computer. Leave it alone and press **Start** without connecting.
 
-**On Windows**, the browser can't put the firmware onto the card. Choose **Windows** at Step 1
-on the v3 card's updater page and download **TS-Pico-Updater.exe**, or get it from the
-[latest release](https://github.com/timex-sinclair-projects/tspico-firmware-build/releases/latest)
+**On Windows**, if the page still can't reach the card, use the TS-Pico Updater program
+instead: download **TS-Pico-Updater.exe** from the link in Step 1 on the updater page, or get
+it from the
+[latest release](https://github.com/timex-sinclair-projects/tspico-firmware-build/releases/latest),
 and run it. There's nothing to install. Windows may warn that it doesn't know the program:
 click **More info**, then **Run anyway**. The program works like the web page: press **Connect to
 TS-Pico**, then **Start**, and follow the same steps as above.
@@ -3038,8 +3042,7 @@ boots, load the ROM file, `TSPICO-25.ROM` (in the release `.zip`, in `src/rom`),
 
 ## A.6 Summary
 
-1. Use the web updater in Chrome or Edge (on Windows, TS-Pico-Updater.exe), with the 2068
-   switched off.
+1. Use the web updater in Chrome or Edge, with the 2068 switched off.
 2. It installs the firmware and the ROM slots together, and keeps your own slots.
 3. Unplug the USB cable before switching the 2068 on at the end.
 <!-- /v3 -->
