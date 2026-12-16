@@ -731,8 +731,10 @@ What it adds over 2.4:
    on top of RST 10h's own falls from 1,063 T-states a character to 368,
    most of it a wait before each read that keeps it no faster than the ZX
    ROM's (217 T): the reads are blind, as before, and the firmware's
-   streams are proven at that pace. `rom_psfast_hosttest.py`; not yet run
-   on a 2068.
+   streams are proven at that pace. `rom_psfast_hosttest.py`. On a 2068
+   with the v2 board (2026-12-15) `tpi:info`'s screen is sent and printed
+   in 372 ms instead of 517, and every screen checked looked as before; not
+   yet run on the v3 card.
 
 The patches (`MB_PATCHES` in build-rom.py), after the 2.4 patches:
 

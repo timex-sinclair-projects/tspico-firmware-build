@@ -1496,8 +1496,24 @@ Tested in the Z80 interpreter on the committed image by
 [`rom_psfast_hosttest.py`](../../../src/test/rom_psfast_hosttest.py) (25
 texts, with and without a board, from the 64-column copy of the bank code,
 and with the card's late switch), and through function 86h by
-[`rom_fn86_hosttest.py`](../../../src/test/rom_fn86_hosttest.py). Not yet
-run on a 2068.
+[`rom_fn86_hosttest.py`](../../../src/test/rom_fn86_hosttest.py).
+
+**On a 2068** (2026-12-15), the v2 board (V2.2) with the Megabank board
+fitted, 32 columns, [`xcross.bas`](../../../basic/SD/TAP/test/xcross.bas)
+run once on each ROM, the board's telemetry for the Pico's clock (medians):
+
+| | Slot 1 as it was (ROM 2.5 before the direct crossing) | ROM 2.5, crc `888F8389` (SRAM slot 6) | `PS_FAST`, crc `677EA944` (SRAM slot 5) |
+|---|---|---|---|
+| `tpi:info`'s screen sent, taken and printed | 2,188 ms | 517 ms | 372 ms |
+| the whole `tpi:path` command on the Pico | 227 ms | 119 ms | 96 ms |
+| `tpi:path` screens that differed from the first | 0 of 30 | 0 of 30 | 0 of 30 |
+
+The screens checked by eye on `PS_FAST` and found as on slot 1: a `CAT`
+of more than one page (Y at `Scroll?` several times, then N), `tpi:info`,
+`tpi:path`, `tpi:help` and `tpi:help boot`, a Replace? question answered N
+and Y, the `tpi:cd` menu, an error message, and `scrtest.bas` (#455). The
+telemetry logged no underrun. Not yet run on the v3 card, in 64-column
+mode, or without the Megabank board.
 
 | Name | Value | What |
 |---|---|---|
