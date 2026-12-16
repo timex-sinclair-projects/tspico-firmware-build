@@ -35,13 +35,15 @@
        (app.js), but nothing below shows until the user picks. -->
   <div class="panel" id="os-panel">
     <h2><span class="step-label">Step 1</span>Which computer are you using?</h2>
-    <p class="lead">Windows needs a small updater program. On a Mac the update runs right in
-       this page.</p>
+    <p class="lead" id="os-lead">The update runs right in this page, on Windows and on a Mac. If the page
+       can’t reach the card on Windows,
+       <a href="https://github.com/timex-sinclair-projects/tspico-firmware-build/releases/latest/download/TS-Pico-Updater.exe">download
+       TS-Pico-Updater.exe</a> and use that.</p>
     <div class="os-choice" role="group" aria-label="Your computer">
-      <button type="button" id="os-windows" data-os="windows" aria-pressed="false">
+      <button type="button" id="os-windows" data-os="browser" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.1 10.4 4v7.1H3V5.1Zm8.4-1.2L21 2.5v8.6h-9.6V3.9ZM3 12.4h7.4v7.2L3 18.5v-6.1Zm8.4 0H21v9.1l-9.6-1.4v-7.7Z"/></svg>
         <span><span class="name">Windows<span class="tag">This computer</span></span>
-        <span class="sub">Download the TS-Pico Updater program</span></span>
+        <span class="sub">Update in the browser: Chrome or Edge.</span></span>
       </button>
       <button type="button" id="os-mac" data-os="browser" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h15A1.5 1.5 0 0 1 21 4.5V15a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15V4.5ZM5 5v9.5h14V5H5Zm-3 13.5h20V20a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-1.5Z"/></svg>
@@ -51,7 +53,7 @@
     </div>
   </div>
 
-  <!-- Windows: the browser can't write the firmware there (README) -->
+  <!-- Windows, with ?via=exe only: the updater program's card (README) -->
   <div id="path-windows" hidden>
   <div class="panel" id="windows-note">
     <h2><span class="step-label">Step 2</span>Download the TS-Pico Updater program</h2>
@@ -207,13 +209,13 @@
     </div>
 
 
-    <!-- SD card files: the starter card (testers) and the software library (archive.org) -->
+    <!-- SD card files: the starter card and the software library (archive.org) -->
     <div class="panel">
       <h2><span class="step-label">Optional</span>SD card files</h2>
       <p class="lead">The TS-Pico reads TAP programs and <code>tpi:help</code> text from a
-         FAT-formatted SD card. Testers: unzip this to the root of the card, keeping the
-         <code>TAP/</code> and <code>help/</code> folders. Everyone else can skip it and use the
-         software library below.</p>
+         FAT-formatted SD card. For a starter set, unzip this to the root of the card, keeping the
+         <code>TAP/</code> and <code>help/</code> folders. Or skip it and use the software library
+         below.</p>
       <div class="row">
         <a id="sdcard-link" class="btn primary disabled" download="sdcard.zip">Download SD card files (.zip)</a>
         <span class="note" id="sdcard-note"></span>

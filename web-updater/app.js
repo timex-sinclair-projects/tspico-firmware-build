@@ -487,7 +487,8 @@ async function pickBootsel(name) {
         if (drive) choices.push({ label: 'Use the boot drive', value: 'drive' })
         choices.push({ label: 'Stop', value: 'stop' })
         stageMsg(name, usb
-            ? 'The Pico is in BOOTSEL mode. Click “Allow USB access” and pick “RP2 Boot” in the list.'
+            ? 'The Pico is in BOOTSEL mode. Click “Allow USB access” and pick “' +
+              (PAGE_BOARD === 'v3' ? 'RP2350 Boot' : 'RP2 Boot') + '” in the list.'
             : 'The Pico is in BOOTSEL mode. Click “Use the boot drive”. Chrome then asks you to ' +
               '“select where this site can save changes”: choose the RPI-RP2 drive itself (RP2350 on ' +
               'the v3 card) — on a Mac ' +
@@ -1124,20 +1125,19 @@ function chooseOS(os, scroll) {
 async function init() {
     libraryNote()
     // Step 1: the user picks the computer, and the page shows that path.
-    // The v3 page (and ?via=exe) gives Windows the updater program
-    // (windows-updater/): WebUSB can't open RP2 Boot there and the drive
-    // picker won't take RPI-RP2, so those firmware steps fail in the browser. "Use the browser updater anyway" is for a
-    // Zadig'd machine, which can use WebUSB. The detected computer is only
-    // marked, not chosen.
+    // On an RP2040, Windows can't open RP2 Boot over WebUSB (no WinUSB
+    // without Zadig) and the drive picker won't take RPI-RP2. The detected
+    // computer is only marked, not chosen.
     const detected = detectOS()
     if (detected) $(detected === 'windows' ? 'os-windows' : 'os-mac').classList.add('detected')
     // The serial route needs no boot ROM, so on the 2.x page Windows runs in
     // the page too (passed on Windows 2026-12-08, and from 1.1 on 2026-12-09)
     // and index.html's Windows card says so on every computer; the updater
     // program stays a link away, for a Pico with no firmware to talk to.
-    // ?via=exe puts the program's card back. (The v3 page's card is the
-    // program's already.)
-    if (PAGE_BOARD === 'v2' && VIA === 'exe') {
+    // The v3 card's RP2350 boot ROM makes Windows bind WinUSB by itself, so
+    // there the usual WebUSB route runs on Windows (passed 2026-12-16) and
+    // v3/index.html says the same. ?via=exe puts the program's card back.
+    if (VIA === 'exe') {
         $('os-windows').dataset.os = 'windows'
         $('os-windows').querySelector('.sub').textContent = 'Download the TS-Pico Updater program'
         $('os-lead').textContent = 'Windows needs a small updater program. On a Mac the update runs right in this page.'

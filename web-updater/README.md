@@ -169,9 +169,9 @@ driver, Zadig or exe. A board still on 1.1 ran the whole flow on Windows the
 same way (2026-12-09, release 2.5.5, with `?via=serial`): the ROM updater
 loaded at the first `LOAD ""` and reached DONE. The Windows default (the page
 choosing the route from the computer it detects) then ran the whole update on
-Windows the same day. Not done yet: the v3 card (an RP2350
-has a different boot ROM API; its boot ROM may also bind WinUSB on Windows by
-itself, which would make plain WebUSB work there: untested).
+Windows the same day. Not done: the v3 card (an RP2350 has a
+different boot ROM API). It doesn't need it: its boot ROM binds WinUSB on
+Windows by itself, so plain WebUSB works there (below).
 
 ## Channels
 
@@ -220,16 +220,21 @@ web-updater/
 
 ## Windows
 
-On Windows neither boot ROM route works without help: WebUSB needs Zadig, and
-the drive route fails. Each page opens with **Step 1: which computer** —
+On Windows neither boot ROM route works on the 2.x board without help: WebUSB
+needs Zadig, and the drive route fails. Each page opens with **Step 1: which computer** —
 Windows or Mac (Linux and ChromeOS take the Mac path). It marks the computer
 it detects but shows nothing below until the user picks. On the 2.x page a
 Windows computer updates in the page over USB serial (above), with
-**TS-Pico-Updater.exe** a link away; the v3 page, and `?via=exe`, give Windows
-the program's card: a native program that does the same run
-([windows-updater/](../windows-updater/)); each release carries it. A Zadig'd
-Windows machine can still take the browser path ("Use the browser updater
-anyway"). The by-hand downloads and the SD card files show on both paths.
+**TS-Pico-Updater.exe** a link away. On the v3 page Windows takes the same
+WebUSB route as a Mac: the RP2350's boot ROM makes Windows bind WinUSB by
+itself, so Chrome opens "RP2350 Boot" with no Zadig (a v3 card on Windows,
+2026-12-16: BOOTSEL and the firmware step; the first try stopped at the
+firmware download with "Failed to fetch" because Windows had dropped the
+computer's network connection, and the second ran).
+`?via=exe` gives Windows the program's card on either page: a native program
+that does the same run ([windows-updater/](../windows-updater/)); each release
+carries it. From that card, "Use the browser updater anyway" goes back to the
+browser path. The by-hand downloads and the SD card files show on both paths.
 
 The pages wear the site's look (palette, header, footer, in `updater.css`) by copying it from
 `site/assets/css/style.css` and `site/_includes/`: they are copied into the
