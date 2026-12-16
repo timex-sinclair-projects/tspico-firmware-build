@@ -51,6 +51,7 @@ from TS.tspico_io import (MQX, TAPE_STREAM_OF, ZX_ARM, ZX_STREAM, ZX_FLUSH_TX,
 VERSION = 1
 REWIND_MS = 5000        # a LOAD stopped part-way: rewind the tape after this
 REPLY_STALL_MS = 1000   # a reply the Z80 stopped reading
+SD_BUSY_BYTES = 2000    # sd_free: the longest wait for a busy card, in bytes clocked
 STATUS_NAMES = {"P": "phase", "E": "erased", "W": "written", "V": "verified",
                 "D": "done", "X": "failed"}
 
@@ -59,6 +60,85 @@ def report(event, **kw):
     """One line for the web page."""
     kw["event"] = event
     print("UPG " + json.dumps(kw))
+
+
+def _clocks(sck, n):
+    for _ in range(n):
+        sck(1)
+        sck(0)
+
+
+def _sd_byte(sck, mosi, v):
+    for i in range(7, -1, -1):
+        mosi((v >> i) & 1)
+        sck(1)
+        sck(0)
+    mosi(1)
+
+
+def _sd_ready(sck, miso, tries):
+    """Clock until the card lets MISO go; False if it never does."""
+    for _ in range(tries):
+        if miso():
+            return True
+        _clocks(sck, 8)
+    return bool(miso())
+
+
+def sd_free(cs, sck, mosi, miso):
+    """Get the SD card off Z80 data bit 2 before the bus state machine takes
+    GPIO 2-4. Returns "clear" (the line was free), "freed" or "held".
+
+    GPIO 4 is D2 and the card's data out. A card that holds it low wins over
+    the Pico, so every byte the 2068 reads has bit 2 clear: the tape loaded as
+    "Program: psqp£apa" and stopped with C Nonsense in BASIC (a board that
+    had been using its card, 2026-12-16; with the card out it reached DONE).
+    The tape's XOR can't see it: a bit that is 0 in every byte, the check byte
+    too, still adds up. The card keeps its power through the reflash, and CS
+    floats low while the Pico is in BOOTSEL, so it can be left selected, busy
+    or inside a transfer.
+
+    First clocks with CS high, which is all a card needs to let go of the
+    line after being deselected. Then what sdcard._recover does, bit by bit
+    (there is no SPI object here): 520 FFh with CS low to finish a half-sent
+    block, STOP_TRAN, CMD12, each followed by a bounded wait for busy to end.
+    The pins are plain GPIOs, called with a level or with nothing to read."""
+    cs(1)
+    mosi(1)
+    sck(0)
+    if miso():
+        return "clear"
+    _clocks(sck, 16)
+    if miso():
+        return "freed"
+    cs(0)
+    _clocks(sck, 520 * 8)
+    _sd_ready(sck, miso, SD_BUSY_BYTES)
+    _sd_byte(sck, mosi, 0xFD)               # STOP_TRAN
+    _clocks(sck, 8)
+    _sd_ready(sck, miso, SD_BUSY_BYTES)
+    for v in b"\x4c\x00\x00\x00\x00\x61":    # CMD12
+        _sd_byte(sck, mosi, v)
+    _clocks(sck, 16 * 8)
+    _sd_ready(sck, miso, SD_BUSY_BYTES)
+    cs(1)
+    _clocks(sck, 16)
+    return "freed" if miso() else "held"
+
+
+def sd_wait(cs, sck, mosi, miso, sleep_ms):
+    """sd_free, and if the card still holds the line, ask the web page to
+    have it taken out and wait here until it is: serving the tape with a bit
+    stuck would only load nonsense. Returns sd_free's first answer."""
+    first = state = sd_free(cs, sck, mosi, miso)
+    while state == "held":
+        report("sdcard", state="held", say="Take the SD card out of the TS-Pico")
+        sleep_ms(1000)
+        if miso():
+            state = "out"
+    if first != "clear":
+        report("sdcard", state=state)
+    return first
 
 
 def reply(MQ, data):

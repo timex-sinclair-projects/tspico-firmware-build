@@ -1037,7 +1037,7 @@ regenerate it when a line number moves (the test checks that it is current).
 | `U3_CS` | variable | [20](../../../src/upgrade/main.py#L20) | [firmware/upgrade.md](../firmware/upgrade.md) |
 | `ROM` | variable | [34](../../../src/upgrade/main.py#L34) | [firmware/upgrade.md](../firmware/upgrade.md) |
 | `BANK` | variable | [37](../../../src/upgrade/main.py#L37) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `MQ` | variable | [42](../../../src/upgrade/main.py#L42) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `MQ` | variable | [49](../../../src/upgrade/main.py#L49) | [firmware/upgrade.md](../firmware/upgrade.md) |
 
 ## `src/upgrade/upgrade.py`
 
@@ -1046,13 +1046,19 @@ regenerate it when a line number moves (the test checks that it is current).
 | `VERSION` | variable | [51](../../../src/upgrade/upgrade.py#L51) | [firmware/upgrade.md](../firmware/upgrade.md) |
 | `REWIND_MS` | variable | [52](../../../src/upgrade/upgrade.py#L52) | [firmware/upgrade.md](../firmware/upgrade.md) |
 | `REPLY_STALL_MS` | variable | [53](../../../src/upgrade/upgrade.py#L53) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `STATUS_NAMES` | variable | [54](../../../src/upgrade/upgrade.py#L54) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `report` | function | [58](../../../src/upgrade/upgrade.py#L58) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `reply` | function | [64](../../../src/upgrade/upgrade.py#L64) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `drained` | function | [105](../../../src/upgrade/upgrade.py#L105) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `warm` | function | [113](../../../src/upgrade/upgrade.py#L113) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `wind_on` | function | [129](../../../src/upgrade/upgrade.py#L129) | [firmware/upgrade.md](../firmware/upgrade.md) |
-| `serve` | function | [154](../../../src/upgrade/upgrade.py#L154) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `SD_BUSY_BYTES` | variable | [54](../../../src/upgrade/upgrade.py#L54) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `STATUS_NAMES` | variable | [55](../../../src/upgrade/upgrade.py#L55) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `report` | function | [59](../../../src/upgrade/upgrade.py#L59) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `_clocks` | function | [65](../../../src/upgrade/upgrade.py#L65) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `_sd_byte` | function | [71](../../../src/upgrade/upgrade.py#L71) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `_sd_ready` | function | [79](../../../src/upgrade/upgrade.py#L79) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `sd_free` | function | [88](../../../src/upgrade/upgrade.py#L88) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `sd_wait` | function | [129](../../../src/upgrade/upgrade.py#L129) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `reply` | function | [144](../../../src/upgrade/upgrade.py#L144) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `drained` | function | [185](../../../src/upgrade/upgrade.py#L185) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `warm` | function | [193](../../../src/upgrade/upgrade.py#L193) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `wind_on` | function | [209](../../../src/upgrade/upgrade.py#L209) | [firmware/upgrade.md](../firmware/upgrade.md) |
+| `serve` | function | [234](../../../src/upgrade/upgrade.py#L234) | [firmware/upgrade.md](../firmware/upgrade.md) |
 
 ## `src/TS/tspico.py`
 

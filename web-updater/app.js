@@ -596,6 +596,11 @@ async function romUpdate() {
         if (ev.event !== 'status' || ev.code !== 'W') log('2068: ' + fmt(ev))
         switch (ev.event) {
             case 'waiting': status('Waiting for LOAD "" on the 2068…'); break
+            case 'sdcard':                  // the card holds data bit 2 (upgrade.sd_free)
+                if (ev.state === 'held') status('The SD card is holding one of the TS-Pico’s data lines. ' +
+                    'Take the SD card out of the TS-Pico: the update carries on by itself.', 'warn')
+                else status('Waiting for LOAD "" on the 2068…')
+                break
             case 'tape':
                 writing = false
                 status(ev.note ? 'The updater stopped; the tape rewound. Type LOAD "" again.'
