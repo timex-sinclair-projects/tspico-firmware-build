@@ -125,7 +125,10 @@ def test_send_msg2(t):
     print("SEND_MSG2: colour codes")
     row = "\x11\x01" + "A" * 32 + "\x11\x08" + "B" * 32
     got = send2(t, row, True)
-    check(got == b"\x11\x01" + b"A" * 32 + b"\r\x11\x08" + b"B" * 32 + b"\r\x03",
+    # Codes right after column 32 go out before the row's CR (they belong to
+    # the row that just filled, so a Scroll? prompt there is not printed in
+    # its colors); the screen shows the same either way.
+    check(got == b"\x11\x01" + b"A" * 32 + b"\x11\x08\r" + b"B" * 32 + b"\r\x03",
           "kept, zero width: each 32-character row still ends in one CR (%r)" % got)
     got = send2(t, row, False)
     check(got == b"A" * 32 + b"\r" + b"B" * 32 + b"\r\x03",

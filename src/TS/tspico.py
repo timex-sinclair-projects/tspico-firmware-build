@@ -436,6 +436,8 @@ sd_space = None                                                                #
 # are dropped, as before.
 INK_ = "\x10"
 PAPER_ = "\x11"
+INV1_ = "\x14\x01"
+INV0_ = "\x14\x00"
 # The values RST 10h takes after INK, PAPER, FLASH, BRIGHT, INVERSE and OVER
 # (10h-15h); anything else is Report K (see SEND_MSG2).
 ATTR_VALUES = (tuple(range(10)), tuple(range(10)), (0, 1, 8), (0, 1, 8), (0, 1), (0, 1))
@@ -446,6 +448,9 @@ NORMAL_ = PAPER_ + "\x08" + INK_ + "\x08"
 # PLAIN_ follows them.
 BLUE_ = PAPER_ + "\x07" + INK_ + "\x01"
 RED_ = PAPER_ + "\x07" + INK_ + "\x02"
+MAGENTA_ = PAPER_ + "\x07" + INK_ + "\x03"
+GREEN_ = PAPER_ + "\x07" + INK_ + "\x04"
+CYAN_ = PAPER_ + "\x07" + INK_ + "\x05"
 # The rest of a listing: the screen's paper with INK 9, black or white to
 # suit it, so the user's own ink (black on a blue screen, say) can't make it
 # hard to read (#370). Every listing ends with NORMAL_.
@@ -2607,6 +2612,8 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
     end_char = LOOP_END                                # 0x03: end of the 0x86 loop
 
     scroll = "Scroll? (Y/n)"
+    paper = 8
+    ink   = 8
 
     s = len(scroll) + 6
     n = len(msg)
@@ -2644,6 +2651,7 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
     c = 0       # char count
     l = 0       # line count
     ll = 21     # initial line limit
+    nl = False  # the line was ended by a CR or LF in msg (not by column 32)
     i = -1
 
     while i < n - 1:
@@ -2653,16 +2661,18 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
 
         if ch < 32:
 
-            if ch == 0x0D:
-                if i+1 < n and msg[i+1] == '\n':
+            if ch == 0x0D: # CR, Timex EOL
+                if i+1 < n and msg[i+1] == '\n': # CR+LF, PC EOL
                     i += 1
                 c = 32
+                nl = True
 
-            elif ch == 0x0A:
+            elif ch == 0x0A: # LF, Unix/Mac EOL
                 ch = 0x0D
                 c = 32
+                nl = True
 
-            elif ch == 0x08:
+            elif ch == 0x08: # Backspace
                 if l > 0 or c > 0:
                     if c == 0:
                         c = 31
@@ -2680,11 +2690,18 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                 # 2.2 took them for the end of the page or loop. A value RST
                 # 10h refuses (Report K mid-text), and every code in other
                 # text, is dropped with its value byte.
-                if colour and i + 1 < n and ord(msg[i+1]) in ATTR_VALUES[ch - 0x10]:
-                    wrt(ch)
-                    wrt(ord(msg[i+1]))
                 i += 1
-                continue
+                if colour and i < n and ord(msg[i]) in ATTR_VALUES[ch - 0x10]:
+                    wrt(ch)
+                    # Keep track of current INK and PAPER
+                    if ch == 0x10:
+                        ink = ord(msg[i])
+                    elif ch == 0x11:
+                        paper = ord(msg[i])
+                    ch = ord(msg[i])
+                    # Fall through to write 2nd attribute byte and check for EOL
+                else:
+                    continue
 
             else:
                 ch = 0x3F   # '?'
@@ -2714,9 +2731,11 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
             else:
                 c += 1
 
-        elif msg[i] == '\\':
-            if i+1 < n and msg[i+1] == '*':
+        elif msg[i] == '\\' and i+1 < n: # Copyright (\*)
+            if msg[i+1] == '*':
                 ch = 127
+                i += 1
+            elif msg[i+1] == '\\': # Escaped backslash (\\)
                 i += 1
             c += 1
 
@@ -2735,7 +2754,8 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
         # (the print position is already on the next line). Found together
         # with the width fix above (2026-09-30 audit).
         if c >= 32:
-
+            if colour and i+2<n and msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15):
+                continue # go around to check and print the codes, then back to here
             l += 1
 
             if c > 32:
@@ -2743,18 +2763,25 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
             else:
                 c = 0
 
-                if ch == 0x0D:
-                    if i == 0 or (i == 1 and msg[1] == '\n'):
+                if nl:
+                    # The CR is already written; colour codes after it may
+                    # have deferred the count, so ch can be their value byte.
+                    if i == 0 or (i == 1 and msg[1] == '\n'): # CR at start of msg
+                        # Don't count an initial blank line
                         l -= 1
                 else:
+                    # Line ended not from a newline ch
                     if i + 1 < n:
-                        if msg[i+1] == '\r':
-                            if i + 2 < n and msg[i+2] == '\n':
+                        # Look for newline right after non-newline char at col 32 and skip it.
+                        # Here we have to check all line ending types when looking ahead.
+                        if msg[i+1] == '\r': # CR
+                            if i + 2 < n and msg[i+2] == '\n': # CR+LF
                                 i += 1
                             i += 1
-                        elif msg[i+1] == '\n':
+                        elif msg[i+1] == '\n': # LF
                             i += 1
                     wrt(0x0D)
+                nl = False
 
             # Prompt at the page's end unless what's left fits on the line or
             # two the screen can still scroll: under 34 characters AND at most
@@ -2766,6 +2793,10 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                             - msg.count("\r\n", i + 1) > 1):
                 # Scroll-prompt path (inline-wrt style).
                 l = 0
+                if colour:
+                    # Reset color for printing the scroll prompt
+                    for m in [0x11, 0x08, 0x10, 0x08]:
+                        wrt(m)
                 for m in "(%2d%%) " % ((i * 100) // n):
                     wrt(ord(m))
                 for m in scroll:
@@ -2814,6 +2845,10 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     wrt(0x08)
                     wrt(0x20)
                     wrt(0x08)
+                if colour:
+                    # Put back current ink and paper attributes
+                    for m in [0x11, paper, 0x10, ink]:
+                        wrt(m)
 
     wrt(end_char)
     CMD_SEND(ob, True)
@@ -5845,19 +5880,20 @@ def GETHELP(pre, cmd):                                                 # Shows T
         ACTIVATE_MQ()
 
     else:
-        #         01234567890123456789012345678901
-        M =     ['TS-Pico Quick Help']
-        M.append('================================')
-        M.append('SAVE "tpi:help command"')
+        CYANP_ = PAPER_ + "\x05" + INK_ + "\x09"
+        #                 01234567890123456789012345678901
+        M =     [INV1_ + '       TS-Pico Quick Help       ' + INV0_]
+        M.append('')
+        M.append(BLUE_ + 'SAVE "tpi:help command"' + PLAIN_)
         M.append('  More info on command or topic,')
         M.append('  including BASIC keywords.')
-        M.append('  Try: SAVE "tpi:help basic"')
+        M.append('  Try: ' + BLUE_ + 'SAVE "tpi:help basic"' + PLAIN_)
         M.append('  Also use command help for any')
         M.append('  command listed here for more.')
-        M.append('SAVE "tpi:help ?"')
+        M.append(BLUE_ + 'SAVE "tpi:help ?"' + PLAIN_)
         M.append('  List topics in /sd/help/*.txt')
         M.append('')
-        M.append('If no file is mounted, LOAD ""')
+        M.append('If no file is mounted, ' + BLUE_ + 'LOAD ""' + PLAIN_)
         M.append('will load the No File menu. This')
         M.append('lets you explore the help files,')
         M.append('or pick a directory, then a file')
@@ -5867,55 +5903,55 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('can press 1-9 or 0 to scroll')
         M.append('only 1-10 lines at a time.')
         M.append('')
-        M.append('----------- Navigate -----------')
-        M.append('MOVE TO "fname"  Change to dir.')
-        M.append('MOVE TO ""       Pick a dir.')
-        M.append('MOVE TO "-"      Previous dir.')
-        M.append('SAVE "tpi:path"  Show cur. dir.')
+        M.append(CYANP_ + '----------- Navigate -----------' + PLAIN_)
+        M.append(BLUE_ + 'MOVE TO "fname"' + PLAIN_ + '  Change to dir.')
+        M.append(BLUE_ + 'MOVE TO ""     ' + PLAIN_ + '  Pick a dir.')
+        M.append(BLUE_ + 'MOVE TO "-"    ' + PLAIN_ + '  Previous dir.')
+        M.append(BLUE_ + 'SAVE "tpi:path"' + PLAIN_ + '  Show cur. dir.')
         M.append('An fname can use ? and * to')
         M.append('match a single file.')
-        M.append('------ Directory Catalog -------')
-        M.append('CAT              See the dir.')
-        M.append('CAT ""           Pick a file')
-        M.append('CAT "fspec"      List some files')
+        M.append(CYANP_ + '------ Directory Catalog -------' + PLAIN_)
+        M.append(BLUE_ + 'CAT        ' + PLAIN_ + '      See the dir.')
+        M.append(BLUE_ + 'CAT ""     ' + PLAIN_ + '      Pick a file')
+        M.append(BLUE_ + 'CAT "fspec"' + PLAIN_ + '      List some files')
         M.append('An fspec can use ? and * to')
         M.append('match multiple files:')
         M.append('  "foo.tap", "*.tap", "fo?.tap"')
-        M.append('-------- Mount a File ----------')
-        M.append('LOAD "tpi:fname"  Mount by name')
-        M.append('LOAD "tpi:nn"     Mount by index')
+        M.append(CYANP_ + '-------- Mount a File ----------' + PLAIN_)
+        M.append(BLUE_ + 'LOAD "tpi:fname"' + PLAIN_ + '  Mount by name')
+        M.append(BLUE_ + 'LOAD "tpi:nn"   ' + PLAIN_ + '  Mount by index')
         M.append('Mount a .tap, .dck, .rom, or')
         M.append('.bin type to work with.')
-        M.append('Unmount with: SAVE "tpi:close"')
-        M.append('------ LOAD From Mounted -------')
-        M.append('Use LOAD as with tape for .tap:')
-        M.append('  LOAD ""  or LOAD "name"')
+        M.append('Unmount with: ' + BLUE_ + 'SAVE "tpi:close"' + PLAIN_)
+        M.append(CYANP_ + '------ LOAD From Mounted -------' + PLAIN_)
+        M.append(PLAIN_ + 'Use LOAD as with tape for .tap:')
+        M.append(BLUE_ + '  LOAD ""  or LOAD "name"' + PLAIN_)
         M.append('Use SAVE/VERIFY/MERGE also.')
-        M.append('List the files inside: CAT ">"')
-        M.append('Inside another: CAT "fname.tap" ')
-        M.append('For .dck/.rom/.bin, use LOAD ""')
+        M.append('List the files inside: ' + BLUE_ + 'CAT ">"' + PLAIN_)
+        M.append('Inside another: ' + BLUE_ + 'CAT "fname.tap"' + PLAIN_)
+        M.append('For .dck/.rom/.bin, use ' + BLUE_ + 'LOAD ""' + PLAIN_)
         M.append('to start the DCK or ROM loader.')
-        M.append('------ More Disk Commands ------')
-        M.append('MOVE "fname" TO "new"    Rename')
-        M.append('MOVE "fspec" TO "dir"    Move')
-        M.append('COPY "fspec" TO "dest"   Copy')
-        M.append('FORMAT "name"     New .tap file')
-        M.append('FORMAT "dir/"     New directory')
-        M.append('FORMAT ":label"   Label SD card')
-        M.append('ERASE "fspec"     Erase file(s)')
-        M.append('LIST "fname"      Display a file')
-        M.append('-------- Other Commands --------')
-        M.append('SAVE "tpi:sdcard"')
+        M.append(CYANP_ + '------ More Disk Commands ------' + PLAIN_)
+        M.append(BLUE_ + 'MOVE "fname" TO "new" ' + PLAIN_ + '   Rename')
+        M.append(BLUE_ + 'MOVE "fspec" TO "dir" ' + PLAIN_ + '   Move')
+        M.append(BLUE_ + 'COPY "fspec" TO "dest"' + PLAIN_ + '   Copy')
+        M.append(BLUE_ + 'FORMAT "name"  ' + PLAIN_ + '   New .tap file')
+        M.append(BLUE_ + 'FORMAT "dir/"  ' + PLAIN_ + '   New directory')
+        M.append(BLUE_ + 'FORMAT ":label"' + PLAIN_ + '   Label SD card')
+        M.append(BLUE_ + 'ERASE "fspec"  ' + PLAIN_ + '   Erase file(s)')
+        M.append(BLUE_ + 'LIST "fname"   ' + PLAIN_ + '   Display a file')
+        M.append(CYANP_ + '-------- Other Commands --------' + PLAIN_)
+        M.append(BLUE_ + 'SAVE "tpi:sdcard"' + PLAIN_)
         M.append('  SAVE/LOAD using the SD card')
-        M.append('SAVE "tpi:tape"')
+        M.append(BLUE_ + 'SAVE "tpi:tape"' + PLAIN_)
         M.append('  SAVE/LOAD using the tape ports')
-        M.append('SAVE "tpi:zx48"')
+        M.append(BLUE_ + 'SAVE "tpi:zx48"' + PLAIN_)
         M.append('  Start Spectrum mode')
-        M.append('SAVE "tpi:verbose on/off"')
+        M.append(BLUE_ + 'SAVE "tpi:verbose on/off"' + PLAIN_)
         M.append('  Show verbose command results.')
-        M.append('SAVE "tpi:info"')
+        M.append(BLUE_ + 'SAVE "tpi:info"' + PLAIN_)
         M.append('  System info summary')
-        M.append('------- Topics for More --------')
+        M.append(CYANP_ + '------- Topics for More --------' + PLAIN_)
         M.append('  - boot        - Mounting')
         M.append('  - dock        - Printing')
         M.append('  - log         - Streams')
@@ -5939,7 +5975,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
     if msg:
         if st != _1_OK:
             LOG(msg,lv)
-        SEND_MSG2(msg, st, False)
+        SEND_MSG2(msg, st, False, True)
     else:
         SEND_STATUS(st)
     return

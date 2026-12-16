@@ -1,11 +1,11 @@
 # TS/tspico.py (part 6) — the `tpi:` commands
 
 Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py): the handlers at
-2864–2948 (`DIR`), 4803–5165 (`IDIR` … `SA_NOT_IMP`), 5230–5497
-(`APPEND`, `BLKRCV`), 5589–6251 (`CDIR` … `GETLOG`), 6384–6828
-(`LOGLEVEL` … `MEMDOCK`), 6831–6939 (`MODEM` … `GREET`), 6942–7223 (`WIFI` … `NET_UPDATE`), 7285–7361 (`REW`), 7524–7798 (`BAD_CODE` …
-`NOP`) and 7910–7991 (the printer settings); the dispatch table
-`SA_funct` at 8441–8504, inside `TS2068_IO`.
+2899–2983 (`DIR`), 4838–5200 (`IDIR` … `SA_NOT_IMP`), 5265–5532
+(`APPEND`, `BLKRCV`), 5624–6287 (`CDIR` … `GETLOG`), 6420–6864
+(`LOGLEVEL` … `MEMDOCK`), 6867–6975 (`MODEM` … `GREET`), 6978–7259 (`WIFI` … `NET_UPDATE`), 7321–7397 (`REW`), 7560–7834 (`BAD_CODE` …
+`NOP`) and 7946–8027 (the printer settings); the dispatch table
+`SA_funct` at 8477–8540, inside `TS2068_IO`.
 
 `SAVE "tpi:word args" CODE a,b` sends the text `tpi:word args` and the two
 numbers to the Pico; `PROCESS_CMD` looks the word up in `SA_funct` and
@@ -27,61 +27,61 @@ where the manual and the code differ, the entries below say so.
 
 | Symbol | Line | Command(s) |
 |---|---|---|
-| `DIR(pre, cmd)` | 2864 | `tpi:dir` |
-| `IDIR(pre, cmd)` | 4803 | `tpi:idir` |
-| `PATH(pre, cmd)` | 5034 | `tpi:path` |
-| `TAPDIR(pre, cmd)` | 5066 | `tpi:tapdir` |
-| `TAPDIR_TEXT(par1, par2)` | 5091 | `TAPDIR`'s text; `tpi:chcat` (`CAT #n;">"`) |
-| `SA_NOT_IMP(pre, cmd)` | 5162 | the five reserved words |
-| `APPEND(pre, cmd)` | 5230 | `tpi:append` |
-| `BLKRCV(pre, cmd)` | 5295 | `tpi:blkrcv` |
-| `CDIR(pre, cmd)` | 5589 | `tpi:cd` |
-| `FWD(pre, cmd)` | 5655 | `tpi:ffw` |
-| `GETHELP(pre, cmd)` | 5750 | `tpi:help` |
-| `GETINFO(pre, cmd)` | 5962 | `tpi:info` |
-| `MEM_STEP` | 6052 | `LARGEST_BLOCK`'s precision |
-| `LARGEST_BLOCK()` | 6055 | `tpi:meminfo`'s largest block |
-| `MEMINFO(pre, cmd)` | 6079 | `tpi:meminfo` |
-| `GETLOG(pre, cmd)` | 6124 | `tpi:log` |
-| `LOGLEVEL(pre, cmd)` | 6384 | `tpi:loglevel` |
-| `MDIR(pre, cmd)` | 6443 | `tpi:md` |
-| `MEMBOOT(pre, cmd)` | 6565 | `tpi:boot`, `tpi:memboot` |
-| `DOCK_CART_MSG` | 6688 | what `ZX48` and `BLKRCV` say in cartridge dock mode |
-| `SET_DOCK_CART(on)` | 6691 | cartridge dock mode on or off, kept in `config.ini` |
-| `MEMDOCK(pre, cmd)` | 6710 | `tpi:dock`, `tpi:memdock` |
-| `MODEM(pre, cmd)` | 6831 | `tpi:modem` |
-| `SAY(pre, cmd)` | 6873 | `tpi:say` |
-| `GREET(pre, cmd)` | 6903 | `tpi:greet` |
-| `WIFI_HINT` | 6942 | how to join, in `WIFI`'s and `NET`'s answers |
-| `WIFI(pre, cmd)` | 6945 | `tpi:wifi` |
-| `NET(pre, cmd)` | 6983 | `tpi:net` |
-| `NET_SHOW(net, title, rows, foot)` | 7043 | `tpi:net`'s numbered list |
-| `NET_LIST(net, folder, part)` | 7054 | a folder's index part, fetched and listed |
-| `NET_OPEN(net, k, par1)` | 7067 | `tpi:net <number>` |
-| `NET_GET(net, e, par1)` | 7084 | a tape downloaded to `/TAP/NET` |
-| `NET_EXISTS(dest)` | 7118 | is it on the card, before the fetch |
-| `NET_WRITE(dest, buf, n)` | 7123 | a download's buffer to a file on the card |
-| `NET_FETCH_FULL(net)` | 7141 | the full index, fetched |
-| `NET_INFLATE(net, n)` | 7147 | the full index, gunzipped onto the card |
-| `NET_FIND_MS` | 7177 | how long a first `find` may spend on the index and still search |
-| `NET_FIND(net, words)` | 7180 | `tpi:net find` |
-| `NET_SEARCH(net, words)` | 7214 | `NET_FIND`'s search, with the card |
-| `NET_UPDATE(net)` | 7220 | `tpi:net update` |
-| `AUTOMOUNT(pre, cmd)` | 7226 | `tpi:automount` |
-| `REW(pre, cmd)` | 7285 | `tpi:rew` |
-| `BAD_CODE(command, par1, par2)` | 7524 | the "Bad CODE" message |
-| `BAD_ARG(command, arg)` | 7529 | the "Bad argument" message |
-| `RM(pre, cmd)` | 7534 | `tpi:rm` |
-| `RM_CHECK(name)` | 7580 | `RM`'s checks, with the card |
-| `UNMOUNT(pre, cmd)` | 7601 | `tpi:close` |
-| `VERB_TOGGLE(pre, cmd)` | 7661 | `tpi:verbose` |
-| `ZX48(pre, cmd)` | 7715 | `tpi:zx48` |
-| `NOP(pre, cmd)` | 7781 | `tpi:nop` |
-| `PRN_OPEN(pre, cmd)` | 7910 | `tpi:opprint` |
-| `PRN_CLOSE(pre, cmd)` | 7931 | `tpi:clprint` |
-| `PRN_FLAG(pre, cmd)` | 7942 | `tpi:autolf`, `tpi:noautolf`, `tpi:autopg`, `tpi:noautopg` |
-| `PRN_SIZE(pre, cmd)` | 7955 | `tpi:prnsz` |
-| `PRN_BMP(pre, cmd)` | 7978 | `tpi:bmp` |
+| `DIR(pre, cmd)` | 2899 | `tpi:dir` |
+| `IDIR(pre, cmd)` | 4838 | `tpi:idir` |
+| `PATH(pre, cmd)` | 5069 | `tpi:path` |
+| `TAPDIR(pre, cmd)` | 5101 | `tpi:tapdir` |
+| `TAPDIR_TEXT(par1, par2)` | 5126 | `TAPDIR`'s text; `tpi:chcat` (`CAT #n;">"`) |
+| `SA_NOT_IMP(pre, cmd)` | 5197 | the five reserved words |
+| `APPEND(pre, cmd)` | 5265 | `tpi:append` |
+| `BLKRCV(pre, cmd)` | 5330 | `tpi:blkrcv` |
+| `CDIR(pre, cmd)` | 5624 | `tpi:cd` |
+| `FWD(pre, cmd)` | 5690 | `tpi:ffw` |
+| `GETHELP(pre, cmd)` | 5785 | `tpi:help` |
+| `GETINFO(pre, cmd)` | 5998 | `tpi:info` |
+| `MEM_STEP` | 6088 | `LARGEST_BLOCK`'s precision |
+| `LARGEST_BLOCK()` | 6091 | `tpi:meminfo`'s largest block |
+| `MEMINFO(pre, cmd)` | 6115 | `tpi:meminfo` |
+| `GETLOG(pre, cmd)` | 6160 | `tpi:log` |
+| `LOGLEVEL(pre, cmd)` | 6420 | `tpi:loglevel` |
+| `MDIR(pre, cmd)` | 6479 | `tpi:md` |
+| `MEMBOOT(pre, cmd)` | 6601 | `tpi:boot`, `tpi:memboot` |
+| `DOCK_CART_MSG` | 6724 | what `ZX48` and `BLKRCV` say in cartridge dock mode |
+| `SET_DOCK_CART(on)` | 6727 | cartridge dock mode on or off, kept in `config.ini` |
+| `MEMDOCK(pre, cmd)` | 6746 | `tpi:dock`, `tpi:memdock` |
+| `MODEM(pre, cmd)` | 6867 | `tpi:modem` |
+| `SAY(pre, cmd)` | 6909 | `tpi:say` |
+| `GREET(pre, cmd)` | 6939 | `tpi:greet` |
+| `WIFI_HINT` | 6978 | how to join, in `WIFI`'s and `NET`'s answers |
+| `WIFI(pre, cmd)` | 6981 | `tpi:wifi` |
+| `NET(pre, cmd)` | 7019 | `tpi:net` |
+| `NET_SHOW(net, title, rows, foot)` | 7079 | `tpi:net`'s numbered list |
+| `NET_LIST(net, folder, part)` | 7090 | a folder's index part, fetched and listed |
+| `NET_OPEN(net, k, par1)` | 7103 | `tpi:net <number>` |
+| `NET_GET(net, e, par1)` | 7120 | a tape downloaded to `/TAP/NET` |
+| `NET_EXISTS(dest)` | 7154 | is it on the card, before the fetch |
+| `NET_WRITE(dest, buf, n)` | 7159 | a download's buffer to a file on the card |
+| `NET_FETCH_FULL(net)` | 7177 | the full index, fetched |
+| `NET_INFLATE(net, n)` | 7183 | the full index, gunzipped onto the card |
+| `NET_FIND_MS` | 7213 | how long a first `find` may spend on the index and still search |
+| `NET_FIND(net, words)` | 7216 | `tpi:net find` |
+| `NET_SEARCH(net, words)` | 7250 | `NET_FIND`'s search, with the card |
+| `NET_UPDATE(net)` | 7256 | `tpi:net update` |
+| `AUTOMOUNT(pre, cmd)` | 7262 | `tpi:automount` |
+| `REW(pre, cmd)` | 7321 | `tpi:rew` |
+| `BAD_CODE(command, par1, par2)` | 7560 | the "Bad CODE" message |
+| `BAD_ARG(command, arg)` | 7565 | the "Bad argument" message |
+| `RM(pre, cmd)` | 7570 | `tpi:rm` |
+| `RM_CHECK(name)` | 7616 | `RM`'s checks, with the card |
+| `UNMOUNT(pre, cmd)` | 7637 | `tpi:close` |
+| `VERB_TOGGLE(pre, cmd)` | 7697 | `tpi:verbose` |
+| `ZX48(pre, cmd)` | 7751 | `tpi:zx48` |
+| `NOP(pre, cmd)` | 7817 | `tpi:nop` |
+| `PRN_OPEN(pre, cmd)` | 7946 | `tpi:opprint` |
+| `PRN_CLOSE(pre, cmd)` | 7967 | `tpi:clprint` |
+| `PRN_FLAG(pre, cmd)` | 7978 | `tpi:autolf`, `tpi:noautolf`, `tpi:autopg`, `tpi:noautopg` |
+| `PRN_SIZE(pre, cmd)` | 7991 | `tpi:prnsz` |
+| `PRN_BMP(pre, cmd)` | 8014 | `tpi:bmp` |
 
 Between these, in the same stretch of the file, are functions other
 chapters own: `ListMenu` ([tspico-messages.md](tspico-messages.md)),
@@ -104,7 +104,7 @@ Then:
    `getArgs`, the text after the first space past `cmd[7:]`.
 2. The command word is the text up to its first space, upper-cased, with
    `TPI:`: `"TPI:DIR"`. The keys of `SA_funct` are such words, with no
-   trailing space, as the comment above it (8438–8439) says (until #181 it
+   trailing space, as the comment above it (8474–8475) says (until #181 it
    said commands taking a name needed one).
 3. **The card gate.** If the command needs the card (`SD_NEEDED`: every
    word of `SA_funct` not in `SD_FREE` but `tpi:dir >`, `tpi:chopen` of `v:` or `x:`, `tpi:chwr` and `tpi:chrd` on a stream with no file, and `tpi:help` with a topic) and
@@ -157,7 +157,7 @@ themselves are in [tspico-state.md](tspico-state.md#the-status-codes).
 
 ## The dispatch table, `SA_funct`
 
-Built in `TS2068_IO` (8441) as a literal dictionary; `PROCESS_CMD`
+Built in `TS2068_IO` (8477) as a literal dictionary; `PROCESS_CMD`
 receives it as an argument. 52 words, 32 handlers here and 9 in
 [tspico-disk.md](tspico-disk.md). "Card" says whether the card gate
 applies (the word is not in `SD_FREE`).
@@ -482,7 +482,7 @@ Z80's loop is running and will read to the end; from there the fast
 `put()` is kept, because `CMD_PUT`'s check on every byte would eat into
 the 33 µs. A 2068 reset in the middle of the write loop still leaves the
 Pico in `put()` on the non-DMA paths — and a half-written slot, which
-needs a power cycle anyway (the comment at 5342–5367).
+needs a power cycle anyway (the comment at 5377–5402).
 
 Beware:
 
@@ -583,7 +583,7 @@ pins the by-file moves.
 ### `GETHELP(pre, cmd)`
 
 `tpi:help`: help text through `SEND_MSG2` (shown whatever VERBOSE says),
-`expandKeywords` off; a silent not-found (`CODE 0,2`, below) sends only the
+`expandKeywords` off, `colour` on; a silent not-found (`CODE 0,2`, below) sends only the
 status, through `SEND_STATUS`.
 
 - **A bad `CODE`**: anything but `CODE 0,0` to `0,2` (`par1` not 0, or
@@ -595,10 +595,13 @@ status, through `SEND_STATUS`.
   File menu and the scroll keys, then short sections on the common
   commands (navigating, `CAT`, mounting, loading from the mounted file,
   the disk keywords, a few `tpi:` commands), and a list of topics for the
-  rest. It no longer lists every `SAVE "tpi:..."` form with its `CODE`
+  rest. In color (Ryan, 2026-12): the title in INVERSE (`INV1_`, `INV0_`),
+  the commands in `BLUE_`, the section headings in a local `CYANP_` (cyan
+  paper, contrast ink), the rest `PLAIN_`. It no longer lists every
+  `SAVE "tpi:..."` form with its `CODE`
   options; the topic files carry those. If external commands are loaded,
   a list of their words follows. Status 1. The summary is a literal in
-  the code (5849–5929); it must be kept in step with this description by
+  the code (5883–5965); it must be kept in step with this description by
   hand.
 - **`?`**: the topics: every `*.txt` in `/sd/help` (sorted, without the
   extension, names starting with `.` skipped), packed into 32-column
@@ -623,7 +626,7 @@ in a `try`) and gives it back before answering; the card gate has already
 probed for a card, since a topic needs one (`SD_NEEDED`'s special case).
 An error in `os.ilistdir` or `ACTIVATE_SD` reaches `FAIL_CMD`, Report J.
 The help files are written for the 2068's screen: short lines, CR, LF or
-CR LF line ends (the comment at 5757–5759). Error statuses are logged.
+CR LF line ends (the comment at 5792–5794). Error statuses are logged.
 
 ### `GETINFO(pre, cmd)`
 
@@ -769,7 +772,7 @@ middle of a UTF-8 sequence) "Couldn't read the log file", Report Q,
 logged. The buffer is dropped before `SEND_MSG2` builds its pages. LED on,
 off in a `finally`.
 
-Why the `try` covers only the read (the comment at 6205–6223; 2026-09-30
+Why the `try` covers only the read (the comment at 6241–6259; 2026-09-30
 audit): it was a bare `except:` around the read **and** `SEND_MSG2`. A
 BREAK at the "Scroll?" prompt raises `CmdAbort`, a `BaseException`, which
 a bare `except:` catches: `GETLOG` ate the BREAK and then sent "Log file
