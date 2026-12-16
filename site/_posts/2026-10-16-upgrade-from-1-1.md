@@ -45,7 +45,7 @@ pointer is. `FORMAT "songs.tap"` starts a new, empty tape, mounted and ready to 
 
 ![CAT ">": the blocks on the mounted tape, the next one highlighted]({{ '/assets/img/whats-new/tapdir.png' | relative_url }})
 
-**1,327 programs, ready to copy.** The TS-2068 Software Library: every program test-loaded
+**2,334 programs, ready to copy.** The TS-2068 Software Library: every program test-loaded
 with the TS-Pico firmware, sorted into folders, with short names you can type and a catalog,
 plus a guided tour of the TS-Pico itself. Free, from archive.org.
 
