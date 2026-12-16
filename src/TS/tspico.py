@@ -2696,12 +2696,9 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     # Keep track of current INK and PAPER
                     if ch == 0x10:
                         ink = ord(msg[i])
-                        #LOG("New ink is %d, c=%d" % (ink, c), 0)
                     elif ch == 0x11:
                         paper = ord(msg[i])
-                        #LOG("New paper is %d, c=%d" % (paper, c), 0)
                     ch = ord(msg[i])
-                    #wrt(ch)
                     # Fall through to write 2nd attribute byte and check for EOL
                 else:
                     continue
@@ -2758,10 +2755,8 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
         # with the width fix above (2026-09-30 audit).
         if c >= 32:
             if colour and i+2<n and msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15):
-                #LOG("l=%d, c=%d and got colors to print before newline" % (l, c), 0)
                 continue # go around to check and print the codes, then back to here
             l += 1
-            LOG("Printed %d lines [i=%d]" % (l, i), 0)
 
             if c > 32:
                 c -= 32                              # the part of the keyword that wrapped
@@ -2774,7 +2769,6 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                     if i == 0 or (i == 1 and msg[1] == '\n'): # CR at start of msg
                         # Don't count an initial blank line
                         l -= 1
-                        LOG("Got CR at msg[0], line not counted, printed %d lines [i=%d]" % (l, i), 0)
                 else:
                     # Line ended not from a newline ch
                     if i + 1 < n:
@@ -2784,10 +2778,8 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                             if i + 2 < n and msg[i+2] == '\n': # CR+LF
                                 i += 1
                             i += 1
-                            LOG("EOL not on newline but CR after, l=%d" % l, 0)
                         elif msg[i+1] == '\n': # LF
                             i += 1
-                            LOG("EOL not on newline but LF after, l=%d" % l, 0)
                     wrt(0x0D)
                 nl = False
 
