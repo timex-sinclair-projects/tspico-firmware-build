@@ -229,7 +229,8 @@ Windows computer updates in the page over USB serial (above), with
 WebUSB route as a Mac: the RP2350's boot ROM makes Windows bind WinUSB by
 itself, so Chrome opens "RP2350 Boot" with no Zadig (a v3 card on Windows,
 2026-12-16: BOOTSEL and the firmware step; the first try stopped at the
-firmware download with "Failed to fetch", cause unknown, and the second ran).
+firmware download with "Failed to fetch" because Windows had dropped the
+computer's network connection, and the second ran).
 `?via=exe` gives Windows the program's card on either page: a native program
 that does the same run ([windows-updater/](../windows-updater/)); each release
 carries it. From that card, "Use the browser updater anyway" goes back to the
