@@ -32,8 +32,8 @@ Windows, a Mac or Linux. You'll need a USB cable and the 2068 nearby
 for the ROM step. Afterwards, copy the new `help` folder to your SD card from the updater
 page's **SD card files** section.
 
-- Web updater: https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/
-- What's new since 1.1: https://timex-sinclair-projects.github.io/tspico-firmware-build/updates/whats-new-since-1-1/
+- Web updater: https://ts-pico.com/updater/
+- What's new since 1.1: https://ts-pico.com/updates/whats-new-since-1-1/
 - How-to videos: Mac [VIDEO LINK], Windows [VIDEO LINK]
 
 **Rather not do it yourself?** I'll upgrade your board for $15, including return postage

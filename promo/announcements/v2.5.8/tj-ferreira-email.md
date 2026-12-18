@@ -30,8 +30,8 @@ you can show it in an emulator too.
 
 Some links:
 
-- What's new since 1.1: https://timex-sinclair-projects.github.io/tspico-firmware-build/updates/whats-new-since-1-1/
-- The user manual and Quick Start: https://timex-sinclair-projects.github.io/tspico-firmware-build/docs/
+- What's new since 1.1: https://ts-pico.com/updates/whats-new-since-1-1/
+- The user manual and Quick Start: https://ts-pico.com/docs/
 - The upgrade, step by step: Mac [VIDEO LINK], Windows [VIDEO LINK]
 - Source: https://github.com/timex-sinclair-projects/tspico-firmware-build
 
