@@ -8,7 +8,7 @@ off. Another extension, as in
 "notes.txt", is Report Q.
 
 FORMAT "tools/" makes a 
-directory(note the trailing /).
+directory (note the trailing /).
 
 Never overwrites anything that
 is already there (Report F).
