@@ -42,22 +42,24 @@ Needs Ruby ≥ 2.7 (the deploy uses 3.2). From this folder:
 ```sh
 bundle install
 bundle exec jekyll serve
-# open http://localhost:4000/tspico-firmware-build/
+# open http://localhost:4000/
 ```
 
-(`baseurl` is `/tspico-firmware-build`, so the local URL includes that path.)
+## ts-pico.com
 
-## Going live on ts-pico.com
+The site is served at `https://ts-pico.com`, the repository's custom domain
+for GitHub Pages:
 
-Served today as a GitHub *project* page at
-`https://timex-sinclair-projects.github.io/tspico-firmware-build/`. To switch to
-the custom domain:
-
-1. `_config.yml`: set `baseurl: ""` and `url: "https://ts-pico.com"`.
-2. Add `site/CNAME` containing `ts-pico.com` (and a deploy step copies it, or
-   set it in **Settings → Pages → Custom domain**).
-3. At your registrar, point `ts-pico.com` at GitHub Pages
-   ([apex A/AAAA records + `www` CNAME](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site)).
+- `_config.yml` has `baseurl: ""` and `url: "https://ts-pico.com"`. A non-empty
+  `baseurl` would put a path in front of every internal link, and those links
+  would 404 on the custom domain.
+- The domain is set in **Settings → Pages → Custom domain**. The site deploys
+  through GitHub Actions, so no `CNAME` file is needed.
+- DNS: apex A records to GitHub Pages and a `www` CNAME to
+  `timex-sinclair-projects.github.io`
+  ([GitHub's guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site)).
+- The old address, `https://timex-sinclair-projects.github.io/tspico-firmware-build/`,
+  redirects to ts-pico.com.
 
 No SEO redirects are set up (the old WordPress URLs map 1:1 except the home page
 and `/updater/`, which is new).
