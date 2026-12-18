@@ -26,10 +26,10 @@ name: Deploy site to GitHub Pages
 # Settings → Pages → Source → "GitHub Actions". (Replaces the old
 # "Deploy from a branch / gh-pages" setup that release.yml used.)
 #
-# ── Going live on ts-pico.com ──────────────────────────────────────────
-# 1. In site/_config.yml set `baseurl: ""`.
-# 2. Add a CNAME step (or commit site/CNAME containing "ts-pico.com").
-# 3. Settings → Pages → Custom domain → ts-pico.com, and point DNS at GitHub.
+# ── ts-pico.com ────────────────────────────────────────────────────────
+# The site is served at the custom domain set in Settings → Pages, so
+# site/_config.yml has `baseurl: ""` (see site/README.md). No CNAME file is
+# needed for an Actions deployment.
 
 on:
   push:
