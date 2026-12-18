@@ -2798,9 +2798,11 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False, seeAlso = Fal
                 if len(SA) > 0:
                     # ListMenu gets an option to not start and end the fn 0x86 but 
                     # just do everything else
-                    #isel = ListMenu(SA, "See Also:", "   #  Topic", "Go to topic", "Going to: ", False)
-                    isel = 0 # Just report topic parsing for now
-                    LOG("Topic list:" + ",".join(SA), 0)
+                    # Got to here
+                    isel = ListMenu(SA, "See Also:", "   #  Topic", "Go to topic", "Going to: ", False)
+                    LOG("Topic selection: %d" % isel, 0)
+                    isel = -1 # Just report topic parsing for now
+                    #LOG("Topic list:" + ",".join(SA), 0)
                     if isel >= 0:
                         # Go get new topic file content
                         topic = SA[isel]
