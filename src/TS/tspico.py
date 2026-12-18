@@ -2879,7 +2879,7 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False, seeAlso = Fal
         # end Printing current msg
         
         n = 0 # Mark done with text, unless ...
-        if len(SA) == 0:
+        if len(SA) > 0:
             # See alsos found. Present as a ListMenu
             isel = ListMenu(SA, "See Also:", "Topic", "Go to topic", "Going to: ", False)
             LOG("Topic selection: %d" % isel, 0)
