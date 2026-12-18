@@ -2584,7 +2584,7 @@ def SEND_STATUS(st: int):                                                       
     CMD_DRAIN()
 
 
-def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):                                           # Sends a SCROLLING status message 
+def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False, seeAlso = False):          # Sends a SCROLLING status message 
                                                                                               # once a command is finished
     # msg: a string of the message (no bytearrays)
     # st:  report status
@@ -2653,6 +2653,7 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
     ll = 21     # initial line limit
     nl = False  # the line was ended by a CR or LF in msg (not by column 32)
     i = -1
+    istart = 0  # Start of current line in msg[]
 
     while i < n - 1:
 
@@ -2782,6 +2783,58 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                             i += 1
                     wrt(0x0D)
                 nl = False
+
+            # Line starts in msg at istart. If we get to the end of a line and 
+            # it starts with "See also: ", we take msg[istart+10:i] as the
+            # referece list.
+            if msg[istart:istart+10] == "See also: ":
+                LOG("Got See Also: line %d" % l, 0)
+                LOG("Raw msg txt: '%s'" % msg[istart:i], 0)
+                # Get references and clean up
+                sa = "".join("" if c == "" else catalog.screen_name(c) for c in msg[istart+10:i])
+                LOG("Got topics:%s" % sa, 0) # debug
+                # split it on commas
+                SA = sa.split(',')
+                if len(SA) > 0:
+                    # ListMenu gets an option to not start and end the fn 0x86 but 
+                    # just do everything else
+                    #isel = ListMenu(SA, "See Also:", "   #  Topic", "Go to topic", "Going to: ", False)
+                    isel = 0 # Just report topic parsing for now
+                    LOG("Topic list:" + ",".join(SA), 0)
+                    if isel >= 0:
+                        # Go get new topic file content
+                        topic = SA[isel]
+                        # Look for help file
+                        # ---- This is from GETHELP and should be made into a 
+                        #      function, except this will just print a message on 
+                        #      file not found and continue. Doesn't use the HELP CODE
+                        hname = "%s/%s.txt" % ("/sd/help", topic)
+                        if file_exists(hname):
+                            try:
+                                with open(hname, 'rt') as help:
+                                    # Written on a Mac/PC: what the 2068 can't print
+                                    # as itself (| ~ { } ...) shows as '?' -- but keep
+                                    # line ends and \* (SEND_MSG2's (c)).
+                                    msg = "".join(c if c in "\r\n" else catalog.screen_name(c)
+                                                for c in help.read())
+                                    # Reset some things
+                                    istart = 0
+                                    n = len(msg)
+                                    l = 0       # line count
+                                    i = -1
+                            except:
+                                hmsg = "Failed to read help file: %s" % hname
+                                for m in hmsg:
+                                    wrt(ord(m))
+                        else:
+                            hmsg = 'Help for "%s" not found' % topic
+                            for m in hmsg:
+                                wrt(ord(m))
+                                LOG(msg,1)
+                        # ----
+                    
+            # Restart keeping track of start of the line (start of line in msg)
+            istart = i + 1
 
             # Prompt at the page's end unless what's left fits on the line or
             # two the screen can still scroll: under 34 characters AND at most
@@ -4873,7 +4926,7 @@ def IDIR(pre, cmd):
     return
 
 
-def ListMenu(List, hdr1, hdr2, action, chosen):
+def ListMenu(List, hdr1, hdr2, action, chosen, startFunction86 = True):
 
     # Given a list of strings, present them 16 at a time to pick from by
     # pressing keys 0-9,Q-Y or N to stop, B to go back a page or other key to go
@@ -4889,6 +4942,9 @@ def ListMenu(List, hdr1, hdr2, action, chosen):
     prompt1 = action + " (0.."
     prompt2 = "), (B)ack" + nl + "or (F)orward a page, (N)=quit?"
     letters = "0123456789QWERTY"
+
+    if n == 0 and not startFunction86:
+        return -1
 
     # ─── DUAL-PORT MIGRATION ──────────────────────────────────────────────
     # Removed wrt(0x40) "Read continue" from the start of every loop
@@ -4961,8 +5017,9 @@ def ListMenu(List, hdr1, hdr2, action, chosen):
         # Write screen
 
         if Init:
-            wrt(FN_PRINT_LOOP)  # 0x86 PRINT STRING WITH LOOP — this IS the D-block status
-            wrt(1)      # BASIC return code
+            if startFunction86:
+                wrt(FN_PRINT_LOOP)  # 0x86 PRINT STRING WITH LOOP — this IS the D-block status
+                wrt(1)      # BASIC return code
             Init = False
         else:
             wrt(ch)     # Show previous choice
@@ -5055,8 +5112,8 @@ def ListMenu(List, hdr1, hdr2, action, chosen):
     if sel >= 0:
         for m in "%s\r%s\r" % (chosen, List[sel]):
             wrt(m)
-            
-    wrt(LOOP_END)       # 0x03: end string loop
+    if startFunction86:
+        wrt(LOOP_END)       # 0x03: end string loop
     wrt.send()          # the echo, erase, choice and 0x03; then READY
     # ─── DUAL-PORT MIGRATION: inline tail drains ──────────────────────────
     CMD_DRAIN()
@@ -5975,7 +6032,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
     if msg:
         if st != _1_OK:
             LOG(msg,lv)
-        SEND_MSG2(msg, st, False, True)
+        SEND_MSG2(msg, st, expandKeywords=False, colour=True, seeAlso=True)
     else:
         SEND_STATUS(st)
     return
