@@ -2859,8 +2859,7 @@ Install the firmware and the ROM from the same release: they are made to work to
 1. Leave the TS-Pico plugged into the 2068, and **switch the 2068 off**.
 2. Connect the Pico's Micro-USB socket to your computer. Close Thonny or anything else that
    might be using the Pico.
-3. Open the TS-Pico web updater,
-   <https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/>, and choose your
+3. Open the TS-Pico web updater, <https://ts-pico.com/updater/>, and choose your
    computer at Step 1: **Windows** or **Mac** (on Linux and ChromeOS, choose Mac). It installs
    the latest release.
 4. Press **Connect to TS-Pico** and choose the Pico in the list. The page reads what's installed.
@@ -2974,8 +2973,7 @@ the card's memory, written like any other file.
 1. Leave the card plugged into the 2068, and **switch the 2068 off**.
 2. Connect the card's USB-C socket to your computer. Close Thonny or anything else that might be
    using it.
-3. Open the v3 card's updater,
-   <https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/v3/>, and choose
+3. Open the v3 card's updater, <https://ts-pico.com/updater/v3/>, and choose
    your computer at Step 1: **Windows** or **Mac** (on Linux and ChromeOS, choose Mac). It
    installs the latest release. (The main
    updater is for the TS-Pico 2.x boards; it sends a v3 card here.)

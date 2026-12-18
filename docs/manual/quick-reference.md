@@ -286,4 +286,4 @@ A game that won't load: `SAVE "tpi:zx48" CODE 0,2` for the compatible loader.
 The **TS-Pico User Manual** explains every command and report, with examples, and the
 **Quick Start Guide** takes you from the box to a running program. Both are on the website:
 
-**timex-sinclair-projects.github.io/tspico-firmware-build**
+**ts-pico.com**

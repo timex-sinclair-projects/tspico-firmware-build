@@ -130,7 +130,7 @@ def build(blanks, pages):
   <p>Code is set in Timex TS2068 by jonnybgood (FontStruct), licensed CC BY 3.0.</p>
   <p>Timex, Sinclair and Timex Sinclair are trademarks of their respective owners. The TS-Pico
   is a community project, not a product of Timex Computer Corporation or Sinclair Research.</p>
-  <p>Website: timex-sinclair-projects.github.io/tspico-firmware-build<br>
+  <p>Website: ts-pico.com<br>
   Source and releases: github.com/timex-sinclair-projects/tspico-firmware-build</p>
 </div>
 """ % (T3, ROM, DATE, TITLE, ROM, ROM, FW, DATE))
