@@ -29,6 +29,8 @@
     <h1>v3 Card Updater</h1>
     <p>Install or upgrade the firmware of the TS-Pico v3 card from your computer, over the card’s
        USB-C cable. For a TS-Pico 2.x board, use the <a href="../">Web Updater</a>.</p>
+    <p><strong>First, take the SD card out of the v3 card</strong>, with the TS-2068 switched off.
+       Leave it out until the update is done.</p>
   </section>
 
   <!-- Step 1: the computer picks the path. The page marks the one it detects
@@ -179,8 +181,8 @@
 
       <div class="panel" id="done" hidden>
         <h2 style="color:var(--ok)">Done</h2>
-        <p>Unplug the USB cable (so the card and its SD card really lose power), then switch the
-           TS-2068 on. It should start with the new ROM and firmware — try
+        <p>Unplug the USB cable, so the card really loses power. Put the SD card back in, then
+           switch the TS-2068 on. It should start with the new ROM and firmware — try
            <code>SAVE "tpi:info"</code>, which shows the firmware and ROM versions.</p>
       </div>
 
@@ -193,7 +195,7 @@
     <div class="panel">
       <details>
         <summary>Do it by hand instead</summary>
-        <p class="note">With the TS-2068 off, put the card in BOOTSEL mode (see “It won’t
+        <p class="note">Take the SD card out. With the TS-2068 off, put the card in BOOTSEL mode (see “It won’t
            connect” above).</p>
         <ol class="steps">
           <li>Drag <a id="dl-uf2-v3" class="disabled" download="firmware-v3.uf2">firmware-v3.uf2</a>

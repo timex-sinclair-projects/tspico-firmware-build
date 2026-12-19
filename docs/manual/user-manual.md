@@ -2856,7 +2856,8 @@ Install the firmware and the ROM from the same release: they are made to work to
 
 ## A.2 The web updater
 
-1. Leave the TS-Pico plugged into the 2068, and **switch the 2068 off**.
+1. Leave the TS-Pico plugged into the 2068, and **switch the 2068 off**. **Take the SD card
+   out**, and leave it out until the update is done.
 2. Connect the Pico's Micro-USB socket to your computer. Close Thonny or anything else that
    might be using the Pico.
 3. Open the TS-Pico web updater, <https://ts-pico.com/updater/>, and choose your
@@ -2877,12 +2878,13 @@ Install the firmware and the ROM from the same release: they are made to work to
    5. Wait for **DONE** on the TV. The page follows along.
    6. Switch the 2068 **off** again, and press **The 2068 is off — continue** on the page.
 8. The page installs the firmware and copies its files to the Pico.
-9. When it says **Done**, unplug the USB cable, then switch the 2068 on. The start-up line
-   reads `2026 TS-Pico ROM v2.5`. Try `CAT`. `PRINT PEEK 101` gives **37** (ROM 2.5), and
+9. When it says **Done**, unplug the USB cable and put the SD card back in, then switch the
+   2068 on. The start-up line reads `2026 TS-Pico ROM v2.5`. Try `CAT`. `PRINT PEEK 101` gives **37** (ROM 2.5), and
    `SAVE "tpi:info"` shows firmware 2.5.8 and ROM 2.5.
 
-> **Why unplug the USB cable at the end?** It gives the TS-Pico and its SD card a real power-off.
-> A card left powered through a firmware update can be stuck until it loses power (see 2.6).
+> **Why take the SD card out?** The card shares wires with the 2068's data bus, and a card left
+> in through a firmware update can be stuck until it loses power (see 2.6), or can upset the
+> ROM update. **Why unplug the USB cable at the end?** It gives the TS-Pico a real power-off.
 
 **If the page can't connect,** put the Pico into update mode by hand: with the 2068 off, hold
 the Pico's white **BOOTSEL** button, press and release the TS-Pico's **Pico Reset** button (or
@@ -2939,11 +2941,12 @@ can put the standard ROM back from the SD card:
 
 ## A.6 Summary
 
-1. Use the web updater in Chrome or Edge, with the 2068 switched off.
-2. Switch the 2068 on only for the ROM step, when the page asks.
-3. Unplug the USB cable before switching the 2068 on at the end.
-4. Keep the P10 jumper fitted.
-5. Never write the slot the 2068 is running from.
+1. Take the SD card out first, and put it back at the end.
+2. Use the web updater in Chrome or Edge, with the 2068 switched off.
+3. Switch the 2068 on only for the ROM step, when the page asks.
+4. Unplug the USB cable before switching the 2068 on at the end.
+5. Keep the P10 jumper fitted.
+6. Never write the slot the 2068 is running from.
 <!-- /v2 -->
 <!-- v3 -->
 # Appendix A: Upgrading Your TS-Pico
@@ -2970,7 +2973,8 @@ the card's memory, written like any other file.
 
 ## A.2 The web updater
 
-1. Leave the card plugged into the 2068, and **switch the 2068 off**.
+1. Leave the card plugged into the 2068, and **switch the 2068 off**. **Take the SD card out**,
+   and leave it out until the update is done.
 2. Connect the card's USB-C socket to your computer. Close Thonny or anything else that might be
    using it.
 3. Open the v3 card's updater, <https://ts-pico.com/updater/v3/>, and choose
@@ -2987,9 +2991,9 @@ the card's memory, written like any other file.
 6. The page installs the firmware, then copies its files and the ROM slots. Slots 0 and 1, the
    Spectrum and TS-Pico ROMs, are always replaced; your own ROMs and cartridges in the other
    slots are kept. Nothing is erased.
-7. When it says **Done**, unplug the USB cable, then switch the 2068 on. The start-up line
-   reads `2026 TS-Pico ROM v2.5`. Try `CAT`. `SAVE "tpi:info"` shows the firmware and ROM
-   versions.
+7. When it says **Done**, unplug the USB cable and put the SD card back in, then switch the
+   2068 on. The start-up line reads `2026 TS-Pico ROM v2.5`. Try `CAT`. `SAVE "tpi:info"`
+   shows the firmware and ROM versions.
 
 **If the page can't connect,** put the card into update mode by hand: hold its **BOOTSEL**
 button, press and release **RUN**, then let go. A drive called **RP2350** appears on your
@@ -3040,9 +3044,10 @@ boots, load the ROM file, `TSPICO-25.ROM` (in the release `.zip`, in `src/rom`),
 
 ## A.6 Summary
 
-1. Use the web updater in Chrome or Edge, with the 2068 switched off.
-2. It installs the firmware and the ROM slots together, and keeps your own slots.
-3. Unplug the USB cable before switching the 2068 on at the end.
+1. Take the SD card out first, and put it back at the end.
+2. Use the web updater in Chrome or Edge, with the 2068 switched off.
+3. It installs the firmware and the ROM slots together, and keeps your own slots.
+4. Unplug the USB cable before switching the 2068 on at the end.
 <!-- /v3 -->
 
 ---
