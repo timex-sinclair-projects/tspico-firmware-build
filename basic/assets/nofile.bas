@@ -23,18 +23,20 @@
 \{0xC9}\{0x00}\{0x00}\{0x00}\{0x00}
     2 REM No file mounted!
    10 LET up=0
+   12 LET zx=PEEK 6=203
    20 PAPER 7: INK 0: BORDER 7: FLASH 0: INVERSE 0: BRIGHT 0
    30 CLS 
   100 GO SUB 500
-  101 PRINT AT 4,0;
+  101 PRINT AT 3,0;
   110 PRINT 'TAB 8; INVERSE 1;"H"; INVERSE 0;"elp: general"
   120 PRINT 'TAB 8; INVERSE 1;"C"; INVERSE 0;"ommand help"
   130 PRINT 'TAB 8; INVERSE 1;"P"; INVERSE 0;"ick a file"
   140 PRINT 'TAB 8; INVERSE 1;"F"; INVERSE 0;"ile manager"
   150 PRINT 'TAB 8; INVERSE 1;"I"; INVERSE 0;"nfo"
   155 PRINT 'TAB 8; INVERSE 1;"T"; INVERSE 0;"iny Pico menu"
-  160 PRINT 'TAB 8;"Pico "; INVERSE 1;"V"; INVERSE 0;"ideo ..."
-  165 PRINT 'TAB 8; INVERSE 1;"Q"; INVERSE 0;"uit"
+  160 PRINT 'TAB 8;"Pico "; INVERSE 1;"V"; INVERSE 0;"ideo..."
+  165 PRINT 'TAB 8;"Exit " AND zx; INVERSE 1;"Z"; INVERSE 0;"X Spectrum mode..."
+  170 PRINT 'TAB 8; INVERSE 1;"Q"; INVERSE 0;"uit";
   200 LET k$=INKEY$
   205 IF k$="" THEN GO TO 200
   210 IF k$="q" THEN GO TO 400
@@ -43,8 +45,9 @@
   240 IF k$="p" THEN GO TO 2000
   250 IF k$="c" THEN GO TO 1100
   260 IF k$="i" THEN GO TO 1200
-  280 IF k$="v" THEN GO TO 1300
-  285 IF k$="t" THEN GO SUB 9000: GO TO 30
+  265 IF k$="v" THEN GO TO 1300
+  270 IF k$="t" THEN GO SUB 9000: GO TO 30
+  280 IF k$="z" THEN GO TO 800
   290 GO TO 200
 #
   400 FOR a=4 TO 21
@@ -80,6 +83,26 @@
   710 PLOT 159,170: DRAW 0,-1: DRAW 7,0: DRAW 0,4: DRAW -7,0: DRAW 0,-2: DRAW 6,0
   799 RETURN 
 #
+  800 IF zx THEN GO TO 850
+  808 INPUT "Goto ZX Spectrum mode (y/N)?";a$
+  810 IF a$<>"y" AND a$<>"Y" THEN GO TO 30
+  820 CLS 
+  822 PRINT INVERSE 1;" Going to ZX Spectrum mode "
+  830 SAVE "tpi:zx48"
+  832 INPUT "Press Enter to do OUT 244,3:";a$
+  834 PRINT ' INVERSE 1;"Press TS-Reset"
+  836 OUT 244,3
+  840 STOP 
+  850 INPUT "It appears we're in ZX Spectrum mode, go to 2068 mode?(y/N)";a$
+  860 IF a$<>"y" AND a$<>"Y" THEN GO TO 30
+  870 CLS 
+  871 PRINT INVERSE 1;" Return to TS2068 mode "
+  872 PRINT '"After pressing Enter:"
+  874 PRINT '"1. Press TS-Reset"'"2. Enter: OUT 14,14"
+  878 INPUT "Press Enter to do OUT 244,0:";a$
+  880 PRINT '' INVERSE 1;"Press TS-Reset"''"then OUT 14,14"
+  882 OUT 244,0
+  890 STOP 
   900 FOR i=1 TO 100
   910 NEXT i
   920 RETURN 
