@@ -1,8 +1,8 @@
 # TS/tspico.py (part 3) — the dispatcher
 
-Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 6288–6418
-(`LOAD_CONFIG`), 7842–7944 (the printer path), 8029–8366 (`FAIL_CMD`,
-`PROCESS_CMD`) and 8374–9690 (`TS2068_IO`, `ZX_TPI`, `ZX48_IO`).
+Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 6307–6437
+(`LOAD_CONFIG`), 7861–7963 (the printer path), 8048–8385 (`FAIL_CMD`,
+`PROCESS_CMD`) and 8393–9709 (`TS2068_IO`, `ZX_TPI`, `ZX48_IO`).
 
 This part is the firmware's main program. `TS2068_IO` is what `main.py`
 calls and never returns from: it sets the board up, then loops, taking one
@@ -36,21 +36,21 @@ pre-header ([PROTOCOL.md §4.2](../../PROTOCOL.md#42-the-pre-load-byte)).
 
 | Symbol | Line | Role |
 |---|---|---|
-| `LOAD_CONFIG()` | 6288 | `config.ini` → the dictionary `PICO_STATUS` is built from; the one-shot boot slot |
-| `PRINT_FLUSH()` | 7842 | the buffered printer text → `/VLPRINT/PRNnnnn.TXT` |
-| `COPY_BMP(scr, mode, colour)` | 7874 | a COPY body → `/VSCREEN/SCRnnnn.BMP` |
-| `PRINT_IO(pre)` | 7895 | one printer transaction: an LPRINT character, or COPY |
-| `FAIL_CMD(status)` | 8029 | a command that failed: one status byte, on a bus in a known state |
-| `PROCESS_CMD(pre, SA_funct, EXT_SA_FUNCT)` | 8081 | a `'B'` pre-header: the body, the lookup, the handler, the tail |
-| `TS2068_IO()` | 8374 | the board setup and the service loop |
-| `ZX_PIECES(text, lead=b"")` | 9308 | the v4 reply: the text in pieces of up to 255, each after its length, then 0 |
-| `ZX_TPI()` | 9358 | the ZX ROM's `'T'` command: `LOAD "tpi:name"`, `SAVE "tpi:dir"` |
-| `ZX48_IO(pre)` | 9502 | the Spectrum-mode loop |
+| `LOAD_CONFIG()` | 6307 | `config.ini` → the dictionary `PICO_STATUS` is built from; the one-shot boot slot |
+| `PRINT_FLUSH()` | 7861 | the buffered printer text → `/VLPRINT/PRNnnnn.TXT` |
+| `COPY_BMP(scr, mode, colour)` | 7893 | a COPY body → `/VSCREEN/SCRnnnn.BMP` |
+| `PRINT_IO(pre)` | 7914 | one printer transaction: an LPRINT character, or COPY |
+| `FAIL_CMD(status)` | 8048 | a command that failed: one status byte, on a bus in a known state |
+| `PROCESS_CMD(pre, SA_funct, EXT_SA_FUNCT)` | 8100 | a `'B'` pre-header: the body, the lookup, the handler, the tail |
+| `TS2068_IO()` | 8393 | the board setup and the service loop |
+| `ZX_PIECES(text, lead=b"")` | 9327 | the v4 reply: the text in pieces of up to 255, each after its length, then 0 |
+| `ZX_TPI()` | 9377 | the ZX ROM's `'T'` command: `LOAD "tpi:name"`, `SAVE "tpi:dir"` |
+| `ZX48_IO(pre)` | 9521 | the Spectrum-mode loop |
 
-`ZX_REPORT` (line 9287), the status-to-ERR_NR table `ZX_TPI` uses, is a
+`ZX_REPORT` (line 9306), the status-to-ERR_NR table `ZX_TPI` uses, is a
 module variable: [tspico-state.md](tspico-state.md). So are `ZX_LINE` and
-`ZX_LINE_GAP` (9304–9305), what a ZX48 reply starts with, and
-`ZX_REMOUNT_MS` (9284), `ZX48_IO`'s limit for a re-mount.
+`ZX_LINE_GAP` (9323–9324), what a ZX48 reply starts with, and
+`ZX_REMOUNT_MS` (9303), `ZX48_IO`'s limit for a re-mount.
 
 ## `LOAD_CONFIG()`
 
@@ -98,7 +98,7 @@ What it does:
    | ROM_VERSION | the module's `ROM_VERSION` | the ROM this firmware ships with; shown by `tpi:info`, nothing else reads it |
 
    The shipped [`src/config.ini`](../../../src/config.ini) holds exactly
-   these twenty-four keys. The comment at line 6301 notes that `PICO_STATUS`
+   these twenty-four keys. The comment at line 6320 notes that `PICO_STATUS`
    carries a second copy of the defaults (it does, as `try/except` fallbacks)
    and that there should be one; there are still two.
 3. `ROM_SM` must be one of 5, 6, 9, 10 — the four combinations `tpi:boot`
@@ -111,7 +111,7 @@ What it does:
    `LED_BRIGHTNESS` must be an `int` from 1 to 100; anything else (0, 5.5,
    `"5"`) is logged at level 2 and replaced by 5, and written back. So must
    the modem's: `MODEM_MODE` one of the three, `MODEM_BAUD` an `int` from 0
-   to 115200, `MODEM_IDLE_MIN` an `int` from 1 to 1445; `KEMPSTON` a `bool`
+   to 115200, `MODEM_IDLE_MIN` an `int` from 1 to 1446; `KEMPSTON` a `bool`
    (anything else, 0, 1 or `"true"`, is logged and replaced by `True`);
    `DOCK_CART` a `bool` (anything else replaced by `False`); and
    speech's: `SPEECH_VOLUME` an `int` from 0 to 100, `SPEECH_RATE` from 50 to
@@ -329,7 +329,7 @@ The pre-header fields as the ROM builds them
 |---|---|---|
 | 0 | `'B'` (42h) | — (the dispatcher chose this handler on it) |
 | 1 | TADDR | `load_cmd`: 0 = `SAVE "tpi:…"` command, 1–3 = `LOAD "tpi:name"`, a mount |
-| 2 | the ROM's version, 25h on ROM 2.5 (24h on 2.4; from ROM 2.3, #227, which sent 23h; `BANK_SV`, always FFh, before) | `rom_id` (8090), shown by `tpi:info` ([tspico-state.md](tspico-state.md#rom_id)) |
+| 2 | the ROM's version, 25h on ROM 2.5 (24h on 2.4; from ROM 2.3, #227, which sent 23h; `BANK_SV`, always FFh, before) | `rom_id` (8109), shown by `tpi:info` ([tspico-state.md](tspico-state.md#rom_id)) |
 | 3–4 | PMR1, the first `CODE` number, little-endian | the handlers' `par1` (`PARAMS(pre)`) |
 | 5–6 | PMR2, the second `CODE` number | `par2` |
 | 7–8 | length of the command text | the body size |
@@ -527,7 +527,7 @@ stop), `files`, `lista`, `log_entries`,
 `log_to_serial` (initialized `False`; nothing in the module sets it `True` —
 a REPL knob that sends `LOG` to USB instead of the file),
 `MQ`, `led`, `TSP`, `EXT_SA_FUNCT`, `bmp_size` (set once at boot from
-`PRINTER_BMP`) and, from line 8702, `RXD`.
+`PRINTER_BMP`) and, from line 8721, `RXD`.
 All are in [tspico-state.md](tspico-state.md).
 
 ### Configuration and the log file
@@ -568,7 +568,7 @@ comes later). A card that doesn't mount is ignored: the flash slots stand
 in. So with an SD slot the card is mounted twice at boot, here and at the
 card check below. Then, where `board.HAS_MODEM` (the v3 card),
 `board.modem_start` with `config.ini`'s `MODEM_MODE`, `MODEM_BAUD` and
-`MODEM_IDLE_MIN`: from here the 8251 at 73h/77h is answered (unless the
+`MODEM_IDLE_MIN`: from here the 8270 at 73h/77h is answered (unless the
 mode is "off"); the ESP32 stays off until a program uses it. Then, where
 `board.HAS_JOYSTICK`, `board.joystick` with `KEMPSTON`: from here IN 1Fh
 reads the joystick ([board.md](board.md#joystickon)). Then, where
@@ -715,7 +715,7 @@ seeds the chain for the life of the session. It must be here and not inside
 that `LOAD ""` will give Report R until the assets are copied. The SD outcome
 is logged (OK / mounted but failing / no card), `SAVE_LOG()`, a `gc.collect()`,
 "TS Pico initialized OK. Waiting for commands...", `SAVE_LOG()` again, LED
-off. `wrt = MQ.put` at line 8687 is assigned and never used.
+off. `wrt = MQ.put` at line 8706 is assigned and never used.
 
 ### The capture buffers and the DMA channel
 
@@ -791,7 +791,7 @@ status read (`RD_STATUS`), not in `SYNC_WAIT`, so a transaction the Pico
 dropped reports T only if its ROM is still waiting for READY when the
 `0xFB` goes up; a later command finds `0xFF` *(inferred from
 [tspico-sync.asm](../../../src/rom/patches/tspico-sync.asm): `SYNC_WAIT`
-masks READY and IDLE only)*. The comments at lines 8715 and 8807 that say
+masks READY and IDLE only)*. The comments at lines 8734 and 8826 that say
 "the next command gets Report T" describe the ROM's own ready-wait of the
 transaction in hand, not a later one.
 

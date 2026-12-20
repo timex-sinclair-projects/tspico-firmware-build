@@ -1,6 +1,6 @@
 # channels.py — `OPEN #` channels: streams, records, text conversion
 
-Source: [`src/TS/channels.py`](../../../src/TS/channels.py) (557 lines).
+Source: [`src/TS/channels.py`](../../../src/TS/channels.py) (642 lines).
 
 The Pico half of `OPEN #n,"f:name"`, `OPEN #n,"d:spec"`, `OPEN #n,"x:"`
 (commands, #404) and, on the v3 card, `OPEN #n,"v:"` (speech). The ROM's
@@ -11,16 +11,17 @@ number in a `Channels` table and does everything that is not I/O: the mode
 rules, the position, TAB as a seek, fixed-length records, directory
 listings and command answers held in memory, and the translation between 2068 text and the
 UTF-8, LF-ended text a Mac or a PC writes. File access comes in from
-outside as an object with four methods (`SD_FS` in
+outside as an object with four methods, five with a read-ahead window (`SD_FS` in
 [tspico-disk.md](tspico-disk.md); a dictionary in the host test), so the
 whole module runs and is tested on the host:
 [`src/test/channels_hosttest.py`](../../../src/test/channels_hosttest.py).
 The card is unmounted between commands, so no file stays open: every
 operation opens, seeks to the saved position, reads or writes, and closes.
-There is no block cache on the Pico: the spec's "Buffering" paragraph
-(§4b, one 256-byte block per channel, written back when evicted) describes
-an earlier design; the only buffers are the ROM's 64-byte output and
-255-byte input buffers, and every `tpi:chwr` reaches the card at once.
+The spec's "Buffering" paragraph (§4b, one 256-byte block per channel,
+written back when evicted) describes an earlier design. What there is: the
+ROM's 64-byte output and 255-byte input buffers, and on the Pico one
+read-ahead window for binary reads (#524, below); every `tpi:chwr` still
+reaches the card at once.
 The handlers that call it are `CH_OPEN`, `CH_WRITE`, `CH_READ` and
 `CH_CLOSE` ([tspico-disk.md](tspico-disk.md)); the contract is
 [DISK_COMMANDS_SPEC.md §4 and §4b](../../DISK_COMMANDS_SPEC.md), the
@@ -36,20 +37,26 @@ line spoken when its CR arrives, and never in need of the card. A fifth
 adds the command channel (#404): each line printed to `x:` is a command
 (`path`, `dir`, `mount`, `info`), and `INPUT #` reads its answer, plain
 lines for a program rather than text laid out for the screen, held in
-memory like a `d:` listing.
+memory like a `d:` listing. A sixth (#524) explains the read-ahead window:
+a binary stream read 255 bytes at a time paid a whole mount for every 255
+bytes, so a read that has to go to the card fills the window from the
+stream's position, and the reads after it come from the window with no
+card (`read_ahead`, or None and the firmware mounts). It holds one stream's
+bytes at a time, and anything that could change the file drops it
+(`drop_ahead`, which the firmware calls on every mount).
 
 ## Map of the file
 
 | Lines | What |
 |---|---|
-| 29–50 | `TOKENS`, `EXTRA`, `POUND`, `keyword` — the 2068's keywords by code |
-| 53–100 | `TextOut` — 2068 output bytes to text-file bytes |
-| 103–160 | `LATIN1`, `UTF8`, `TextIn` — text-file bytes to 2068 input bytes |
-| 163–182 | `utf8_len` |
-| 185–210 | `Channel` — one stream's state |
-| 213–228 | `ChannelError`, `MAX_RECLEN`, `parse_mode` |
-| 231–550 | `Channels` — the table and every operation on it |
-| 553–579 | `_split_cr`, `_one_line` |
+| 37–58 | `TOKENS`, `EXTRA`, `POUND`, `keyword` — the 2068's keywords by code |
+| 61–108 | `TextOut` — 2068 output bytes to text-file bytes |
+| 111–168 | `LATIN1`, `UTF8`, `TextIn` — text-file bytes to 2068 input bytes |
+| 171–190 | `utf8_len` |
+| 193–218 | `Channel` — one stream's state |
+| 221–236 | `ChannelError`, `MAX_RECLEN`, `parse_mode` |
+| 239–613 | `Channels` — the table and every operation on it |
+| 616–642 | `_split_cr`, `_one_line` |
 
 ## The keywords
 
@@ -225,17 +232,78 @@ u (+b)", "Q")`. The ROM sends `r` when the statement gives no mode.
 
 Open channels by stream number. `fs` provides the file access: `exists(p)`,
 `size(p)`, `read(p, pos, n)` → bytes, `write(p, pos, data, truncate)`
-(truncate: start the file empty). One instance, `CHANNELS`, lives in
+(truncate: start the file empty), and, when there is a window,
+`readinto(p, pos, buf)` → how many bytes. One instance, `CHANNELS`, lives in
 `tspico.py` over `SD_FS` ([tspico-state.md](tspico-state.md),
 [tspico-disk.md](tspico-disk.md)).
 
-### `Channels.__init__(self, fs)`
+### `Channels.__init__(self, fs, window=None)`
 
 `fs`: the file access. `table` (dict, empty): stream number → `Channel`.
+`window` (a bytearray, or None for no read-ahead): the read-ahead buffer;
+the firmware passes one of `CH_AHEAD` (8192) bytes, made once at import so
+it never splits the heap ([../appendix/memory.md](../appendix/memory.md)).
+`ahead` (None): what the window holds, `(channel, start, count, size)` —
+the `Channel` object it was filled for (not the stream number, so a stream
+opened again never matches), the file position of its first byte, how
+many bytes the fill got, and the file's size at the fill.
+
+### `Channels.drop_ahead(self)`
+
+Forgets what the window holds (`ahead = None`). `ACTIVATE_SD` calls it on
+every mount ([tspico-bus.md](tspico-bus.md#activate_sdtriesnone)): whatever
+the card is mounted for — a SAVE, `tpi:rm`, COPY, a `tpi:chwr` — may
+change the file, and every SD access mounts, so the window can never be
+older than the last mount. The fill itself runs after that mount's drop.
+`open`, `_put`, `close` and `close_all` drop it too, so the module is
+right on its own (the host test has no mounts).
+
+### `Channels._ahead_ok(self, ch)`
+
+Can `ch`'s reads use the window? Only when there is one and `ch` is a
+binary stream with a file (`mem` None), no record length, opened `r` or
+`u`. A text read changes the channel's state as it goes (`text_in`,
+`eof_cr`, `last_raw`, and its loop can read more than once), and a record
+read closes the open record first, so `read_ahead` could not say None
+halfway through without undoing them; those reads mount every time, as
+before.
+
+### `Channels.read_ahead(self, stream, n)`
+
+`read(stream, n)` from the window, with no card. None when the card is
+needed: nothing held, held for another channel (a different stream, or
+this stream opened again), after `TAB 0` (the next read is the count), or
+the bytes wanted are not all in the window. Otherwise it takes
+`want = min(n, size - pos)` bytes from the window at `pos - start`,
+advances `pos` and returns them; `want` 0 is `b""`, the end of the file,
+by the size read at the fill. A read that would run past the window's end
+is None, not a short read: the miss fills the window again from `pos`, so
+the 2068 is handed exactly the counts it got before #524 (a client may
+take fewer than 255 to mean the end). A seek (`TAB n`) needs nothing:
+the position is checked against the window on every call. Called by
+`CH_READ` before `CH_CALL` ([tspico-disk.md](tspico-disk.md#ch_readpre-cmd)).
+Pinned by `channels_hosttest.py`'s `read_ahead`: the issue's 29 619-byte
+file read in 255s gives the same bytes and the same count every read as
+with no window, with 4 fills instead of 118 mounts, and `b""` again at the
+end with no card; a fresh open fills again; `drop_ahead`, opening the
+stream again and closing it all send the next read to the card; text,
+record and `d:` streams never fill it; past the window's end None, then
+the refill from the position; a seek before the window goes to the card
+and one inside it does not; `TAB 0` never comes from it; two streams each
+get their own bytes; a write drops it; a stream opened to write or append
+never uses it; `close_all` drops it.
+
+### `Channels._fill(self, ch, n, size)`
+
+The card active: drops `ahead`, `fs.readinto(ch.path, ch.pos, window)`,
+keeps `(ch, pos, count, size)` in `ahead`, then returns the first
+`min(n, count, size - pos)` bytes and advances `pos` — the same bytes
+`read` would have returned. `ahead` is set only after `readinto`
+returned, so a read that raises leaves nothing held. Called by `read`.
 
 ### `Channels.open(self, stream, path, mode, reclen=0)`
 
-Opens `path` on `stream`. `parse_mode`; a `reclen` below 0 or above
+Opens `path` on `stream`. Drops the read-ahead window first. `parse_mode`; a `reclen` below 0 or above
 `MAX_RECLEN` raises `("Record length 1-254", "Q")` (the message says 1,
 but 0 passes: it means a stream). Any entry the stream had is dropped
 first, so a stream orphaned by NEW or a reset on the 2068 costs nothing.
@@ -376,7 +444,7 @@ the 2068.
 
 ### `Channels._put(self, ch, pos, data)`
 
-Writes `data` at `pos`; a gap past the end is filled with `ch.pad()` first,
+Drops the read-ahead window (the file is changing). Writes `data` at `pos`; a gap past the end is filled with `ch.pad()` first,
 so `fs.write` is always called at or inside the current size. It reads the
 size from `fs`, never from `mem`: a listing never reaches it.
 
@@ -439,7 +507,9 @@ listing, else `ceil(size / (reclen or 1))`: records, or bytes for a
 stream. A record file: an open record is closed, then exactly one record —
 `fs.read` of `reclen` bytes padded to `reclen` — translated by a fresh
 `TextIn` unless binary, plus a CR; past the end, `b""`. A binary stream:
-`min(n, size - pos)` raw bytes. A text stream: a loop that reads
+with a window it may use (`_ahead_ok`) and bytes left, `_fill` (one
+`readinto` of the whole window, the first `min(n, size - pos)` returned);
+else `min(n, size - pos)` raw bytes. A text stream: a loop that reads
 `min(n, size - pos)` raw bytes, cuts a `u` stream's chunk at its first line
 end (`_one_line`, so a PRINT after an INPUT lands right after the line),
 advances `pos` by the raw length, remembers the last raw byte, and returns
@@ -454,7 +524,7 @@ the padded gap record.
 
 ### `Channels.close(self, stream)`
 
-Closes the stream; a stream that is not open is not an error. A record
+Closes the stream; a stream that is not open is not an error. Drops the read-ahead window. A record
 file's open record is padded first (`_end_record`), and the entry leaves
 the table only after that write succeeded: if `fs.write` raises (no card,
 an SD error), the stream stays open, which matches the ROM's `CLOSE #`,
@@ -475,7 +545,7 @@ and CLOSE # of anything else must work without one (the docstring; the
 
 ### `Channels.close_all(self)`
 
-Empties the table. Called by `SD_REVALIDATE` ([tspico-files.md](tspico-files.md))
+Empties the table and drops the read-ahead window. Called by `SD_REVALIDATE` ([tspico-files.md](tspico-files.md))
 when a different card has been mounted: the paths belonged to the old
 card. The 2068's records are not told; its next OPEN # of each stream
 replaces the entry anyway.

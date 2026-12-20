@@ -1128,6 +1128,7 @@ def ACTIVATE_SD(tries=None):                                                    
     global SD_DEV
 
     TLM("ACTIVATE_SD enter")
+    CHANNELS.drop_ahead()                                                     # a mount may change a file (#524)
     if not board.sd_card_ready():
         SD_MOUNT_FAILED(0, "no card in the socket (detect switch)")
     if tries is None:
@@ -4444,6 +4445,8 @@ def NATIVE_LOAD_PREP(path, op, mod):                                           #
 #   tpi:chclose                close (not an error if it isn't open)
 # No file stays open: the card is unmounted between commands. channels.py
 # keeps each stream's path and position and does the text translation.
+# A binary stream's reads come from an 8K read-ahead window (CH_AHEAD, #524):
+# one mount fills it, and the tpi:chrd commands after it need no card.
 
 class SD_FS:
     """channels.py's file access, on the SD card (active while it runs)."""
@@ -4459,6 +4462,11 @@ class SD_FS:
             f.seek(pos)
             return f.read(n)
 
+    def readinto(self, p, pos, buf):
+        with open(p, "rb") as f:
+            f.seek(pos)
+            return f.readinto(buf) or 0
+
     def write(self, p, pos, data, truncate):
         if truncate:
             with open(p, "wb") as f:
@@ -4471,7 +4479,8 @@ class SD_FS:
             f.write(data)
 
 
-CHANNELS = channels.Channels(SD_FS())
+CH_AHEAD = 8192                                                               # read-ahead window: 4 mounts for a 29K file
+CHANNELS = channels.Channels(SD_FS(), bytearray(CH_AHEAD))
 CH_STATUS = {"F": _3_F_Invalid_file, "Q": _4_Q_Parameter, "O": _10_J_Invalid_IO}
 
 
@@ -4761,7 +4770,17 @@ def CH_READ(pre, cmd):                                                        # 
         except channels.ChannelError as e:
             data, st = e.args[0], CH_STATUS.get(e.args[1], _4_Q_Parameter)
     else:
-        data, st = CH_CALL(CHANNELS.read, stream, n)
+        # A binary stream's next bytes may already be in the read-ahead
+        # window (#524): then no mount. The detect switch (v3) is asked
+        # first, so a card pulled since the fill isn't read from memory.
+        data = CHANNELS.read_ahead(stream, n)
+        if data is not None and board.card_present() is False:
+            CHANNELS.drop_ahead()
+            data = None
+        if data is not None:
+            st = _1_OK
+        else:
+            data, st = CH_CALL(CHANNELS.read, stream, n)
     wrt = CMD_PUT
     if st != _1_OK or not data:
         wrt(st if st != _1_OK else _7_8_EOF)

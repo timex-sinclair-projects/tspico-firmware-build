@@ -931,7 +931,7 @@ delay paces the Z80 to it ([../firmware/tspico-disk.md](../firmware/tspico-disk.
 The Pico answers channel commands with a bare status, but C_END could open
 the screen if a response function arrived, so CURCHL is put back either
 way. (The firmware's channel-status table is also called CH_STATUS:
-[../firmware/tspico-state.md](../firmware/tspico-state.md#channels-ch_status).)
+[../firmware/tspico-state.md](../firmware/tspico-state.md#ch_ahead-channels-ch_status).)
 
 ### `CH_SEND`
 

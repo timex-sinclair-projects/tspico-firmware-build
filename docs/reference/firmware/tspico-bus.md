@@ -1,8 +1,8 @@
 # TS/tspico.py (part 2) — who owns the bus
 
-Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 710–1496
+Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 710–1497
 (the handover, the command I/O helpers, the SD card's state, the LED),
-3092–3160 (`SD_CALL` and the no-card gate) and 4478–4510 (the channel
+3093–3161 (`SD_CALL` and the no-card gate) and 4487–4519 (the channel
 replies).
 
 GPIO 2, 3 and 4 are two things at once: bits D0–D2 of the 2068's data bus
@@ -52,27 +52,27 @@ with no wait straight after its pre-header
 | `CMD_FLUSH()` | 1040 | empty both FIFOs after a `CmdAbort` |
 | `MQ_BUSY()` | 1055 | Y = BUSY |
 | `ACTIVATE_SD(tries=None)` | 1105 | the detect switch (v3), park the MQ, U6 off, mount the card (retried), note the card |
-| `SD_MOUNT_FAILED(attempt, err)` | 1187 | log the failure, `sd_present` False, raise `OSError(19)` |
-| `SAVE_MOUNT()` | 1213 | `tspico_io.SD_MOUNT`: the SAVE writes' mount |
-| `SD_NOTE_CARD(cid)` | 1233 | record the card; a returned or different card → `SD_REVALIDATE` |
-| `SD_REVALIDATE(changed)` | 1265 | repair the state that belonged to the old card |
-| `CARD_LABEL()` | 1312 | the card's label, `""` if it can't be read |
-| `LISTING_SIG(entries)` | 1324 | a folder listing's fingerprint, in any order |
-| `LISTING_FRESHEN()` | 1344 | re-read the folder if the card's copy changed |
-| `LISTING_CHECK()` | 1364 | mount, `LISTING_FRESHEN`, hand back |
-| `REFRESH_LISTING()` | 1381 | re-read the folder after a ZX48 SAVE |
-| `REMOUNT_STALE()` | 1402 | mount again the TAP a ZX48 SAVE replaced |
-| `REMOUNT_FOR_LOAD()` | 1432 | `REMOUNT_STALE` at a 2068 LOAD's pre-header, the pre-load kept |
-| `SD_PROBE(tries=None)` | 1445 | is there a card? mount, unmount, hand back |
-| `BLINK_ERROR()` | 1461 | ten 0.1 s LED toggles |
-| `BLINK_LED(pause)` | 1476 | the boot blink on core1 |
-| `SD_CALL(fn, *args)` | 3092 | run `fn` with the card, always hand back; errors → (message, status) |
-| `SD_NEEDED(load_cmd, cmd_word, cmd_exec, SA_funct, stream=None)` | 3128 | does this command need the card? |
-| `NO_CARD_REPLY(cmd_word)` | 3146 | the answer when it does and there is none |
-| `REFRESH_IF(*dirs)` | 3155 | re-list the current folder if a disk command touched it |
-| `CH_READY()` | 4478 | READY without IDLE, for the channel driver |
-| `CH_REPLY(st)` | 4491 | a bare status, never a message |
-| `CH_CALL(fn, *args)` | 4501 | a channel operation under `SD_CALL`; `ChannelError` → its report |
+| `SD_MOUNT_FAILED(attempt, err)` | 1188 | log the failure, `sd_present` False, raise `OSError(19)` |
+| `SAVE_MOUNT()` | 1214 | `tspico_io.SD_MOUNT`: the SAVE writes' mount |
+| `SD_NOTE_CARD(cid)` | 1234 | record the card; a returned or different card → `SD_REVALIDATE` |
+| `SD_REVALIDATE(changed)` | 1266 | repair the state that belonged to the old card |
+| `CARD_LABEL()` | 1313 | the card's label, `""` if it can't be read |
+| `LISTING_SIG(entries)` | 1325 | a folder listing's fingerprint, in any order |
+| `LISTING_FRESHEN()` | 1345 | re-read the folder if the card's copy changed |
+| `LISTING_CHECK()` | 1365 | mount, `LISTING_FRESHEN`, hand back |
+| `REFRESH_LISTING()` | 1382 | re-read the folder after a ZX48 SAVE |
+| `REMOUNT_STALE()` | 1403 | mount again the TAP a ZX48 SAVE replaced |
+| `REMOUNT_FOR_LOAD()` | 1433 | `REMOUNT_STALE` at a 2068 LOAD's pre-header, the pre-load kept |
+| `SD_PROBE(tries=None)` | 1446 | is there a card? mount, unmount, hand back |
+| `BLINK_ERROR()` | 1462 | ten 0.1 s LED toggles |
+| `BLINK_LED(pause)` | 1477 | the boot blink on core1 |
+| `SD_CALL(fn, *args)` | 3093 | run `fn` with the card, always hand back; errors → (message, status) |
+| `SD_NEEDED(load_cmd, cmd_word, cmd_exec, SA_funct, stream=None)` | 3129 | does this command need the card? |
+| `NO_CARD_REPLY(cmd_word)` | 3147 | the answer when it does and there is none |
+| `REFRESH_IF(*dirs)` | 3156 | re-list the current folder if a disk command touched it |
+| `CH_READY()` | 4487 | READY without IDLE, for the channel driver |
+| `CH_REPLY(st)` | 4500 | a bare status, never a message |
+| `CH_CALL(fn, *args)` | 4510 | a channel operation under `SD_CALL`; `ChannelError` → its report |
 
 Between `MQ_BUSY` (1055) and `SD_TRY_MS` (1102) the file keeps a comment
 block listing three single-port helpers that are gone (`WAIT_TX_RECEIVED`,
@@ -231,7 +231,7 @@ single-port version; DUAL_PORT_DEVELOPMENT.md tells the story):
   The boot pre-load is staged once, by `TS2068_IO`.
 
 Takes nothing, returns `None`. Writes `MQ` and `sd_active`. Called after every SD access in this
-file (two dozen sites), and at boot by `TS2068_IO` (8613) after the first
+file (two dozen sites), and at boot by `TS2068_IO` (8632) after the first
 card check. `tspico_io` never calls it; its comments name it because the
 dispatcher's call is what ends a SAVE or LOAD there, and ZX48 mode uses
 `ENA_MQ_DUAL` instead.
@@ -297,7 +297,7 @@ The contract now:
 - **A 0Fh write** (BREAK, or the next command's SYNC after a 2068 reset)
   or **a Z80 that stopped reading** raises `CmdAbort` from any of them.
 - **`PROCESS_CMD` catches it** ([tspico-dispatch.md](tspico-dispatch.md),
-  8290): `CMD_FLUSH` empties both FIFOs, the log says which of the two it
+  8309): `CMD_FLUSH` empties both FIFOs, the log says which of the two it
   was, and the tail stages the one pre-load and says READY + IDLE — or
   RECOVERED when the Z80 went silent. READY + IDLE is what the ROM's
   `BRK_ABORT` waits for before it gives Report D
@@ -318,16 +318,16 @@ codes: `1` a port-0Fh write (BREAK or SYNC), `3` the Z80 stopped reading
 (TX stayed full, or no key came, for the limit).
 
 Raised by `CMD_PUT`, `CMD_SEND`, `CMD_KEY`, `CMD_DRAIN` and
-`CMD_RX_FLUSH` here, and directly by `CH_READ` (4787) and `BLKRCV` (5451)
+`CMD_RX_FLUSH` here, and directly by `CH_READ` (4806) and `BLKRCV` (5470)
 when their own `STREAM_DMA`/`TX_ROOM` calls report a non-zero code. Caught
-by `PROCESS_CMD` (8290), which records the code in `cmd_abort` for its tail.
+by `PROCESS_CMD` (8309), which records the code in `cmd_abort` for its tail.
 
 Why a `BaseException`: so that a handler's `except Exception:` cannot
 swallow it and carry on writing to a Z80 that has gone. Handlers are full
 of `except Exception` (card errors, bad arguments); `GETLOG` relies on
-this (its comment at 6248–6257: `SEND_MSG2` runs outside its `try`, so a
+this (its comment at 6267–6276: `SEND_MSG2` runs outside its `try`, so a
 BREAK at the "Scroll?" prompt passes straight through), and so does
-`TS2068_IO`'s outer loop (8718), which lets BaseExceptions — Ctrl-C from
+`TS2068_IO`'s outer loop (8737), which lets BaseExceptions — Ctrl-C from
 the host, `CmdAbort` — pass. `extcmd.py`'s header (line 21) tells external
 command writers never to catch it ([extcmd.md](extcmd.md)).
 
@@ -347,7 +347,7 @@ takes it as a word and `TS_IO_DUAL` outputs bits 0–7.
 
 Stray writes from the Z80 while it waits (a key pressed while a listing is
 still going out) land in `_CMD_ECHO` and are dropped. Callers: `SEND_MSG`'s
-`wrt` (2501, 2520), `CH_REPLY`, `CH_READ`'s short answer (4765), `BLKRCV`,
+`wrt` (2502, 2521), `CH_REPLY`, `CH_READ`'s short answer (4784), `BLKRCV`,
 and `extcmd`'s helpers, which hand it to
 external commands as their way of writing (`extcmd.py` 20, 59–71).
 
@@ -383,8 +383,8 @@ Either way the data is in TX before READY — the rule every handler keeps
 returns when the last byte is in the FIFO, not when the Z80 has read it;
 `CMD_DRAIN` waits for that.
 
-Callers: `SEND_MSG` (2561), `SEND_MSG2` (2805, 2854), `RD_MOVER._go`
-(3637), and `CmdOut.send`;
+Callers: `SEND_MSG` (2562), `SEND_MSG2` (2806, 2855), `RD_MOVER._go`
+(3638), and `CmdOut.send`;
 all pass `ready=True`. `ready=False` is supported and unused.
 
 ### `CmdOut`
@@ -398,8 +398,8 @@ wrt.send()          # into TX, READY, the rest as the Z80 reads it
 key = CMD_KEY()
 ```
 
-It exists so the prompts and menus — `PROMPT_EACH` (3179), `ListMenu`
-(4901) and `SEND_MSG_PROMPT_YN` (7510), all printed by the ROM a character
+It exists so the prompts and menus — `PROMPT_EACH` (3180), `ListMenu`
+(4920) and `SEND_MSG_PROMPT_YN` (7529), all printed by the ROM a character
 at a time, blind — get the same treatment as `SEND_MSG2`'s pages: nothing
 reaches TX before `send()`, and READY goes up only once the first bytes are
 in (and, with DMA, the channel is running). Each `send()` sits where the
@@ -435,9 +435,9 @@ wait, or a SYNC — raises `CmdAbort(1)`.
 
 When it returns, the PIO has already dropped Y to BUSY (auto-busy after the
 Z80's OUT), so the caller needs no `MQ_BUSY`; it puts the next page into TX
-and says READY (`SEND_MSG2`'s comment at 2807–2815). Callers: `SEND_MSG2`
-(2819), `PROMPT_EACH` (3193), `ListMenu` (5020), `SEND_MSG_PROMPT_YN`
-(7529).
+and says READY (`SEND_MSG2`'s comment at 2808–2816). Callers: `SEND_MSG2`
+(2820), `PROMPT_EACH` (3194), `ListMenu` (5039), `SEND_MSG_PROMPT_YN`
+(7548).
 
 The key is what the ROM sent, as typed (ROM 2.3, #227; ROM 2.2 upper-cased
 letters). Each caller compares `KEY_UP(ch)` and echoes `ch`.
@@ -458,9 +458,9 @@ bounded and listening: an RX word with `PORT_0F` set raises `CmdAbort(1)`,
 and `CMD_STALL_MS` without TX emptying raises `CmdAbort(3)`. Any other RX
 word (a stray key) is read and dropped. It replaces the
 `while MQ.tx_fifo() != 0: pass` spins of the single-port code (the retired
-`WAIT_TX_RECEIVED`). Callers: the tails of `SEND_MSG` (2571), `SEND_MSG2`
-(2857), `PROMPT_EACH` (3199), `ListMenu` (4954, 5062) and
-`SEND_MSG_PROMPT_YN` (7554).
+`WAIT_TX_RECEIVED`). Callers: the tails of `SEND_MSG` (2572), `SEND_MSG2`
+(2858), `PROMPT_EACH` (3200), `ListMenu` (4973, 5081) and
+`SEND_MSG_PROMPT_YN` (7573).
 
 Beware: it spins on `MQ.tx_fifo()` with no sleep; that is core0's whole
 attention for as long as the Z80 takes to read four bytes, which on a
@@ -478,9 +478,9 @@ Why: on hardware the Z80 reads the pre-load microseconds after the
 pre-header, so the race was never seen there. In the emulator
 ([tools/emu](../../../tools/emu)), every port access is a round trip, and a
 SAVE whose card check rebuilt the state machine first lost its pre-load and
-gave up on its header (2026-10-04, the comment at 8894–8904). Callers:
-`TS2068_IO` before `PRINT_FLUSH` writes buffered printer text (8848) and
-before the SAVE branch's `SD_PROBE` (8905), both followed by the
+gave up on its header (2026-10-04, the comment at 8913–8923). Callers:
+`TS2068_IO` before `PRINT_FLUSH` writes buffered printer text (8867) and
+before the SAVE branch's `SD_PROBE` (8924), both followed by the
 `if _unread: MQ.put(0x01)`.
 
 ### `CMD_RX_FLUSH()`
@@ -495,8 +495,8 @@ Why it raises instead of draining: a plain drain swallowed the Z80's BREAK
 IDLE, then got the listing's READY + IDLE, raised Report D, and left the
 Pico sending to nobody until the next command's SYNC ended it — whose
 pre-header was then lost: Report T (audit §4, "RX flushes on entry").
-Callers: `SEND_MSG2` (2647), `PROMPT_EACH` (3180), `ListMenu` (4923),
-`SEND_MSG_PROMPT_YN` (7516).
+Callers: `SEND_MSG2` (2648), `PROMPT_EACH` (3181), `ListMenu` (4942),
+`SEND_MSG_PROMPT_YN` (7535).
 
 ### `CMD_FLUSH()`
 
@@ -507,7 +507,7 @@ TX is emptied from the state machine's side, as the retired
 `MQX`, which takes a word out of TX into the OSR and then clears the OSR so
 the program does not output it. RX is emptied with `MQ.get()`. It stages
 no pre-load: `PROCESS_CMD`'s tail does that, once. One caller,
-`PROCESS_CMD` (8295). `FAIL_CMD` has the same two loops inline.
+`PROCESS_CMD` (8314). `FAIL_CMD` has the same two loops inline.
 
 ### `MQ_BUSY()`
 
@@ -545,7 +545,7 @@ the label: the same card, so there is nothing to notice
 attempts, the revalidation, the no-card gate, `SD_CALL`'s answer and
 `tpi:info`; [`sd_mount_hosttest.py`](../../../src/test/sd_mount_hosttest.py)
 the retry loop at boot (and, as its docstring says, that `TS2068_IO`
-catches the `OSError` and boots without a card, 8583–8583); [`sd_recover_hosttest.py`](../../../src/test/sd_recover_hosttest.py)
+catches the `OSError` and boots without a card, 8602–8602); [`sd_recover_hosttest.py`](../../../src/test/sd_recover_hosttest.py)
 the driver's recovery of a card left mid-transfer, which `ACTIVATE_SD`
 reports ([sdcard.md](sdcard.md)).
 
@@ -554,7 +554,11 @@ reports ([sdcard.md](sdcard.md)).
 Takes the pins from the Z80 and mounts the card on `/sd`. Returns the
 `SPI` object; raises `OSError(19, …)` if no attempt succeeds.
 
-0. **The socket's detect switch first:** `board.sd_card_ready()`. On the v3
+0. **The read-ahead window goes first:** `CHANNELS.drop_ahead()` (1131,
+   #524). Whatever the card is mounted for may change a file, and every SD
+   access comes through here, so a binary channel's window is never older
+   than the last mount ([channels.md](channels.md#channelsdrop_aheadself)).
+   **Then the socket's detect switch:** `board.sd_card_ready()`. On the v3
    card it reads the switch on the XL9555 (about 100 µs). With the socket
    empty, `SD_MOUNT_FAILED(0, "no card in the socket (detect switch)")`
    raises at once: no SD line is touched, no SPI is set up, and nothing
@@ -617,12 +621,12 @@ nobody. With the 6 s budget the worst case is two such attempts, about
 State: writes `MQ`, `sd_active`, `SD_DEV`, `TSP.sd_present`, and through
 `SD_NOTE_CARD` `TSP.sd_cid` and more; the mount table; GPIO 2–4, 12, 28
 (v2), or GPIO 32 and 37–39 and a read of the XL9555 (v3).
-Callers: `TS2068_IO` at boot (8584), `SD_CALL`, `SD_PROBE`,
+Callers: `TS2068_IO` at boot (8603), `SD_CALL`, `SD_PROBE`,
 `LISTING_CHECK`, `REFRESH_LISTING`, `SAVE_MOUNT`, and the functions that
-manage the card themselves: `MOUNT_FILE` (2193), `CATALOG` (2996),
-`ChangeDir` (5542), `GETHELP` (5816), `MDIR` (6506), `PRINT_FLUSH` (7846),
-`COPY_BMP` (7878), `PRN_OPEN` (7952), `TS2068_IO`'s SAVE and LOAD branches
-(8944–9045) and `ZX_TPI` (9416).
+manage the card themselves: `MOUNT_FILE` (2194), `CATALOG` (2997),
+`ChangeDir` (5561), `GETHELP` (5835), `MDIR` (6525), `PRINT_FLUSH` (7865),
+`COPY_BMP` (7897), `PRN_OPEN` (7971), `TS2068_IO`'s SAVE and LOAD branches
+(8963–9064) and `ZX_TPI` (9435).
 
 Beware:
 
@@ -661,7 +665,7 @@ already handles that `OSError` as "no card".
 ### `SAVE_MOUNT()`
 
 The mount `SAVE_TS` and `SAVE_ZX` use for their writes, installed at import
-as `tspico_io.SD_MOUNT = SAVE_MOUNT` (1229) and reached through
+as `tspico_io.SD_MOUNT = SAVE_MOUNT` (1230) and reached through
 `tspico_io.ENA_SD`. It unmounts `/sd` (ignoring `OSError`), then returns
 `ACTIVATE_SD()`.
 
@@ -682,7 +686,7 @@ Both refer to the same hardware state machine 0, which now runs `NULL_SM`;
 neither uses the bus again before returning, and the dispatcher's (or
 `ZX48_IO`'s) handover after the SAVE rebuilds it.
 
-The line after the hook (1230) sets `tspico_io`'s other hook the same way,
+The line after the hook (1231) sets `tspico_io`'s other hook the same way,
 for the same reason: `tspico_io.BLOCK_BUF = board.BLOCK_BUF`, the v3 card's
 shared buffer for the LOAD and SAVE data blocks, `None` on v2
 ([tspico_io.md](tspico_io.md#blockn)).
@@ -756,8 +760,8 @@ different (`changed` true for a different card).
 
 Writes `prev_path`, `prn_path`, `TSP.cur_path`, `TSP.append`,
 `TSP.sd_present`, `TSP.sd_label`, `TSP.sd_listing_ok`, the mount, the channels, the current
-directory. Called only by `SD_NOTE_CARD`; the comments in `GETINFO` (5562),
-`TS2068_IO` (8578) and `tspico_io`'s SAVE paths (2754, 2897) describe its
+directory. Called only by `SD_NOTE_CARD`; the comments in `GETINFO` (5581),
+`TS2068_IO` (8597) and `tspico_io`'s SAVE paths (2754, 2897) describe its
 effects. `SAVE_TS` checks one of them: after its mount, `append` gone off
 means the card was swapped during the transfer, and it refuses to append to
 a file of the same name on the new card.
@@ -786,7 +790,7 @@ A fingerprint of a folder listing: the pair `(n, s)`, where `n` is the
 number of entries and `s` is the sum, kept to 30 bits, of `hash((name,
 type, size))` for each `os.ilistdir` entry (size `0` for an entry with
 fewer than four fields). Two listings with the same fingerprint name the
-same files with the same sizes. `LIST_DIR_FILES` (1846) stores it in
+same files with the same sizes. `LIST_DIR_FILES` (1847) stores it in
 `TSP.listing_sig` each time it lists; `LISTING_FRESHEN` and
 `DIRINFO_WRITE` compare a fresh one against it. The order of `entries`
 does not matter. It takes the iterator as it comes and holds one entry at
@@ -825,12 +829,12 @@ the free space) happens only when it changed. Callers:
 
 `ACTIVATE_SD()`, `LISTING_FRESHEN()`, then — always, in a `finally` —
 `DEACTIVATE_SD()` and `ACTIVATE_MQ()` (Y BUSY). Returns `False` if the mount
-raised (no card), else `True`. Callers: `DIR` (2935) before the regular
-listing and `IDIR` (4849) before its
+raised (no card), else `True`. Callers: `DIR` (2936) before the regular
+listing and `IDIR` (4868) before its
 menu, which both answer `NO_CARD_REPLY` on `False`, so a card taken out
 since the last command gets the no-card answer instead of its old files;
-and `LOAD_TPI` (7472), which looks once more before saying a name is not
-there. One mount costs about 0.2 s (the comment at 2930).
+and `LOAD_TPI` (7491), which looks once more before saying a name is not
+there. One mount costs about 0.2 s (the comment at 2931).
 
 ### `REFRESH_LISTING()`
 
@@ -840,7 +844,7 @@ Clears the flag first, then `ACTIVATE_SD()`, `os.chdir(TSP.cur_path)`,
 `TSP.sd_listing_ok = DIR_FILES()`; an `OSError` (no card) is ignored —
 the command's own card check answers. The `finally` gives the bus back,
 Y BUSY. Callers, both where the Z80 is waiting for READY: the start of
-`PROCESS_CMD` (8221) and `ZX_TPI` before it matches a name (9414, 9433).
+`PROCESS_CMD` (8240) and `ZX_TPI` before it matches a name (9433, 9452).
 
 ### `REMOUNT_STALE()`
 
@@ -863,7 +867,7 @@ file has gone — is logged at level 2, then `FORGET_MOUNT()`,
 Sends nothing. The bus is left with the MQ, Y BUSY, TX empty.
 
 Callers, each where the Z80 is waiting for READY: `ZX48_IO` at an `'L'`
-(9566; the ZX ROM waits ~3.8 s there), the start of `PROCESS_CMD` (8223,
+(9585; the ZX ROM waits ~3.8 s there), the start of `PROCESS_CMD` (8242,
 after `REFRESH_LISTING`), and `REMOUNT_FOR_LOAD`. Any other mount clears
 the name too (`MOUNT_FILE`, step 9), so a `LOAD "tpi:..."` in between
 needs no re-mount. State: `TSP.mount_stale`, and all `MOUNT_FILE` writes.
@@ -892,7 +896,7 @@ before each switch back.
 
 ### `REMOUNT_FOR_LOAD()`
 
-`REMOUNT_STALE` for the two LOAD branches of `TS2068_IO` (9082, 9096),
+`REMOUNT_STALE` for the two LOAD branches of `TS2068_IO` (9101, 9115),
 which call it when `TSP.mount_stale` is set, after `WAIT_CORE1` and before
 `LOAD_SERVE`. The mount rebuilds the bus state machine, which empties TX,
 and the ROM reads its pre-load status with no wait straight after the
@@ -909,12 +913,12 @@ that has come back, or is a different one, is set up on the way
 (`SD_NOTE_CARD`). The bus is left with the MQ and Y BUSY; TX is empty, so a
 caller with a pre-load outstanding uses `PRELOAD_READ` first.
 
-Callers: `PROCESS_CMD`'s card gate (8259: a command that needs the card,
+Callers: `PROCESS_CMD`'s card gate (8278: a command that needs the card,
 with `sd_present` false, probes once before `NO_CARD_REPLY`, so inserting a
-card is all it takes); the SAVE branch of `TS2068_IO` (8906, which sets
+card is all it takes); the SAVE branch of `TS2068_IO` (8925, which sets
 `TSP.save_no_card` so `SAVE_TS` refuses the header with Report J and the
 program stays in the 2068's memory, instead of "0 OK" and a write that
-fails after it); `GETINFO` (6011, so `tpi:info` reports the card as it is
+fails after it); `GETINFO` (6030, so `tpi:info` reports the card as it is
 now). With `tries` left `None`, a card believed missing gets one quick try.
 
 ## The LED
@@ -927,10 +931,10 @@ now). With `tries` left `None`, a card believed missing gets one quick try.
 `led.value(1)`, then ten passes of `utime.sleep(.1)` and `led.toggle()`,
 then `led.value(0)`: five flashes in a fixed second. It blocks core0 for
 that second. Callers: `MOUNT_FILE` when a mount fails at level 2 or above
-(2307), `BLKRCV` when the block asked for runs past the file (5511). The
+(2308), `BLKRCV` when the block asked for runs past the file (5530). The
 single-port firmware also called it in a loop when the boot mount failed
 and after a failed transaction; both are gone (`ACTIVATE_SD` raises
-instead, and the comment at 9144–9151 explains why the dispatcher's
+instead, and the comment at 9163–9170 explains why the dispatcher's
 recovery no longer blinks: the second it blocked was time the Z80 could
 already be sending its next pre-header).
 
@@ -942,9 +946,9 @@ be talking.
 The boot blink, on core1. Sets `busy = True`, sleeps 0.2 s, then blinks —
 on `pause` seconds, off `pause` seconds — until the global `dead` is true;
 then LED off and `busy = False`. `TS2068_IO` starts it with
-`board.background(BLINK_LED, (0.9,))` (8570–8571; only when `board.HAS_CORE1`,
+`board.background(BLINK_LED, (0.9,))` (8589–8590; only when `board.HAS_CORE1`,
 so v2 only) just before the
-boot's card check and sets `dead = True` after it (8589), then waits
+boot's card check and sets `dead = True` after it (8608), then waits
 `while busy: pass` for it to finish before core1 is used for anything else
 (the log writes). That wait is unbounded and safe: this function only
 sleeps and toggles, cannot raise, and sees `dead` within one period.
@@ -955,7 +959,7 @@ once used it too; nothing else does now.
 
 ## Running a command with the card
 
-Lines 3092–3160 sit at the head of the disk commands
+Lines 3093–3161 sit at the head of the disk commands
 ([tspico-disk.md](tspico-disk.md)), which were the first handlers written
 around them; every handler written since uses them too.
 
@@ -987,8 +991,8 @@ card error", Report F, logged at level 2. Anything else `fn` raises passes
 through after the handover, to `PROCESS_CMD`'s handler and `FAIL_CMD`.
 
 Callers: the disk commands (`DISK_COPY`, `DISK_ERASE`, `DISK_FORMAT`,
-`DISK_REN`, `NATIVE_OPEN`; 3217–4360), `CH_CALL`, `RM`
-(7595–7611), and external commands
+`DISK_REN`, `NATIVE_OPEN`; 3218–4361), `CH_CALL`, `RM`
+(7614–7630), and external commands
 (`extcmd.py` 22, [extcmd.md](extcmd.md)). `sd_state_hosttest.py`'s
 `test_sd_call` pins the no-card answer.
 
@@ -1018,7 +1022,7 @@ command that needs the card, `dir` or `info`, mounts it itself); otherwise
 command (not in `SA_funct`) and an unknown word get `False`: external
 commands decide for themselves, and an unknown word gets its own error.
 `cmd_word` is upper case with the `TPI:` prefix. One caller,
-`PROCESS_CMD`'s card gate (8258), which passes the stream:
+`PROCESS_CMD`'s card gate (8277), which passes the stream:
 
 ```python
 if SD_NEEDED(...) and not TSP.sd_present and not SD_PROBE():
@@ -1040,8 +1044,8 @@ middle of a BASIC statement), `CH_REPLY(_10_J_Invalid_IO)`, a bare status,
 because a printed message would move the ROM's current channel; for any
 other, `SEND_MSG(NO_CARD_MSG, "", _10_J_Invalid_IO, True)`, the message
 forced on whatever `VERBOSE` says. Report J either way. Callers: the card
-gate (8260), and `DIR` (2936) and
-`IDIR` (4850) when `LISTING_CHECK` finds no card.
+gate (8279), and `DIR` (2937) and
+`IDIR` (4869) when `LISTING_CHECK` finds no card.
 
 ### `REFRESH_IF(*dirs)`
 
@@ -1050,7 +1054,7 @@ one of `dirs` (compared upper-cased, since the card's FAT names are
 case-insensitive): `os.chdir(TSP.cur_path)` and `DIR_FILES()`. It must run
 with the card mounted — its callers are the `fn`s inside `SD_CALL`
 (`DISK_COPY_WORK`, the `DISK_ERASE_*` workers, `DISK_NEW_TAP`,
-`DISK_MAKE_DIR`, `DISK_REN_WORK`; 3283–3588).
+`DISK_MAKE_DIR`, `DISK_REN_WORK`; 3284–3589).
 It does not update `TSP.sd_listing_ok`.
 
 ## The channel replies
@@ -1075,7 +1079,7 @@ answer is readable at once, and the IDLE that counts is the one the tail
 says when it has staged the pre-load
 ([PROTOCOL.md §5.6](../../PROTOCOL.md#56-the-tail-and-ready-vs-idle)).
 
-Callers: `CH_REPLY`, `CH_READ`'s answers (4768–4791), and `STREAM_DMA` as
+Callers: `CH_REPLY`, `CH_READ`'s answers (4787–4810), and `STREAM_DMA` as
 the `ready` callable `CH_READ` passes it.
 
 ### `CH_REPLY(st)`
@@ -1084,7 +1088,7 @@ the `ready` callable `CH_READ` passes it.
 whatever `VERBOSE` says. A message printed now would move the ROM's
 current channel to the screen in the middle of `PRINT #` or `INPUT #`. The
 ROM's `C_END` reads it: 1 is OK, anything else a report. Raises
-`CmdAbort` as `CMD_PUT` does. Callers: the channel handlers (4565–4836),
+`CmdAbort` as `CMD_PUT` does. Callers: the channel handlers (4574–4855),
 `NO_CARD_REPLY`, and the `r:` statements' bare statuses (`RD_NEEDS_ROM`,
 `RD_NEEDS_V3`, `RD_RUN`, `RD_ROPEN`, `RD_RBLK`), whose next `tpi:rblk` follows at once.
 
@@ -1093,11 +1097,11 @@ ROM's `C_END` reads it: 1 is OK, anything else a report. Raises
 A channel operation on the card: `SD_CALL` of a wrapper that returns
 `(fn(*args), _1_OK)`, or, when `fn` raises `channels.ChannelError(message,
 letter)`, `(message, CH_STATUS[letter])` — `F` → Report F, `Q` → Q, `O` →
-J, anything else Q ([tspico-state.md](tspico-state.md#channels-ch_status),
+J, anything else Q ([tspico-state.md](tspico-state.md#ch_ahead-channels-ch_status),
 [channels.md](channels.md)). An `OSError` becomes `SD_CALL`'s answer. So
 the caller gets `(result, status)`, where `result` is `fn`'s value on
-success and a message otherwise. Callers: `CH_OPEN` (4562, 4578),
-`CH_CAT` (4659), `CH_WRITE` (4745), `CH_READ` (4764), `CH_CLOSE` (4825).
+success and a message otherwise. Callers: `CH_OPEN` (4571, 4587),
+`CH_CAT` (4668), `CH_WRITE` (4754), `CH_READ` (4773), `CH_CLOSE` (4844).
 
 ## Where comments and the code disagree
 

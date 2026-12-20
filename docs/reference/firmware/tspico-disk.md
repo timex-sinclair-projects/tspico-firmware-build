@@ -1,6 +1,6 @@
 # tspico.py part 7 — the ROM's disk commands on the Pico: CAT, COPY, MOVE, ERASE, FORMAT, LIST, the label, the Megabank's `r:` RAM disk, `f:` files, the channels
 
-Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 2987–4837.
+Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 2988–4856.
 The Z80 side is [rom/exrom-fdd.md](../rom/exrom-fdd.md)
 ([`src/rom/fdd/fddcmd.asm`](../../../src/rom/fdd/fddcmd.asm)).
 
@@ -25,14 +25,14 @@ module's patches.
 
 | Lines | What | Chapter |
 |---|---|---|
-| 2987–3083 | `CATALOG`, `CATALOG_TEXT` — CAT and `SAVE "tpi:dir <arg>"` | here |
-| 3092–3200 | `SD_CALL`, `SD_FREE`, `SD_QUIET`, `SD_NEEDED`, `NO_CARD_REPLY`, `REFRESH_IF`, `PROMPT_EACH` | [tspico-bus.md](tspico-bus.md), [tspico-state.md](tspico-state.md), [tspico-messages.md](tspico-messages.md) |
-| 3203–3589 | `DISK_COPY` … `DISK_REN_WORK` — COPY, ERASE, FORMAT, LIST, the label and MOVE | here |
-| 4319–4322 | `NATIVE_TAP`, `MOD_CODE`, `MOD_SCREEN`, `MOD_DATA`, `MOD_LINE`, `KIND` | [tspico-state.md](tspico-state.md) |
-| 4325–4434 | `NATIVE_OPEN`, `NATIVE_SAVE_TARGET`, `NATIVE_LOAD_PREP` — `SAVE`/`LOAD "f:path"` | here |
-| 4448–4475 | `SD_FS`; `CHANNELS`, `CH_STATUS` | here; [tspico-state.md](tspico-state.md) |
-| 4478–4510 | `CH_READY`, `CH_REPLY`, `CH_CALL` | [tspico-bus.md](tspico-bus.md) |
-| 4513–4837 | `DIR_NAMES`, `CH_OPEN`, `SCREEN_LINES`, `CH_CAT`, `CH_NOCARD_PATH`, `X_RUN`, `CH_WRITE`, `CH_READ`, `CH_CLOSE` — the channel commands | here |
+| 2988–3084 | `CATALOG`, `CATALOG_TEXT` — CAT and `SAVE "tpi:dir <arg>"` | here |
+| 3093–3201 | `SD_CALL`, `SD_FREE`, `SD_QUIET`, `SD_NEEDED`, `NO_CARD_REPLY`, `REFRESH_IF`, `PROMPT_EACH` | [tspico-bus.md](tspico-bus.md), [tspico-state.md](tspico-state.md), [tspico-messages.md](tspico-messages.md) |
+| 3204–3590 | `DISK_COPY` … `DISK_REN_WORK` — COPY, ERASE, FORMAT, LIST, the label and MOVE | here |
+| 4320–4323 | `NATIVE_TAP`, `MOD_CODE`, `MOD_SCREEN`, `MOD_DATA`, `MOD_LINE`, `KIND` | [tspico-state.md](tspico-state.md) |
+| 4326–4435 | `NATIVE_OPEN`, `NATIVE_SAVE_TARGET`, `NATIVE_LOAD_PREP` — `SAVE`/`LOAD "f:path"` | here |
+| 4451–4484 | `SD_FS`; `CHANNELS`, `CH_STATUS` | here; [tspico-state.md](tspico-state.md) |
+| 4487–4519 | `CH_READY`, `CH_REPLY`, `CH_CALL` | [tspico-bus.md](tspico-bus.md) |
+| 4522–4856 | `DIR_NAMES`, `CH_OPEN`, `SCREEN_LINES`, `CH_CAT`, `CH_NOCARD_PATH`, `X_RUN`, `CH_WRITE`, `CH_READ`, `CH_CLOSE` — the channel commands | here |
 
 ## The two sides of every command
 
@@ -219,7 +219,7 @@ the parent unindexed.
 
 ## COPY, ERASE, FORMAT, LIST, the label and MOVE
 
-The comment at lines 3086–3090 states the rules all four share: paths resolve
+The comment at lines 3087–3091 states the rules all four share: paths resolve
 like CAT's, nothing overwrites, and an existing target is Report F (spec
 [§3](../../DISK_COMMANDS_SPEC.md)). Report Q is for a request that cannot
 be carried out (the mounted file, the current directory, a directory as a
@@ -500,7 +500,7 @@ itself Q, the mounted file Q.
 
 ## The Megabank's RAM disk: `r:` names
 
-The comment at line 3592 and the Megabank spec's "The RAM disk" (the
+The comment at line 3593 and the Megabank spec's "The RAM disk" (the
 TS-2068-Megabank repository, `docs/spec.md`; its phase 5). The file system
 is [ramdisk.py](ramdisk.md); this part is its bus side and its commands.
 Every `r:` command answers response function 89h, the mover
@@ -875,7 +875,7 @@ question 8) is not here: anything else is Q.
 
 ## Native SD files: SAVE, LOAD, VERIFY and MERGE "f:path"
 
-The comment at line 4312 and spec [§4a](../../DISK_COMMANDS_SPEC.md)
+The comment at line 4313 and spec [§4a](../../DISK_COMMANDS_SPEC.md)
 describe the mechanism. On the ROM, `F_HOOK` (the patched jump at EXROM
 01D2h) sees an `f:` name on the calculator stack, makes the statement's
 session id (FRAMES+1, never 0) and sends `tpi:fopen <path>` with
@@ -1000,7 +1000,7 @@ Beware: a +3DOS file whose header length exceeds the file describes as
 
 ## OPEN # channels: tpi:chopen, tpi:chwr, tpi:chrd, tpi:chclose, tpi:chcat
 
-The comment at line 4437 lists the four commands. The ROM's channel driver
+The comment at line 4438 lists the four commands. The ROM's channel driver
 ([rom/exrom-fdd.md](../rom/exrom-fdd.md)) keeps a 200h-byte record per
 stream in CHANS with a 64-byte output buffer and a 255-byte input buffer;
 `CH_OUT` buffers what BASIC prints and `CH_FLUSH` sends it as `tpi:chwr
@@ -1012,13 +1012,15 @@ of `channels.Channels` over `SD_FS`, and does the text translation there
 ([channels.md](channels.md)). `CH_STATUS` maps a `ChannelError`'s letter
 to a status: `F` 3, `Q` 4, `O` 10 (J); `CH_CALL` applies it and makes any
 other letter Q. The card is unmounted between commands, so every operation
-on a file opens it, seeks, reads or writes, and closes it. A stream with no
+on a file opens it, seeks, reads or writes, and closes it — except a binary
+stream's reads, which come from an 8K read-ahead window (`CH_AHEAD`, #524)
+once a mount has filled it (the comment at 4448–4449). A stream with no
 file (`d:`, `v:`, `x:`; `CHANNELS.in_memory`) is written and read with no
 card at all.
 
 ### `SD_FS`
 
-The file access `channels.Channels` is given on the Pico: four methods
+The file access `channels.Channels` is given on the Pico: five methods
 over the SD card, which must be active while they run (`CH_CALL`). The host
 test gives `Channels` a dictionary instead (`channels_hosttest.MemFS`), so
 nothing in `channels.py` knows about the card.
@@ -1036,6 +1038,13 @@ path that is not a directory.
 
 Opens `p` read-only, seeks to `pos`, returns `f.read(n)`: up to `n` bytes,
 fewer at the end of the file.
+
+### `SD_FS.readinto(self, p, pos, buf)`
+
+Opens `p` read-only, seeks to `pos`, `f.readinto(buf)`: fills as much of
+`buf` as the file has from `pos`, and returns how many bytes (0 for
+`None`). Into the window, not a new `bytes`, so a fill makes no 8K garbage
+on the heap. `Channels._fill` calls it, with the card active (`CH_CALL`).
 
 ### `SD_FS.write(self, p, pos, data, truncate)`
 
@@ -1257,9 +1266,21 @@ by the ROM. `n = max(1, min(255, PMR2 or 255))`.
    an `x:` answer, both in RAM) is read by `CHANNELS.read` directly, with
    no mount; a `ChannelError` becomes its status through `CH_STATUS`.
    Since #404; before it, a `d:` read went through `CH_CALL` and mounted
-   the card for every 255 bytes. Otherwise `CH_CALL(CHANNELS.read, stream,
-   n)`. Either gives the bytes (`b""` at the end of the file) or an error
-   status.
+   the card for every 255 bytes. Otherwise `CHANNELS.read_ahead(stream, n)`
+   first (#524): a binary stream's next bytes may be in the read-ahead
+   window from an earlier fill ([channels.md](channels.md#channelsread_aheadself-stream-n)),
+   and then there is no mount. Before it is used, `board.card_present()`
+   is asked ([board.md](board.md)): `False`, a card pulled since the fill
+   on the v3 card, drops the window and goes to the card, which then says
+   no card; v2 has no switch (`None`), and neither does a v3 expander that
+   doesn't answer. None from `read_ahead` (a miss, a text or record
+   stream): `CH_CALL(CHANNELS.read, stream, n)`, whose mount drops the old
+   window and whose read fills a new one. Any path gives the bytes (`b""`
+   at the end of the file) or an error status. Before #524 every 255 bytes
+   of a file cost a mount and a card start-up: a 29 619-byte JPEG took 118
+   (the issue measured about 458 bytes/s end to end); now 4. The cost of a
+   hit was not measured on hardware when this was written (the gain was
+   counted in mounts by the host test, not timed).
 2. An error, or no bytes: one byte — the status, or 7 (`_7_8_EOF`) for the
    end of the file — then `CH_READY()`. Return.
 3. `gc.collect()` first, so no collection pauses the stream. `x` is the XOR
@@ -1305,7 +1326,7 @@ card, so they take the first path: `Channels.close` drops the entry (on
 speech, after saying what is left of an unfinished line, even when speech
 is off).
 
-The long comment at line 4799 is the history. When channels arrived (#83)
+The long comment at line 4818 is the history. When channels arrived (#83)
 `close()` only dropped the entry, so `CH_CLOSE` never activated the card
 and `TPI:CHCLOSE` went into `SD_FREE`. Records (#84) made `close()` write
 the padding, onto a card that was not mounted: an `OSError`, Report J and a

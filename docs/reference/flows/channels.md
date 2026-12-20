@@ -87,7 +87,10 @@ characters through the record's input routine, HOME 14A9h → `CH_IN`.
 2. Otherwise `CH_FLUSH` (what was printed goes first — `INPUT #4;TAB n;` is
    a seek, then a read), then `CH_FETCH`: **`tpi:chrd`**, PMR1 = 4, PMR2 =
    255.
-3. Pico: `CH_READ` — `CH_CALL(CHANNELS.read, 4, 255)`; then **a data phase,
+3. Pico: `CH_READ` — on a binary stream, the read-ahead window first
+   (`CHANNELS.read_ahead`, #524: no mount while the bytes are in the 8K the
+   last fill read); otherwise `CH_CALL(CHANNELS.read, 4, 255)`, which
+   mounts and, on a binary stream, fills the window again; then **a data phase,
    not a status**: `01`, the count, the bytes, their XOR — built in RAM and
    streamed by DMA, `CH_READY` once it runs; or, at the end of the file,
    the single byte 7 ([../firmware/tspico-disk.md](../firmware/tspico-disk.md#ch_readpre-cmd)).

@@ -34,7 +34,14 @@ class MemFS:
         return len(self.files[p])
 
     def read(self, p, pos, n):
+        self.reads = getattr(self, "reads", 0) + 1
         return bytes(self.files[p][pos:pos + n])
+
+    def readinto(self, p, pos, buf):
+        self.fills = getattr(self, "fills", 0) + 1
+        d = self.files[p][pos:pos + len(buf)]
+        buf[:len(d)] = d
+        return len(d)
 
     def write(self, p, pos, data, truncate):
         f = bytearray() if truncate else self.files.setdefault(p, bytearray())
@@ -141,6 +148,7 @@ def main():
     speech(err)
     commands(err)
     cat_text(err)
+    read_ahead(err)
 
     ok = all(results)
     print("\n%s (%d checks)" % ("ALL PASS" if ok else "FAILURES", len(results)))
@@ -387,6 +395,119 @@ def cat_text(err):
     check(err(lambda: ch.write_text(9, ["x"])) == "Q", "an x: stream: Q")
     check(err(lambda: ch.write_text(10, ["x"])) == "O", "a stream that isn't open: O")
     ch.close_all()
+
+
+
+def card_read(ch, stream, n):
+    """What CH_READ does: the window first, the card (read) if it says None.
+    (bytes, True if the card was needed)."""
+
+    d = ch.read_ahead(stream, n)
+    if d is not None:
+        return d, False
+    return ch.read(stream, n), True
+
+
+def read_ahead(err):
+    print("read-ahead window (#524)")
+    data = bytes((i * 7 + (i >> 8)) & 0xFF for i in range(29619))  # the issue's JPEG size
+    p = "/sd/TAP/girl.jpg"
+
+    plain = MemFS()
+    plain.files[p] = bytearray(data)
+    ref = C.Channels(plain)
+    ref.open(4, p, "rb")
+    sizes = []
+    while True:
+        d = ref.read(4, 255)
+        sizes.append(len(d))
+        if not d:
+            break
+
+    fs = MemFS()
+    fs.files[p] = bytearray(data)
+    ch = C.Channels(fs, bytearray(8192))
+    ch.open(4, p, "rb")
+    got = bytearray()
+    got_sizes = []
+    mounts = 0
+    while True:
+        d, card = card_read(ch, 4, 255)
+        mounts += card
+        got_sizes.append(len(d))
+        got += d
+        if not d:
+            break
+    check(bytes(got) == data, "29619 bytes in 255s: the same bytes")
+    check(got_sizes == sizes, "  the same count every read as without the window (%d reads)" % len(sizes))
+    check(mounts == 4 and fs.fills == 4 and getattr(fs, "reads", 0) == 0,
+          "  4 mounts, not %d (%d)" % (len(sizes), mounts))
+    check(card_read(ch, 4, 255) == (b"", False), "  the end again: b'' with no card")
+
+    print("  what can't use it")
+    ch.open(4, p, "rb")
+    ch.read(4, 10)
+    check(ch.read_ahead(4, 10) == data[10:20], "  a fresh open fills again")
+    ch.drop_ahead()
+    check(ch.read_ahead(4, 10) is None, "  drop_ahead (every mount): the card again")
+    ch.read(4, 10)
+    ch.open(4, p, "rb")
+    check(ch.read_ahead(4, 10) is None, "  re-opening the stream forgets it")
+    ch.read(4, 10)
+    ch.close(4)
+    ch.open(4, p, "rb")
+    check(ch.read_ahead(4, 10) is None, "  so does closing it")
+
+    fs.files["/sd/TAP/t.txt"] = bytearray(b"line one\nline two\n")
+    ch.open(5, "/sd/TAP/t.txt", "r")
+    ch.read(5, 5)
+    check(ch.ahead is None and ch.read_ahead(5, 5) is None, "  a text stream: never (TextIn has state)")
+    fs.files["/sd/TAP/r.dat"] = bytearray(b"A" * 40)
+    ch.open(6, "/sd/TAP/r.dat", "rb", 10)
+    ch.read(6, 255)
+    check(ch.ahead is None, "  a record stream: never")
+    ch.open_list(7, ["a", "b"])
+    ch.read(7, 255)
+    check(ch.ahead is None, "  a d: listing: never (already in memory)")
+
+    print("  position, ends, other streams")
+    fs.files["/sd/TAP/s.bin"] = bytearray(range(256)) * 4    # 1024 bytes
+    small = C.Channels(fs, bytearray(300))
+    small.open(4, "/sd/TAP/s.bin", "rb")
+    check(small.read(4, 100) == bytes(range(100)), "  first read fills the 300-byte window")
+    check(small.read_ahead(4, 200) == bytes(range(100, 256)) + bytes(range(44)), "  200 more from it")
+    check(small.read_ahead(4, 1) is None, "  past its end: None, not a short read")
+    check(small.read(4, 50) == bytes(range(44, 94)), "  the card refills from the position")
+    small.write(4, tab(1))                                      # TAB 1: back to the start (a seek)
+    check(small.read_ahead(4, 10) is None, "  a seek before the window: the card")
+    check(small.read(4, 10) == bytes(range(10)), "  ... and the right bytes after it")
+    small.write(4, tab(21))                                     # byte 20: inside the new window
+    check(small.read_ahead(4, 5) == bytes(range(20, 25)), "  a seek inside the window: from it")
+    small.write(4, tab(0))
+    check(small.read_ahead(4, 255) is None, "  TAB 0 (the count): never from the window")
+    check(small.read(4, 255) == b"1024\r", "  ... the count as before")
+
+    small.open(5, "/sd/TAP/s.bin", "rb")
+    small.open(6, "/sd/TAP/girl.jpg", "rb")
+    a = small.read(5, 10)
+    b = small.read(6, 10)
+    check(small.read_ahead(5, 10) is None, "  two streams: the window is the last one's")
+    check(card_read(small, 5, 10)[0] == bytes(range(10, 20)) and a == bytes(range(10)) and b == data[:10],
+          "  ... and each still gets its own bytes")
+
+    small.open(7, "/sd/TAP/w.bin", "w")
+    small.open(8, "/sd/TAP/s.bin", "u")
+    small.open(5, "/sd/TAP/s.bin", "rb")
+    small.read(5, 4)
+    small.write(8, b"XYZ")
+    check(small.ahead is None, "  a write drops it")
+    check(card_read(small, 5, 4) == (bytes(range(4, 8)), True), "  ... so the next read goes to the card")
+    small.write(7, b"q")
+    small.open(9, "/sd/TAP/s.bin", "ab")
+    check(not small._ahead_ok(small.table[7]) and not small._ahead_ok(small.table[9]),
+          "  a stream opened to write or append: never from the window")
+    small.close_all()
+    check(small.ahead is None, "  close_all drops it")
 
 
 if __name__ == "__main__":

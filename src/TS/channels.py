@@ -25,6 +25,14 @@
 # link), so no file stays open: every operation opens the file, seeks to the
 # saved position, reads or writes, and closes it. File access is passed in
 # (`fs`), so all of this is tested on the host (src/test/channels_hosttest.py).
+#
+# Read-ahead (#524): a binary stream read 255 bytes at a time paid a whole
+# mount for every 255 bytes. With a window (a buffer given to Channels) a read
+# that has to go to the card fills the window from the stream's position, and
+# the reads after it come out of the window with no card: read_ahead() answers
+# them, or says None and the firmware mounts. The window holds one stream's
+# bytes at a time, and anything that could change the file drops it
+# (drop_ahead: the firmware calls it on every mount).
 
 # The TS-2068 keywords: $A5-$FF as the Spectrum's, and six more at low codes.
 TOKENS = (
@@ -231,13 +239,63 @@ def parse_mode(m):
 class Channels:
     """Open channels by stream number. fs gives the file access:
        fs.exists(path), fs.size(path), fs.read(path, pos, n) -> bytes,
-       fs.write(path, pos, data, truncate) (truncate: start the file empty)."""
+       fs.write(path, pos, data, truncate) (truncate: start the file empty),
+       and with a window, fs.readinto(path, pos, buf) -> how many bytes."""
 
-    def __init__(self, fs):
+    def __init__(self, fs, window=None):
         self.fs = fs
         self.table = {}
+        self.window = window                         # read-ahead buffer (#524), None: none
+        self.ahead = None                            # (channel, start, count, size) in it
+
+    def drop_ahead(self):
+        """Forget what the read-ahead window holds. The firmware calls this
+        on every mount: whatever the card is mounted for may change a file."""
+
+        self.ahead = None
+
+    def _ahead_ok(self, ch):
+        """Can ch's reads use the window? A binary stream opened to read:
+        text and record reads change the channel's state as they go, so
+        they always read the card."""
+
+        return (self.window is not None and ch.mem is None and ch.binary
+                and not ch.reclen and ch.mode in ("r", "u"))
+
+    def read_ahead(self, stream, n):
+        """read(stream, n) from the window, with no card: the bytes, b"" at
+        the end of the file, or None if the card is needed (nothing held for
+        this stream, or the read doesn't fit in the window). A read that
+        would run past the window's end is None too, not a short read, so
+        the 2068 gets the same counts with or without the window."""
+
+        a = self.ahead
+        ch = self.table.get(stream)
+        if a is None or ch is None or a[0] is not ch or ch.query:
+            return None
+        _, start, count, size = a
+        want = min(n, max(0, size - ch.pos))
+        if want == 0:
+            return b""                               # at the end, as fs.size said at the fill
+        off = ch.pos - start
+        if off < 0 or off + want > count:
+            return None
+        ch.pos += want
+        return bytes(memoryview(self.window)[off:off + want])
+
+    def _fill(self, ch, n, size):
+        """Card active: fill the window from ch's position, and give the
+        first n bytes as read() would."""
+
+        self.ahead = None
+        count = self.fs.readinto(ch.path, ch.pos, self.window)
+        self.ahead = (ch, ch.pos, count, size)
+        want = min(n, count, max(0, size - ch.pos))
+        ch.pos += want
+        return bytes(memoryview(self.window)[:want])
 
     def open(self, stream, path, mode, reclen=0):
+        self.ahead = None
         m, binary = parse_mode(mode)
         if reclen < 0 or reclen > MAX_RECLEN:
             raise ChannelError("Record length 1-%d" % MAX_RECLEN, "Q")
@@ -385,6 +443,7 @@ class Channels:
     def _put(self, ch, pos, data):
         """Write data at pos; a gap past the end is filled with padding."""
 
+        self.ahead = None
         size = self.fs.size(ch.path)
         if pos > size:
             data = ch.pad() * (pos - size) + data
@@ -492,6 +551,8 @@ class Channels:
             ch.pos += ch.reclen
             return (raw if ch.binary else TextIn().feed(raw)) + b"\r"
         if ch.binary:
+            if self._ahead_ok(ch) and size > ch.pos:
+                return self._fill(ch, n, size)
             data = self._raw(ch, ch.pos, min(n, max(0, size - ch.pos)))
             ch.pos += len(data)
             return data
@@ -522,6 +583,7 @@ class Channels:
         BASIC still has the stream open too, and CLOSE # can simply be tried
         again once the card is back."""
 
+        self.ahead = None
         ch = self.table.get(stream)
         if ch is not None and ch.reclen:
             self._end_record(ch)                     # PRINT #4;...; left one open
@@ -547,6 +609,7 @@ class Channels:
         return ch is not None and bool(ch.reclen) and ch.fill is not None
 
     def close_all(self):
+        self.ahead = None
         self.table.clear()
 
 

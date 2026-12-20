@@ -67,8 +67,10 @@ maps in #384 showed it.
 
 Make it while the heap is clean, before anything has been through it, and
 keep it for the life of the firmware. Examples:
-[`BLOCK_BUF`](../firmware/board.md#block_buf) on v3 (48K) and
-[`INDEX`](../firmware/tspico-state.md#index) (`catalog.Index`, about 11K).
+[`BLOCK_BUF`](../firmware/board.md#block_buf) on v3 (48K),
+[`INDEX`](../firmware/tspico-state.md#index) (`catalog.Index`, about 11K)
+and the channels' read-ahead window
+([`CH_AHEAD`](../firmware/tspico-state.md#ch_ahead-channels-ch_status), 8K, #524).
 
 Why: once the firmware has run a few commands, a big block may not exist at
 all. On v3, `tpi:dock` failed with `MemoryError` building a 64K image
