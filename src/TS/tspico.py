@@ -5859,7 +5859,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
                             # Written on a Mac/PC: what the 2068 can't print
                             # as itself (| ~ { } ...) shows as '?' -- but keep
                             # line ends and \* (SEND_MSG2's (c)).
-                            msg = "".join(c if c in "\r\n" else catalog.screen_name(c)
+                            msg = "".join(c if c in "\r\n" else catalog.screen_text(c)
                                           for c in help.read())
                     except:
                         msg = "Failed to read help file: %s" % hname
@@ -5975,7 +5975,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
     if msg:
         if st != _1_OK:
             LOG(msg,lv)
-        SEND_MSG2(msg, st, False, True)
+        SEND_MSG2(msg, st, True, True)
     else:
         SEND_STATUS(st)
     return

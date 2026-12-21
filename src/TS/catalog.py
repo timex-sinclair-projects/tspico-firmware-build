@@ -37,6 +37,23 @@ def screen_name(s):
     return "".join("?" if (c < " " or c > "z") else c for c in s)
 
 
+def screen_text(s):
+    """s as the 2068 lists it: every character it can't print or type
+    becomes '?', which LOAD "tpi:..." then takes as a wildcard (LOAD_TPI).
+    '?' can't be part of a FAT name, so it never collides with a real one.
+    A name with nothing to replace comes back as it is: this runs for every
+    row of every listing, and rebuilding each name a character at a time
+    made a string per name for nothing (#384)."""
+    # {} and copyright - allow as-is
+    # |~ - allow and use with ExpandKeywords
+    for c in s:
+        if c < " " or c > "\x7f" or c == "|":
+            break
+    else:
+        return s
+    return "".join("?" if (c < " " or c > "\x7f" or c == "|") else c for c in s)
+
+
 def sort_items(items):
     """os.ilistdir() items (tuples whose [0] is the name) as a new list in
     name order, case folded: what sorting with a key of the lowered name
