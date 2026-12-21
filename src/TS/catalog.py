@@ -30,11 +30,11 @@ def screen_name(s):
     row of every listing, and rebuilding each name a character at a time
     made a string per name for nothing (#384)."""
     for c in s:
-        if c < " " or c > "~" or c in UNSHOWABLE:
+        if c < " " or c > "z":
             break
     else:
         return s
-    return "".join("?" if (c < " " or c > "~" or c in UNSHOWABLE) else c for c in s)
+    return "".join("?" if (c < " " or c > "z") else c for c in s)
 
 
 def sort_items(items):
