@@ -40,4 +40,12 @@ Reg Function               Value
   Alternate 2  Continue 8  to 0)
  0\__  8\\\  10\/\  12///  14/\/
  4/__  9\__  11\""  13/""  15/__
+
+This keyword has the code of '}'
+(125, the right curly brace) and
+appears in its place on the ZX
+Spectrum keyboard. When you type
+it in L mode, you get the symbol
+but the keyword when in K mode.
+
 See also: BEEP

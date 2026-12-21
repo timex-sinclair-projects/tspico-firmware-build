@@ -11,18 +11,30 @@ ZX Spectrum BASIC.
   ON ERR GO TO n
 Enable error trapping and jump
 to the line n when an error
-occurs. The routine can examine
-these system variables, then
-branch elsewhere, possibly to
-the error line or the one after
-it:
+occurs. The routine there can
+try to handle the error and
+continue. 
 
- ERRT 23739 error code
- ERRC 23736 line of error
- ERRS 23738 statement of error
- ERRLN 23734 the GO TO line
+This can include examining some
+useful system variables to help
+out (Column N indicates a 1 or 2
+byte value):
 
-ERRT is the report index: 0 for
+Var.  N Addr. Description
+ERRLN 2 23734 ON ERR GOTO line
+ERRC  2 23736 Line num. of error
+ERRS  1 23738 Statement of error
+ERRT  1 23739 The error code
+
+You could look for 9 - STOP and
+D - Break to stop the program
+after issuing ON ERR RESET
+(below), and do something else
+for other errors, like branch to
+the line after the error:
+
+The ERRT variable contains the
+report index, for example: 0 for
 "0 OK", 10 for A, 15 for F, 27
 for R. So PEEK 23739 = 15 means
 report F. Counting runs 0-9 then
@@ -36,15 +48,16 @@ be set.
 
   ON ERR RESET
 Turns off the error trapping
-function, and errors will stop
-the program and report as usual.
+function, and subsequent errors
+will stop the program and report
+as usual.
 
 This keyword has the code of '{'
-(123) and appears in its place
-on the ZX Spectrum keyboard.
-When you type it in L mode, you
-get the symbol but the keyword
-when in K mode.
+(123, the left curly brace) and
+appears in its place on the ZX
+Spectrum keyboard. When you type
+it in L mode, you get the symbol
+but the keyword when in K mode.
 
 See also: RESET, CONTINUE, GOTO,
 sysvars, errors
