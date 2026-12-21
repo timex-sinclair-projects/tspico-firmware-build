@@ -5913,20 +5913,28 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append(CYANP_ + '------ Directory Catalog -------' + PLAIN_)
         M.append(BLUE_ + 'CAT        ' + PLAIN_ + '      See the dir.')
         M.append(BLUE_ + 'CAT ""     ' + PLAIN_ + '      Pick a file')
+        #                 01234567890              123456789012345678901
         M.append(BLUE_ + 'CAT "fspec"' + PLAIN_ + '      List some files')
         M.append('An fspec can use ? and * to')
         M.append('match multiple files:')
-        M.append('  "foo.tap", "*.tap", "fo?.tap"')
+        M.append('  "foo.*", "*.tap", "fo?.tap"')
+        #M.append(BLUE_ + 'CAT ">"    ' + PLAIN_ + '  List of mounted tap')
+        #M.append(BLUE_ + 'CAT "x.tap"' + PLAIN_ + '  List of other tap')
         M.append(CYANP_ + '-------- Mount a File ----------' + PLAIN_)
         M.append(BLUE_ + 'LOAD "tpi:fname"' + PLAIN_ + '  Mount by name')
         M.append(BLUE_ + 'LOAD "tpi:nn"   ' + PLAIN_ + '  Mount by index')
         M.append('Mount a .tap, .dck, .rom, or')
         M.append('.bin type to work with.')
         M.append('Unmount with: ' + BLUE_ + 'SAVE "tpi:close"' + PLAIN_)
+        M.append('')
+
         M.append(CYANP_ + '------ LOAD From Mounted -------' + PLAIN_)
         M.append(PLAIN_ + 'Use LOAD as with tape for .tap:')
-        M.append(BLUE_ + '  LOAD ""  or LOAD "name"' + PLAIN_)
-        M.append('Use SAVE/VERIFY/MERGE also.')
+        M.append(BLUE_ + '  LOAD ""  or LOAD "name"' + PLAIN_ + " etc.")
+        #         01234567890123456789012345678901
+        M.append('Use SAVE/VERIFY/MERGE also, as')
+        M.append('well as with CODE, DATA, LINE,')
+        M.append('and SCREEN$ options.')
         M.append('List the files inside: ' + BLUE_ + 'CAT ">"' + PLAIN_)
         M.append('Inside another: ' + BLUE_ + 'CAT "fname.tap"' + PLAIN_)
         M.append('For .dck/.rom/.bin, use ' + BLUE_ + 'LOAD ""' + PLAIN_)
@@ -5940,6 +5948,8 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append(BLUE_ + 'FORMAT ":label"' + PLAIN_ + '   Label SD card')
         M.append(BLUE_ + 'ERASE "fspec"  ' + PLAIN_ + '   Erase file(s)')
         M.append(BLUE_ + 'LIST "fname"   ' + PLAIN_ + '   Display a file')
+        M.append('')
+        
         M.append(CYANP_ + '-------- Other Commands --------' + PLAIN_)
         M.append(BLUE_ + 'SAVE "tpi:sdcard"' + PLAIN_)
         M.append('  SAVE/LOAD using the SD card')
@@ -5960,11 +5970,13 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('')
         M.append('See also: BASIC, LOAD, SAVE,')
         M.append('VERIFY, MERGE, CAT, MOVE, ERASE,')
+        
         M.append('FORMAT, LIST, close, dock, boot,')
         M.append('log, zx48, printing, streams,')
         M.append('native-files, ts-pico, mounting')
         if EXT_SA_FUNCT:
             M.append('')
+            
             M.append('')
             M.append('External commands loaded are:')
             for e in EXT_SA_FUNCT:
