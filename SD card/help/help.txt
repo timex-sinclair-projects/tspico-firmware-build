@@ -56,6 +56,19 @@ Check out these help topics:
 - MOVE      - native-files
 - BASIC
 
+You can write your own help
+files and put them in the /help
+folder of your SD card named as
+mytopic.txt and then you can use
+SAVE "tpi:help mytopic" to show
+it. Look at others for format
+examples (use 32 columns).
+
+You can use \\* for a Copyright
+symbol and \\\\ to display a
+backslash before a * like done
+at the start of this sentence.
+
 See also: LOAD, SAVE, CAT, MOVE,
 printing, sdcard, native-files,
 BASIC
