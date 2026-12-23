@@ -38,4 +38,4 @@ doesn't need to begin with "f:".
 
 Same as SAVE "tpi:list name".
 
-See also: LLIST, CAT
+See also: LLIST, CAT, OPEN#
