@@ -1,11 +1,18 @@
+<!-- v2 -->
 # TS-Pico Quick Start Guide
+<!-- /v2 -->
+<!-- v3 -->
+# TS-Pico v3 Quick Start Guide
+<!-- /v3 -->
 
 <!-- The first steps with the TS-Pico, from fitting it to loading a program: a subset of the
      User Manual (user-manual.md), printed as an eight-page booklet by tools/manual-pdf/make.sh.
      Each "##" section is one page of the booklet, and quick.py fails the build if one runs over,
-     so keep each about the length it is. When the manual changes what a section says, change it
+     so keep each about the length it is. Each board has its own edition, six pages each, which
+     describes that board only (the marker lines: tools/manual-variants.py). When the manual changes what a section says, change it
      here too. -->
 
+<!-- v2 -->
 ## Welcome to the TS-Pico
 
 The TS-Pico retires the cassette. It plugs into the Timex Sinclair 2068's expansion connector
@@ -20,12 +27,7 @@ cartridges, ZX Spectrum mode and every command.
 **You'll need:**
 
 - your Timex Sinclair 2068 and its power supply;
-<!-- v2 -->
 - the TS-Pico board;
-<!-- /v2 -->
-<!-- v3 -->
-- the TS-Pico v3 card;
-<!-- /v3 -->
 - an expansion bus board;
 - a micro SD card. Your TS-Pico came with one, already set up.
 
@@ -39,17 +41,10 @@ cartridges, ZX Spectrum mode and every command.
 The TS-Pico goes into an expansion bus board: the bus board plugs into the expansion
 connector at the back right of the 2068, and the TS-Pico into any of its slots.
 
-<!-- v2 -->
 ![The 2068 with an expansion bus board behind it and the TS-Pico standing in the slot nearest the 2068](images/ts2068-bus-tspico.svg)
-<!-- /v2 -->
-<!-- v3 -->
-![An expansion bus board: the long connector at the front goes into the 2068, and cards go into its four slots](images/bus-expansion.svg)
-<!-- /v3 -->
 
-<!-- v2 -->
 > **Warning.** Set the BUSISO bypass for the TS-Pico's slot, or the TS-Pico won't work. With jumpers, remove the jumper for the TS-Pico's slot; with switches, slide its
 > BUSISO switch towards the 2068.
-<!-- /v2 -->
 
 Both connectors are keyed, so they only go in one way. Expect a fair amount of resistance when
 you press the board home. If you find yourself forcing it, stop and check that the key lines up
@@ -57,7 +52,6 @@ with the notch.
 
 **The buttons.**
 
-<!-- v2 -->
 - **TS Reset** restarts the 2068. The TS-Pico keeps its state: the mounted file, the current
   folder and so on.
 - **Pico Reset** restarts the Pico. Use it only as a last resort, and never while a file is
@@ -66,12 +60,29 @@ with the notch.
 **The P10 jumper** enables writing to the Flash chip. Keep it fitted.
 <!-- /v2 -->
 <!-- v3 -->
-- **TS Reset** restarts the 2068. The TS-Pico keeps its state: the mounted file, the current
-  folder and so on.
-- **RUN** restarts the card itself. Use it only as a last resort, and never while a file is
-  being written.
+## Welcome to the TS-Pico v3
 
-There are no jumpers to set on the card.
+The TS-Pico v3 keeps your 2068's programs on a micro SD card, in the same **TAP** files that
+emulators use. It also has WiFi, a voice and a joystick port.
+
+**You'll need** your 2068 and its power supply, the TS-Pico v3 card and its micro SD card, which
+came already set up, and an expansion bus board.
+
+> **Warning.** Switch the 2068 off before you connect or disconnect anything, and take out any
+> cartridge in the 2068's cartridge slot.
+
+**Fitting it.** The bus board plugs into the expansion connector at the back right of the 2068,
+and the TS-Pico into any of its slots.
+
+![An expansion bus board: the long connector at the front goes into the 2068, and cards go into its four slots](images/bus-expansion.svg)
+
+Both connectors are keyed, so they only go in one way. Expect a fair amount of resistance. If you
+find yourself forcing it, stop and check that the key lines up with the notch. There are no
+jumpers to set on the card.
+
+**The buttons.** **TS Reset** restarts the 2068; the TS-Pico keeps the mounted file and the
+current folder. **RUN** restarts the card itself: use it only as a last resort, and never while a
+file is being written.
 <!-- /v3 -->
 
 ## The SD card and switching on
@@ -132,7 +143,12 @@ name:
 - **Commands use SAVE.** `SAVE "tpi:info"` shows the TS-Pico's status; nothing is saved.
 - **LOAD "tpi:..." mounts a file**: `LOAD "tpi:frogger.tap"` makes it the "tape" that
   `LOAD ""` reads from. There's no keyword for mounting by name.
+<!-- v2 -->
 - **Anything after a space is the argument.** Upper or lower case doesn't matter.
+<!-- /v2 -->
+<!-- v3 -->
+- **Anything after a space is the argument.** Upper or lower case matters only for WiFi.
+<!-- /v3 -->
 - **The whole name, `tpi:` included, must fit in 31 characters.**
 - **Some commands take two numbers**, written like a block of code: `SAVE "tpi:log" CODE 0,500`.
 
@@ -155,7 +171,12 @@ SAVE "tpi:verbose on"
 | **A Invalid argument** | A `CODE a,b` the command doesn't accept |
 | **C Nonsense in BASIC** | An unknown `tpi:` command, or a name over 31 characters |
 | **R Tape loading error** | A LOAD found nothing matching, or a damaged TAP |
+<!-- v2 -->
 | **J Invalid I/O device** | The TS-Pico didn't answer |
+<!-- /v2 -->
+<!-- v3 -->
+| **J Invalid I/O device** | The TS-Pico didn't answer, or a WiFi problem |
+<!-- /v3 -->
 | **T TS-Pico reset, try again** | The TS-Pico gave up on a transfer. Try again |
 
 ## Finding your way around
@@ -217,5 +238,50 @@ and loads it, **F** starts the TS-Pico Commander file manager, and **H** shows t
 **Saving.** `SAVE "mygame"` writes `mygame.tap` in the current folder. Press **ENTER** at
 `Start tape, then press any key.`; it replaces a file of the same name without asking.
 
+<!-- v2 -->
 **Where next?** The **TS-Pico User Manual** has the rest: `SAVE "tpi:help"` and
 `SAVE "tpi:info"` on the 2068, and the manual and the Quick Reference Guide on the website.
+<!-- /v2 -->
+<!-- v3 -->
+## WiFi, speech and a joystick
+
+**Joining your WiFi.** You do this once. Capitals matter in both the name and the password:
+
+```basic
+SAVE "tpi:wifi name,password"
+```
+
+`SAVE "tpi:wifi"` then shows `WiFi: on` and an address. The card uses 2.4 GHz WiFi. If the name
+and password come to more than 22 characters, see the User Manual, F.2.
+
+**Downloading a program.** The Timex/Sinclair archive has over two thousand for the 2068.
+
+1. Type `SAVE "tpi:net find chess"` and press **ENTER**.
+
+   You should see a numbered list, with each program's file name and title.
+2. Type `SAVE "tpi:net 2"` and press **ENTER**, with the number you want.
+
+   You should see **0 OK** after 5 to 15 seconds. The program is in the `NET` folder.
+3. Type `MOVE TO "/net"`, then mount and load it as on the page before, with `.tap` after its
+   file name.
+
+`SAVE "tpi:net"` on its own lists the archive's categories.
+
+**Making it talk.** Plug headphones or an amplified speaker into the audio jack:
+
+```basic
+SAVE "tpi:say HELLO"
+```
+
+It says up to 23 characters at a time. Longer text goes to a stream: `OPEN #4,"v:"`, then
+`PRINT #4;"..."`, then `CLOSE #4`.
+
+**A joystick.** The socket takes an Atari-style joystick. Choose **Kempston** in a Spectrum
+game's controls menu.
+
+**A modem.** Terminal programs for the Timex TS2050, such as MTERM, can call bulletin boards over
+WiFi: User Manual, Appendix F.
+
+**Where next?** `SAVE "tpi:help"` on the 2068, and the **TS-Pico User Manual** and the Quick
+Reference card.
+<!-- /v3 -->
