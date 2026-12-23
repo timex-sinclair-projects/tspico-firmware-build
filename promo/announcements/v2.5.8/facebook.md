@@ -16,8 +16,8 @@ Also new since 1.1:
 
 It installs from a web browser, on Windows or a Mac, in about fifteen minutes.
 
-Web updater: https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/
-What's new: https://timex-sinclair-projects.github.io/tspico-firmware-build/updates/whats-new-since-1-1/
+Web updater: https://ts-pico.com/updater/
+What's new: https://ts-pico.com/updates/whats-new-since-1-1/
 How-to videos: Mac [VIDEO LINK] · Windows [VIDEO LINK]
 
 Rather not do it yourself? I'll upgrade your board for $15, return postage included in the US. Send me a message.
@@ -26,7 +26,7 @@ Rather not do it yourself? I'll upgrade your board for $15, return postage inclu
 
 For the 2068 owners here: the TS-Pico SD card interface has a free upgrade, version 2.5.8. The 2068's unfinished disk keywords (CAT, COPY, MOVE, ERASE, FORMAT) now work on the SD card, and the TS-Pico still turns the 2068 into a ZX Spectrum with LOAD and SAVE on the card.
 
-What's new: https://timex-sinclair-projects.github.io/tspico-firmware-build/updates/whats-new-since-1-1/
-Web updater: https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/
+What's new: https://ts-pico.com/updates/whats-new-since-1-1/
+Web updater: https://ts-pico.com/updater/
 
-No 2068? The TS-Pico firmware also runs beside the ZEsarUX and Fuse emulators: https://timex-sinclair-projects.github.io/tspico-firmware-build/docs/
+No 2068? The TS-Pico firmware also runs beside the ZEsarUX and Fuse emulators: https://ts-pico.com/docs/
