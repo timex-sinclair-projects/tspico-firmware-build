@@ -41,7 +41,7 @@ from rom_bankapi_hosttest import Machine, DONE, RELOC, w         # noqa: E402
 CALL_BANK, SAVE_STATUS, BANK_SP = 0x65D0, 0x651E, 0x65CE
 DISPATCH, INT38 = 0x0F99, 0x0038          # the EXROM's entries
 CALL_HOME = 0x03DD                        # the module's thunk (JP MB_CALL_HOME)
-SITE, TARGET = 0x2D00, 0x3FE0             # spare EXROM for a call site; a HOME routine
+SITE, TARGET = 0x2F00, 0x3FE0             # spare EXROM for a call site; a HOME routine
 XP = ((0x128E, 0xFC, 0x04), (0x2C8C, 0xE9, 0xC3))   # address, HOME's byte, the EXROM's
 T_CEILING = 1000                          # one crossing of a RET, T-states
 TOP = 0x5F80                              # the machine stack (chunk 2)

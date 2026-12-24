@@ -25,6 +25,9 @@ an OUT to F4h or FCh with interrupts on). RST 8 stops a run with its report.
     text in     LF and CRLF as CR, controls dropped, a last line ends with CR,
                 then 8 End of file (NC NZ)
     modes       r drops output; w is Q on a read
+    listings    a TAB code inside a program line LIST # sends is the line's
+                (#531): spaces in text, the bytes in binary; PRINT #4;TAB n,
+                record files and mode u as ever
     the window  chunk 0, under the module in chunk 1, and only chunk 0: OWN0
                 back to 0 after every byte; a program's own page in chunk 4
                 survives; the HSR rule holds throughout
@@ -54,8 +57,8 @@ from TS import ramdisk as rd                                    # noqa: E402
 ROM = os.path.join(REPO, "src", "rom", "TSPICO-25.ROM")
 ASM = os.path.join(REPO, "src", "rom", "fdd", "fddcmd.asm")
 
-SYM = {"MB_OUT": 0x2447, "MB_IN": 0x2455, "RCH_ENDREC": 0x28FD, "RCH_WB": 0x2A37, "CH_SEND": 0x3642, "CH_STATUS": 0x3633, "RCH_END": 0x2C78, "RCH_OUT": 0x271B, "RCH_SYNC": 0x277E,
-       "STUB_IMG": 0x2731, "STUB_LEN": 0x1C, "RR_STUB": 0x64, "RR_FMAX": 0x39, "RCH_FIX": 0x2750}
+SYM = {"MB_OUT": 0x2447, "MB_IN": 0x2455, "RCH_ENDREC": 0x293B, "RCH_WB": 0x2A75, "CH_SEND": 0x3642, "CH_STATUS": 0x3633, "RCH_END": 0x2D7C, "RCH_OUT": 0x271E, "RCH_SYNC": 0x2781,
+       "STUB_IMG": 0x2734, "STUB_LEN": 0x1C, "RR_STUB": 0x64, "RR_FMAX": 0x37, "RR_LST": 0x62, "RCH_FIX": 0x2753}
 CURCHL, STRMS, CHANS = 0x5C51, 0x5C10, 0x5C4F
 REC = 0x7100                     # the record, in chunk 3
 DONE = 0xFFF0
@@ -87,6 +90,8 @@ def check_syms():
         check(not bad, "the address table matches the assembled module %s" % (bad or ""))
         rom = open(ROM, "rb").read()
         rch = open(os.path.join(d, "rchan.bin"), "rb").read()
+        assert rch[LAND - 0x2400:LAND - 0x2400 + 3] == b"\xff" * 3   # the landing, spliced by build-rom.py
+        rch = rch[:LAND - 0x2400] + b"\xc3\x00\x24" + rch[LAND - 0x2400 + 3:]
         check(rom[0x4000 + 0x2400:0x4000 + 0x2400 + len(rch)] == rch,
               "TSPICO-25.ROM holds the assembled rchan.asm at EXROM 2400h")
     finally:
@@ -289,6 +294,7 @@ class RMachine(Machine):
         assert len(r) == 128
         r[4], r[5] = ord("R"), stream
         r[19:34] = blk
+        r[SYM["RR_LST"]:SYM["RR_LST"] + 2] = blk[8:10]  # the line starts at the position
         r[8] = blk[12]
         fl = (1 if blk[12] else 0) | (2 if blk[13] & 1 else 0)
         fl |= 4 if blk[14] in b"ru" else 0
@@ -618,6 +624,68 @@ def main():
     bad = [(k, r) for k in (1, 3, 9, 50) for r in [late(lambda: 2, k)] if r]
     check(not bad, "the same with chunk 1 following chunk 0 by 1 to 50 reads: the landing waits "
           "at 2C8Ch %s" % (bad[:2] or ""))
+
+    print("LIST # of a line with a TAB code in it (#531)")
+
+    def out(data, mode="w", home=True, before=b"", **kw):
+        m = RMachine(rom)
+        if before:
+            m.disk.put("l", bytes((3,)) + rd.tape_name("l") + w(0, 0, 0x8000), before)
+        m.open(4, "l", mode, **kw)
+        if home:
+            m.hsr, m.dec = 0x00, 0x05
+        rep = m.put(data, home=home)
+        m.hsr, m.dec = 0x13, 0x85
+        m.run(SYM["RCH_SYNC"], ix=m.rec)
+        if m.faults or m.own[0]:
+            return m.faults[:2]
+        return m.file(4) if rep is None else rep
+
+    def tab(*n):
+        return bytes((23,) + n)
+
+    def lines(mid):
+        return b"  10\xeafirst line\r  20\xeaabc" + mid + b"def\r  30\xealast line\r"
+    # In the file "  20", REM's one byte and "abc" are 8 columns.
+    for home in (True, False):
+        how = "through the stub and the fast entry" if home else "through MB_OUT"
+        bad = [(n, got) for n, sp in ((16, 8), (8, 0), (0, 24), (13, 5), (23, 15), (40, 0))
+               for got in [out(lines(tab(n, 0)), home=home)] if got != lines(b" " * sp)]
+        check(not bad, "text, %s: spaces to TAB 16, 8, 0, 13, 23 and 40's column %s" % (how, bad[:1] or ""))
+        bad = [(n, got) for n in (16, 8, 0, 13, 23) for hi in (0, 13, 23)
+               for got in [out(lines(tab(n, hi)), home=home, binary=True)] if got != lines(tab(n, hi))]
+        check(not bad, "binary, %s: the bytes as they are %s" % (how, bad[:1] or ""))
+    bad = [(p, got) for p in (bytes((22, 23, 0)), bytes((22, 1, 23)), bytes((16, 23)), bytes((21, 13)), bytes((22, 13, 23)))
+           for got in [out(lines(p + b"x" + tab(5, 0)), binary=True)] if got != lines(p + b"x" + tab(5, 0))]
+    check(not bad, "binary: a 23 or 13 that is AT's, INK's or OVER's value is only that %s" % (bad[:1] or ""))
+    check(out(lines(bytes((22, 23, 0)) + b"x")) == lines(b"x"), "text: AT 23,0 dropped, as before")
+    check(out(b"  50>\xf5\"a" + tab(16, 0) + b"b\"\r") == b"  50>\xf5\"a" + b" " * 8 + b"b\"\r", "the current line's '>'")
+    x = b"1234 : \x10\x17}1" + tab(1, 0) + b"\r"
+    check(out(x, binary=True) == x, "binary: spaces, a colon and INK 23 before SOUND (7Dh)")
+    x = b"".join(b"%4d\xea" % i + b"long " * 30 + tab(i % 32, 0) + b"end\r" for i in range(1, 60))
+    check(out(x, binary=True) == x, "%d bytes: over the 256-byte, 8K and extent edges" % len(x))
+    check(out(lines(tab(16, 0)), "a", before=b"kept, no CR") == b"kept, no CR" + lines(b" " * 8),
+          "mode a: the first line starts at the old end")
+    check(out(tab(3, 0) + lines(tab(16, 0))) == b"  " + lines(b" " * 8), "a listing straight after a TAB")
+
+    check(out(b"2026" + tab(6, 0) + b"x\r") == b"2026 x\r", "PRINT #4;2026;TAB 6;\"x\" is still a position")
+    check(out(b"  10" + tab(6, 0) + b"x\r") == b"  10 x\r", "  and after a number in four columns")
+    check(out(b"  10 abc" + tab(6, 0) + b"X\r") == b"  10 X\rc", "  and after text like a line's number")
+    check(out(b"20261\xea" + tab(6, 0) + b"x\r") == b"20261x\r", "  and after a longer number")
+    check(out(b"  1 \xeaab" + tab(1, 0) + b"X") == b"X 1 \xeaab", "  and after a number not at column four")
+    check(out(b"ab" + bytes((16,)) + tab(1, 0) + b"X", binary=True) == b"Xb\x10", "  and after CHR$ 16 in binary data")
+    check(out(lines(b"") + tab(1, 0) + b"X") == b"X" + lines(b"")[1:], "  and at the start of the line after a listing")
+    check(out(lines(b"") + tab(0, 0) + b"X") == 0x19, "  and TAB 0 then a write is Q there")
+    check(out(b"  10\xeaab" + tab(2, 0) + b"cd\r", reclen=10)[:14] == b"  10\xeaab   cd ".ljust(14), "record files: always a record")
+    check(out(b"  10\xeaab" + tab(1, 0) + b"cd", "u")[:2] == b"cd", "mode u: always a position")
+    m = RMachine(rom)
+    m.open(4, "wp")
+    m.put(b"one\r")
+    m.status = 1
+    m.put(b"  10\xeax\r")                             # J: refused, back to the slot's position
+    m.status = 0
+    m.put(lines(tab(16, 0)))
+    check(m.file(4) == b"one\r" + lines(b" " * 8), "after the write-protect switch's J, the next listing is whole (%r)" % m.file(4)[:40])
 
     ok = sum(results)
     print("%d/%d passed" % (ok, len(results)))

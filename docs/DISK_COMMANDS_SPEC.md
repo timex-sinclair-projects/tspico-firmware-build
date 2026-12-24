@@ -472,7 +472,7 @@ The design choices:
     made the record too long.
 - **Byte 23 is `TAB`**, in binary files too, as it is on the screen. A binary
   file can't hold a raw 23 written with `PRINT #`. The exception is a `TAB` code stored
-  inside a program line that `LIST #` sends to a `w` or `a` stream file (#529): it belongs
+  inside a program line that `LIST #` sends to a `w` or `a` stream file (#529; `r:` files, #531): it belongs
   to the listing. A text file gets spaces to its column, a binary file the bytes.
 - **The prompt on a `u` channel.** Text in `INPUT #`'s prompt is written to the file on
   a `u` channel; only `TAB` belongs there. On an `r` channel it is dropped.
