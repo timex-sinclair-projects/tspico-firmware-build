@@ -470,8 +470,10 @@ The design choices:
   - A `TAB` discards whatever was read ahead.
   - On a record file each CR is sent at once, so Report Q comes from the `PRINT` that
     made the record too long.
-- **Byte 23 is always `TAB`**, in binary files too, as it is on the screen. A binary
-  file can't hold a raw 23 written with `PRINT #`.
+- **Byte 23 is `TAB`**, in binary files too, as it is on the screen. A binary
+  file can't hold a raw 23 written with `PRINT #`. The exception is a `TAB` code stored
+  inside a program line that `LIST #` sends to a `w` or `a` stream file (#529): it belongs
+  to the listing. A text file gets spaces to its column, a binary file the bytes.
 - **The prompt on a `u` channel.** Text in `INPUT #`'s prompt is written to the file on
   a `u` channel; only `TAB` belongs there. On an `r` channel it is dropped.
 
