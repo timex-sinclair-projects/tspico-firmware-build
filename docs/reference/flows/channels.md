@@ -279,7 +279,7 @@ two `OUT`s (the one to F4h repeated at 128Bh until a read comes from the
 EXROM), no bank call and no error trap per character → `FX_ENTRY` sees the
 `R` → `RCH_OUT`, which writes the byte straight to the board through chunk 0
 (`BOARD_IO`) and says how many more the stub may keep (`RCH_FILL`). The
-stub puts those in the record's buffer (`RR_FBUF`, 57 bytes) without leaving
+stub puts those in the record's buffer (`RR_FBUF`, 55 bytes) without leaving
 RAM; the CR, or a full buffer, goes to `RCH_OUT` again, whose `RCH_SYNC`
 copies the buffer to the board. About 400 T-states a character from
 `RST 10h`. No command, no exchange with the TS-Pico. At each CR and each

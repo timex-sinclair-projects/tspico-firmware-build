@@ -68,7 +68,7 @@ the Pico Interface BIOS.
 | 1979–2994 | 3998h–3ECCh | only with `-DMEGABANK`: the Megabank build (`MB_BOOT`, `R_SA`, `R_LD`, `FN_EXT`, `MOVER`, …, `MB_DETECT`, `MB_CALL_HOME`, then ROM 2.5's string reader `PS_FAST` at 3E53h) |
 | 2996–3066 | 3ECDh–3F28h | only with `-DCOL64`: `C64_BOOT` and its `EQU`s ([the TS-Pico 64 build](#the-ts-pico-64-build--dcol64)) |
 | 3069–3070 | 3998h (3ECDh; 3F29h with `-DCOL64`) | `FDD_END` |
-| 3072–3084 | 2400h–2C77h | only with `-DMEGABANK`: `RCH_BASE`, `rchan.asm` included, `RCH_END` ([the `r:` channels](#the-r-channels-rchanasm-phase-9)) |
+| 3072–3084 | 2400h–2D7Bh | only with `-DMEGABANK`: `RCH_BASE`, `rchan.asm` included, `RCH_END` ([the `r:` channels](#the-r-channels-rchanasm-phase-9)) |
 
 Labels inside a routine (`.bare`, `.loop`) are explained with it. Names
 that also exist elsewhere — CALL_HOME, SESSION_SETUP, READ_STATUS_BYTE,
@@ -2012,8 +2012,8 @@ pick the copy by VIDMOD as they did.
 ### The `r:` channels (`rchan.asm`, phase 9)
 
 `src/rom/fdd/rchan.asm`, assembled only with `-DMEGABANK`, at EXROM
-2400h–2C77h (2168 bytes; the run 23D4h–2FFFh is free in 2.4, and an `ASSERT`
-keeps it below 2C8Ch, where the fast entry lands): `OPEN #n,"r:name"[,"mode"[,reclen]]`, `PRINT #`,
+2400h–2D7Bh (2428 bytes; the run 23D4h–2FFFh is free in 2.4, and an `ASSERT`
+keeps it below the module at 3000h, and `rchan.asm` steps over 2C8Ch, where the fast entry lands): `OPEN #n,"r:name"[,"mode"[,reclen]]`, `PRINT #`,
 `INPUT #`, `INKEY$ #` and `CLOSE #` on the Megabank's RAM disk, as `f:`
 does them on the card (the Megabank spec, "Channels"). Modes `r`, `w`, `a`,
 `u`, with `b` for binary; a record length makes a record file; `"r:"` alone or
@@ -2103,13 +2103,13 @@ itself (`RR_STUB`, copied from `STUB_IMG` by `RCH_OPEN`), so most characters
 never leave RAM. After each byte `RCH_OUT` handles, `RCH_FILL` works out how
 many of the next bytes the stub may keep: a stream file open for writing, at
 its end, with no TAB in progress; up to the next 256-byte boundary, the
-extent's end, the 8K page's end or the buffer's size (`RR_FMAX`, 57). The
+extent's end, the 8K page's end or the buffer's size (`RR_FMAX`, 55). The
 stub puts a byte of 32 or more in `RR_FBUF` with interrupts on and no bank
 switch; a CR, a control or a full buffer goes through `FASTH` to `RCH_OUT`,
 whose `RCH_SYNC` writes the buffer to the board with one map of chunk 0 and
 one `LDIR`, then adds it to the position, length and column before any other
 path uses them. `RST 10h` to an `r:` stream costs about 400 T-states a byte
-this way (396 with the flushes shared out: `tools/emu/chan_speed.py`),
+this way (396 with the flushes shared out, measured when the buffer was 57 bytes: `tools/emu/chan_speed.py`),
 against about 830 with a ROM switch for every byte and about 13 300 through
 Timex's bank call. The buffer never crosses a 256-byte boundary and is
 written at every CR, so the write-backs to the slot (each CR and each 256th
@@ -2129,6 +2129,27 @@ carries it before the commands that have none (from `TPI_SEND` through
 `MB_TPRE`, for ERASE, MOVE, COPY, FORMAT and CAT `"r:…"`; from `SET_MODE`, for
 SAVE, LOAD, VERIFY and MERGE `"r:…"`).
 
+**A program line's own TAB.** A string or a `REM` can hold a `TAB` code (23
+and two bytes), and `LIST #` sends it as it is. Taken as `PRINT #4;TAB n`, it
+moved the position, and the rest of the listing was written over the start
+of the file; TAB 0 was Report Q (#531; the same fault in `f:` was #529). So
+the record keeps the position where its line starts (`RR_LST`), and when a
+23 comes `RCH_LIST` reads the line back from the board and applies the
+firmware's rule ([`Listing`](../firmware/channels.md)): a line number in
+four columns and then a keyword's code is a program line, which `PRINT`
+doesn't send. In text the TAB is then spaces to its column of the 2068's
+32; in binary its three bytes are stored. Only streams opened `w` or `a`, not
+record files. The line is read when it is needed, not followed byte by byte,
+because most bytes never reach the ROM (the stub keeps them): a stream pays
+only for the two bytes of `RR_LST` at each CR, and in binary for reading a
+program line back at its CR.
+
+Two things text mode can't see, since it stores no control codes: a line
+whose first keyword is DELETE (0Ch, a control code to `RCH_PUTC`) isn't
+recognized, so a TAB later in it is still a position; and
+`PRINT #4;2026;AT 0,0;"{"`, whose AT is gone from the file, looks like a
+line (`f:` sees the AT).
+
 **Where it differs from `f:`.** A record that overflows is Q with the position
 back at the record's start, but the bytes already written stay (`f:` writes
 nothing). `RESTORE #` and `CAT #` on an `r:` stream are Report O: `STRM_REC`
@@ -2143,7 +2164,8 @@ ZEsarUX with the real firmware.
 | Name | Value | What |
 |---|---|---|
 | `RCH_BASE` | 2400h | where `rchan.asm` is assembled (fddcmd.asm) |
-| `RCH_END` | 2C78h | its end; `ASSERT`ed at most 2C8Ch, the fast entry's `JP FX_ENTRY` (build-rom.py) |
+| `RCH_END` | 2D7Ch | its end; `ASSERT`ed at most 3000h, where the module starts |
+| `RCH_LAND` | 2C8Ch | the fast entry's landing, in the middle of the code: `rchan.asm` leaves 2C8Ch–2C8Eh `FFh` (`ASSERT`ing that what comes before ends by there), and build-rom.py puts `JP FX_ENTRY` over them. `RCH_SETL`, `RCH_LIST` and the command strings come after it |
 | `R_ALLOC` | 100h | an `R` record's allocation in CHANS |
 | `BLOCK_LEN` | 15 | the slot's block, as ramdisk.py's |
 | `SLOT_OFF`, `SLOT_LEN` | 0200h, 32 | the slots in the RAM disk's top page, one a stream |
@@ -2177,7 +2199,8 @@ letter, its length):
 | `RR_FCNT` | 41 | bytes the stub may still take; 0: none |
 | `RR_FDONE` | 42 | bytes the stub holds in `RR_FBUF` since the last `RCH_SYNC` |
 | `RR_FBUF` | 43 | the stub's buffer, `RR_FMAX` bytes. `RR_FCNT`, `RR_FDONE` and the buffer are in the order the stub steps through |
-| `RR_FMAX` | 57 | the buffer's size: what is left between `RR_FBUF` and `RR_STUB` |
+| `RR_FMAX` | 55 | the buffer's size: what is left between `RR_FBUF` and `RR_LST` |
+| `RR_LST` | 98–99 | writing a stream file: the position its line starts at (`RCH_SETL`), for `RCH_LIST` |
 | `RR_STUB` | 100 | the record's output routine, `STUB_LEN` bytes copied from `STUB_IMG`; `R_OUT` is its address |
 | `STUB_LEN` | 28 | the stub's size |
 | `RR_SIZE` | 128 | the record's used size: all that the padding leaves of `R_ALLOC` |
@@ -2223,51 +2246,53 @@ letter, its length):
 
 | Routine | Address | What |
 |---|---|---|
-| `RCH_OPEN` | 2525h | the stream in 5CCBh, the spec on the calculator stack, `CH_ADD` on a `,` if a mode follows. Parses as `f:` does; sends `tpi:rchopen` (PMR1 the stream, PMR2 the record length, FFh for 255 or more) with the mask, the address the block goes to (16 bytes made on the stack), the mode, a space, the name. Then `R_ALLOC` bytes at CHANS' end, filled from the block. Out: C, DE = the offset, HL = the STRMS entry, as `CH_OPEN_HOOK` |
-| `RCH_CLOSE` | 2691h | IX = the record, BC = the stream's offset. An open record is padded, the length and position written back, `tpi:rchclose` sent; a refusal raises its report and leaves the stream open. Then the allocation goes as an `F` record's does, every later offset moved down `R_ALLOC`. Out: C, HL = the STRMS entry, which HOME 13A8h clears |
+| `RCH_OPEN` | 2525h | the stream in 5CCBh, the spec on the calculator stack, `CH_ADD` on a `,` if a mode follows. Parses as `f:` does; sends `tpi:rchopen` (PMR1 the stream, PMR2 the record length, FFh for 255 or more) with the mask, the address the block goes to (16 bytes made on the stack), the mode, a space, the name. Then `R_ALLOC` bytes at CHANS' end, filled from the block; its first line starts at the position (`RCH_SETL`). Out: C, DE = the offset, HL = the STRMS entry, as `CH_OPEN_HOOK` |
+| `RCH_CLOSE` | 2694h | IX = the record, BC = the stream's offset. An open record is padded, the length and position written back, `tpi:rchclose` sent; a refusal raises its report and leaves the stream open. Then the allocation goes as an `F` record's does, every later offset moved down `R_ALLOC`. Out: C, HL = the STRMS entry, which HOME 13A8h clears |
 
 #### Writing
 
 | Routine | Address | What |
 |---|---|---|
-| `RCH_OUT` | 271Bh | the output routine (`MB_OUT`, or `FX_ENTRY` with what the record's stub didn't keep), A = the character: `RCH_SYNC`, `RCH_PUTC`, then `RCH_FILL` |
-| `STUB_IMG` | 2731h | the image of an `R` record's output routine, which `RCH_OPEN` copies to the record's `RR_STUB`. PRINT-A-2 calls the copy in RAM with A = the character, interrupts on: while `RR_FCNT` is not 0, a byte of 32 or more goes into `RR_FBUF`, `RR_FCNT` down and `RR_FDONE` up, with no bank switch and no port written. Anything else goes on to HOME 14A0h, so to `FASTH`, `FX_ENTRY` and `RCH_OUT`. Position-independent: it finds the record through CURCHL. BC, DE, HL (PRINT-A-2's alternate set) and AF lost |
-| `RCH_RECL` | 274Dh | `HC_RECLAIM` for a channel record's allocation, then `RCH_FIX`. From `RCH_CLOSE` and, in the Megabank build, `CH_CLOSE_HOOK`'s `f:` close |
-| `RCH_FIX` | 2750h | after a record's allocation has gone and the records above it have moved down: `R_OUT` of every `R` record on streams 0–15 set to the record's own `RR_STUB`. AF, BC, DE, HL lost |
-| `RCH_SYNC` | 277Eh | the `RR_FDONE` bytes in `RR_FBUF` copied to `RR_FPTR` through chunk 0 (OWN0 `RR_FBNK`, SUB0 `RR_FSUB`, one `LDIR`, then OWN0 0); `RR_FDONE` added to the position, length (equal while there is a cursor, and below a 256-byte boundary, so only their low bytes move) and column; the cursor ended. From `RCH_OUT`, `RCH_IN` and `RCH_CLOSE`. All registers kept |
-| `RCH_FILL` | 27D0h | a new cursor, if a stream file (not a record file) open for writing, with no TAB in progress, has its position at its length and inside the extent: `RR_FCNT` the bytes before the next 256-byte boundary, the extent's end or the 8K page's end, or `RR_FMAX`, the first of them; `RR_FBNK`, `RR_FSUB`, `RR_FPTR` from `RCH_PAGE` |
-| `RCH_PUTC` | 2847h | as `f:` does: TAB arrives as 23, low, high and is the position (a record file: record *n*); mode `r` drops what is printed (INPUT #'s prompt); TAB 0 then anything but a read is Q. Text: 16–21 and their parameter, 22 and its two, and other controls but CR and comma are dropped; the comma is spaces to the next 16-column stop; keywords stay one byte. A record file: a CR ends the record and pads it and isn't stored; more than the record holds is Q |
-| `RCH_DATA` | 28D2h | C, a byte to store: at the position, the column on |
-| `RCH_ENDREC` | 28FDh | the open record padded to its length; the column 0 |
-| `RCH_PADC` | 2915h | C = the pad: a space, or 0 in binary |
-| `RCH_PUT` | 291Fh | C written at the position, which steps on; a gap from the length up to the position (a TAB past the end) is padded first; a step onto a 256-byte boundary writes the length and position back |
-| `RCH_WAT` | 296Ah | C written at file position HL (kept); past the extent, `RCH_GROW` first |
-| `RCH_GROW` | 297Ch | `tpi:rchgrow` with the mask, the block's address (16 bytes on the stack) and the length needed; the new extent from the block. Past 65535 bytes: Q. BC kept |
-| `RCH_GSEND` | 29C7h | `RCH_GROW`'s exchange (`tpi:rchgrow`, then its status), called under `GUARD0` |
-| `RCH_IO` | 29D0h | file position HL (kept): B = 1 writes C there, 0 reads it into A; `RCH_PAGE`, then `BOARD_IO` |
-| `RCH_PAGE` | 29DFh | file position HL: HL = its board page, DE = its offset in that page (from the block's start page and offset) |
-| `BOARD_IO` | 2A05h | board page HL, offset DE (below 2000h): B = 1 writes C, 0 reads into A (and C). Through chunk 0: OWN0 = BASE + page / 8, SUB0 = page MOD 8, the byte at DE, then OWN0 = 0. Chunk 0 is the EXROM's first half, and nothing here runs from it or keeps data in it; the HSR rule holds because F4h bit 0 is set while the module runs. B and IX kept |
-| `RCH_WB` | 2A37h | a writable stream's length and position back to its slot (4 bytes, page `RR_MPG`). The write-protect switch on: J, and first the length and position go back to the slot's, the last ones written back: the board refused every byte since, so the ROM's own length would count bytes the file hasn't got and `CLOSE #` would write it once the switch was off (an 8-byte file for `"one"`, then J on `"two"`, on the board). The column follows: a record file's is the position MOD the record length, a stream's 0 |
-| `RCH_SLOT` | 2A63h | B = 1: `RR_LEN` and `RR_POS` to the stream's slot (offset `SLOT_OFF` + 32 × the stream + `SLOT_LP`, page `RR_MPG`) through `BOARD_IO`; B = 0: from it |
-| `RCH_TAB` | 2A96h | TAB HL: an open record is padded; TAB 0 asks for the count (the next read); otherwise the position is byte HL − 1, or record HL's start in a record file. A gap past the end is padded by the next write |
-| `MUL16X8` | 2AE0h | HL = HL × E; C if it overflows 16 bits |
-| `DIV16X8` | 2AF2h | HL = HL / E, A = the remainder (E not 0). B lost |
+| `RCH_OUT` | 271Eh | the output routine (`MB_OUT`, or `FX_ENTRY` with what the record's stub didn't keep), A = the character: `RCH_SYNC`, `RCH_PUTC`, then `RCH_FILL` |
+| `STUB_IMG` | 2734h | the image of an `R` record's output routine, which `RCH_OPEN` copies to the record's `RR_STUB`. PRINT-A-2 calls the copy in RAM with A = the character, interrupts on: while `RR_FCNT` is not 0, a byte of 32 or more goes into `RR_FBUF`, `RR_FCNT` down and `RR_FDONE` up, with no bank switch and no port written. Anything else goes on to HOME 14A0h, so to `FASTH`, `FX_ENTRY` and `RCH_OUT`. Position-independent: it finds the record through CURCHL. BC, DE, HL (PRINT-A-2's alternate set) and AF lost |
+| `RCH_RECL` | 2750h | `HC_RECLAIM` for a channel record's allocation, then `RCH_FIX`. From `RCH_CLOSE` and, in the Megabank build, `CH_CLOSE_HOOK`'s `f:` close |
+| `RCH_FIX` | 2753h | after a record's allocation has gone and the records above it have moved down: `R_OUT` of every `R` record on streams 0–15 set to the record's own `RR_STUB`. AF, BC, DE, HL lost |
+| `RCH_SYNC` | 2781h | the `RR_FDONE` bytes in `RR_FBUF` copied to `RR_FPTR` through chunk 0 (OWN0 `RR_FBNK`, SUB0 `RR_FSUB`, one `LDIR`, then OWN0 0); `RR_FDONE` added to the position, length (equal while there is a cursor, and below a 256-byte boundary, so only their low bytes move) and column; the cursor ended. From `RCH_OUT`, `RCH_IN` and `RCH_CLOSE`. All registers kept |
+| `RCH_FILL` | 27D3h | a new cursor, if a stream file (not a record file) open for writing, with no TAB in progress, has its position at its length and inside the extent: `RR_FCNT` the bytes before the next 256-byte boundary, the extent's end or the 8K page's end, or `RR_FMAX`, the first of them; `RR_FBNK`, `RR_FSUB`, `RR_FPTR` from `RCH_PAGE` |
+| `RCH_PUTC` | 284Ah | as `f:` does: TAB arrives as 23, low, high and is the position (a record file: record *n*); mode `r` drops what is printed (INPUT #'s prompt); TAB 0 then anything but a read is Q. Inside a program line (`RCH_LIST`) the TAB is the line's: in text, asked when its column has come, spaces to it, (*n* − column) MOD 32; in binary, asked at the 23, a byte to store, and so are the two after it. In binary a CR ends the line (`RCH_SETL`) unless `RCH_LIST` says it is a control code's parameter. Text: 16–21 and their parameter, 22 and its two, and other controls but CR and comma are dropped; the comma is spaces to the next 16-column stop; keywords stay one byte. A record file: a CR ends the record and pads it and isn't stored; more than the record holds is Q |
+| `RCH_DATA` | 2910h | C, a byte to store: at the position, the column on |
+| `RCH_ENDREC` | 293Bh | the open record padded to its length; the column 0 |
+| `RCH_PADC` | 2953h | C = the pad: a space, or 0 in binary |
+| `RCH_PUT` | 295Dh | C written at the position, which steps on; a gap from the length up to the position (a TAB past the end) is padded first; a step onto a 256-byte boundary writes the length and position back |
+| `RCH_WAT` | 29A8h | C written at file position HL (kept); past the extent, `RCH_GROW` first |
+| `RCH_GROW` | 29BAh | `tpi:rchgrow` with the mask, the block's address (16 bytes on the stack) and the length needed; the new extent from the block. Past 65535 bytes: Q. BC kept |
+| `RCH_GSEND` | 2A05h | `RCH_GROW`'s exchange (`tpi:rchgrow`, then its status), called under `GUARD0` |
+| `RCH_IO` | 2A0Eh | file position HL (kept): B = 1 writes C there, 0 reads it into A; `RCH_PAGE`, then `BOARD_IO` |
+| `RCH_PAGE` | 2A1Dh | file position HL: HL = its board page, DE = its offset in that page (from the block's start page and offset) |
+| `BOARD_IO` | 2A43h | board page HL, offset DE (below 2000h): B = 1 writes C, 0 reads into A (and C). Through chunk 0: OWN0 = BASE + page / 8, SUB0 = page MOD 8, the byte at DE, then OWN0 = 0. Chunk 0 is the EXROM's first half, and nothing here runs from it or keeps data in it; the HSR rule holds because F4h bit 0 is set while the module runs. B and IX kept |
+| `RCH_WB` | 2A75h | a writable stream's length and position back to its slot (4 bytes, page `RR_MPG`). The write-protect switch on: J, and first the length and position go back to the slot's, the last ones written back: the board refused every byte since, so the ROM's own length would count bytes the file hasn't got and `CLOSE #` would write it once the switch was off (an 8-byte file for `"one"`, then J on `"two"`, on the board). A stream's line starts there (`RCH_SETL`), and the column follows: a record file's is the position MOD the record length, a stream's 0 |
+| `RCH_SLOT` | 2AA4h | B = 1: `RR_LEN` and `RR_POS` to the stream's slot (offset `SLOT_OFF` + 32 × the stream + `SLOT_LP`, page `RR_MPG`) through `BOARD_IO`; B = 0: from it |
+| `RCH_TAB` | 2AD7h | TAB HL: an open record is padded; TAB 0 asks for the count (the next read); otherwise the position is byte HL − 1, or record HL's start in a record file, and a line starts there (`RCH_SETL`). A gap past the end is padded by the next write |
+| `MUL16X8` | 2B23h | HL = HL × E; C if it overflows 16 bits |
+| `DIV16X8` | 2B35h | HL = HL / E, A = the remainder (E not 0). B lost |
+| `RCH_SETL` | 2C8Fh | a line starts at the position: `RR_LST` = `RR_POS`. From `RCH_OPEN`, `RCH_TAB`, a CR in `RCH_PUTC`, and `RCH_WB` when it puts the position back. AF lost |
+| `RCH_LIST` | 2C9Ch | is the file from `RR_LST` to the position the start of a program line? Up to three spaces and digits to exactly four columns; then only spaces, `:`, `>` and 16–21 with their parameter; then a keyword's code (0Ch, 7Bh–7Fh, A5h–FFh). Out: A = 0 and Z, no (also modes `r` and `u`, and record files); 1, yes; 2, yes (or a color code before the first keyword) and the next byte is a control code's parameter. Text stops at the first keyword; binary reads the whole line, to count parameters, so a 13 or 23 that is one is known. Reads through `RCH_IO`. BC kept; DE, HL lost |
 
 #### Reading
 
 | Routine | Address | What |
 |---|---|---|
-| `RCH_IN` | 2B01h | the input routine (HOME 14A9h → `G_IN` → `MB_IN`): C with A = the next byte, or NC NZ at the end of the file (Report 8 from WAIT-KEY) |
-| `RCH_GETC` | 2B14h | as `f:` does: a stream opened `w` or `a` is Q; TAB 0 makes the next read the count (records, or bytes) and a CR; a record file gives one record (padded past the end) and a CR. Text: LF and CRLF read as CR, other controls dropped, and a last line with no newline ends with a CR. Binary: every byte as it is |
-| `RCH_RAW` | 2C01h | the byte at the position, the position on: C with A; NC at the length |
-| `RCH_NUM` | 2C20h | HL in decimal at `RR_BUF`, then a CR; `RR_DIG` points at it |
+| `RCH_IN` | 2B44h | the input routine (HOME 14A9h → `G_IN` → `MB_IN`): C with A = the next byte, or NC NZ at the end of the file (Report 8 from WAIT-KEY) |
+| `RCH_GETC` | 2B57h | as `f:` does: a stream opened `w` or `a` is Q; TAB 0 makes the next read the count (records, or bytes) and a CR; a record file gives one record (padded past the end) and a CR. Text: LF and CRLF read as CR, other controls dropped, and a last line with no newline ends with a CR. Binary: every byte as it is |
+| `RCH_RAW` | 2C44h | the byte at the position, the position on: C with A; NC at the length |
+| `RCH_NUM` | 2C63h | HL in decimal at `RR_BUF`, then a CR; `RR_DIG` points at it |
 
 | String | Address | Text |
 |---|---|---|
-| `CMD_RCHOPEN` | 2C45h | `"tpi:rchopen ",0` |
-| `CMD_RCHGROW` | 2C52h | `"tpi:rchgrow ",0` |
-| `CMD_RCHCLOSE` | 2C5Fh | `"tpi:rchclose ",0` |
-| `CMD_RMASK` | 2C6Dh | `"tpi:rmask ",0` |
+| `CMD_RCHOPEN` | 2D49h | `"tpi:rchopen ",0` |
+| `CMD_RCHGROW` | 2D56h | `"tpi:rchgrow ",0` |
+| `CMD_RCHCLOSE` | 2D63h | `"tpi:rchclose ",0` |
+| `CMD_RMASK` | 2D71h | `"tpi:rmask ",0` |
 
 ## The TS-Pico 64 build (`-DCOL64`)
 

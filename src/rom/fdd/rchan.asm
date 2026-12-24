@@ -64,7 +64,9 @@ RR_FCNT         EQU 41             ; bytes the stub may still take (0: none), th
 RR_FDONE        EQU 42             ;   the bytes it holds, then the buffer: this
 RR_FBUF         EQU 43             ;   order is the stub's (STUB_IMG)
 RR_STUB         EQU 128-STUB_LEN   ; the output routine, R_OUT's address
-RR_FMAX         EQU RR_STUB-RR_FBUF ; the buffer's size
+RR_LST          EQU RR_STUB-2      ; writing a stream: the position its line starts
+                                   ;   at (RCH_SETL), for RCH_LIST
+RR_FMAX         EQU RR_LST-RR_FBUF ; the buffer's size
 RR_SIZE         EQU 128
         ASSERT  RR_BUF == R_OUTBUF
         ASSERT  RR_FDONE == RR_FCNT+1 && RR_FBUF == RR_FCNT+2
@@ -537,6 +539,7 @@ RCH_OPEN:
         jr      nz,.fl
         set     F_RD,c
 .fl:    ld      (ix+RR_FL),c
+        call    RCH_SETL           ; a line starts here
         push    ix
         pop     hl
         ld      de,(CHANS)
@@ -643,6 +646,10 @@ RCH_CLOSE:
 ; or 0 in binary) and isn't stored; more than the record holds is Q, the
 ; position back at the record's start. The length and position go back to the
 ; slot at each CR and each 256-byte boundary.
+; A program line LIST # sends (RCH_LIST) can hold a TAB code of its own, in a
+; string or a REM (#531): that one doesn't move the position. In text it is
+; spaces to its column of the 2068's 32; in binary its three bytes are stored,
+; and a byte that is a control code's parameter is only that.
 ;------------------------------------------------------------------------------
 RCH_OUT:
         ld      iy,IY_SYSVARS
@@ -867,15 +874,15 @@ RCH_PUTC:
         bit     F_WR,(ix+RR_FL)
         ret     z                  ; mode r: dropped
         bit     F_QRY,(ix+RR_FL)
-        jr      nz,.q              ; TAB 0 is only for reading
+        jp      nz,.q              ; TAB 0 is only for reading
         bit     F_BIN,(ix+RR_FL)
-        jr      nz,RCH_DATA
+        jr      nz,.bin
         cp      13
-        jr      z,.cr
+        jp      z,.cr
         cp      6
         jr      z,.comma
         cp      32
-        jr      nc,RCH_DATA
+        jp      nc,RCH_DATA
         cp      16
         ret     c                  ; controls: dropped
         ld      b,$81
@@ -885,7 +892,18 @@ RCH_PUTC:
         inc     b                  ; 22, AT: two
 .skip:  ld      (ix+RR_OST),b
         ret
-.tab1:  ld      (ix+RR_OST),1
+.bin:   cp      13
+        jp      nz,RCH_DATA
+        call    RCH_LIST
+        cp      2
+        jp      z,RCH_DATA         ; a parameter that is 13: no line's end
+        call    RCH_DATA
+        jp      RCH_SETL
+.tab1:  bit     F_BIN,(ix+RR_FL)
+        jr      z,.tab2            ; text: .thi asks, when the column is known
+        call    RCH_LIST
+        jp      nz,RCH_DATA        ; a program line's own: stored
+.tab2:  ld      (ix+RR_OST),1
         ret
 .st:    bit     7,a
         jr      z,.tb
@@ -903,7 +921,18 @@ RCH_PUTC:
 .thi:   ld      (ix+RR_OST),0
         ld      h,c
         ld      l,(ix+RR_TLO)
-        jp      RCH_TAB
+        bit     F_BIN,(ix+RR_FL)
+        jp      nz,RCH_TAB
+        push    hl
+        call    RCH_LIST
+        pop     hl
+        jp      z,RCH_TAB
+        ld      a,l                ; a program line's own: spaces to column n
+        sub     (ix+RR_COL)
+        and     31
+        ret     z
+        ld      b,a
+        jr      .sp
 .q:     rst     8
         db      $19                ; Q
 .comma: ld      a,(ix+RR_COL)
@@ -920,6 +949,7 @@ RCH_PUTC:
         jr      nz,.endr
         call    RCH_DATA           ; a stream file keeps its CR
         ld      (ix+RR_COL),0
+        call    RCH_SETL           ; the next line starts here
         jp      RCH_WB
 .endr:  call    RCH_ENDREC
         jp      RCH_WB
@@ -1168,6 +1198,7 @@ RCH_WB: bit     F_WR,(ix+RR_FL)
         jr      nc,RCH_SLOT        ; write them back
         ld      b,0
         call    RCH_SLOT           ; read the slot's back
+        call    RCH_SETL
         xor     a
         bit     F_REC,(ix+RR_FL)
         jr      z,.col
@@ -1252,7 +1283,7 @@ RCH_TAB:
         db      $19                ; Q: past the longest file
 .set:   ld      (ix+RR_POS),l
         ld      (ix+RR_POS+1),h
-        ret
+        jp      RCH_SETL
 
 ; MUL16X8 -- HL = HL x E; C if it overflows 16 bits.
 MUL16X8:
@@ -1450,6 +1481,127 @@ RCH_NUM:
         jr      nz,.o
         ld      (hl),13
         ld      (ix+RR_DIG),RR_BUF
+        ret
+
+;------------------------------------------------------------------------------
+; EXROM 2C8Ch-2C8Eh is the fast entry's landing, JP FX_ENTRY (build-rom.py
+; puts it over these FFh): the rest goes after it.
+;------------------------------------------------------------------------------
+RCH_LAND        EQU $2C8C
+        ASSERT  $ <= RCH_LAND
+        DS      RCH_LAND+3-$,$FF
+
+; RCH_SETL -- a line of a stream file starts at the position: RR_LST = it.
+; AF lost.
+RCH_SETL:
+        ld      a,(ix+RR_POS)
+        ld      (ix+RR_LST),a
+        ld      a,(ix+RR_POS+1)
+        ld      (ix+RR_LST+1),a
+        ret
+
+; RCH_LIST -- is what this line of the file holds so far (RR_LST up to the
+; position) the start of a program line, as LIST # sends it? The rule is the
+; firmware's for f: (Listing in channels.py, #529): the number, digits
+; right-aligned in four columns; then only spaces, ':', '>' (the current
+; line) and color codes with their parameter; then a keyword's code (0Ch,
+; 7Bh-7Fh, A5h-FFh). PRINT sends a number's digits but no keyword's code after
+; them, so PRINT #4;2026;TAB n isn't one. Streams opened w or a, not record
+; files. Out: A = 0, Z: no; 1, NZ: yes; 2, NZ: yes, or a color code
+; before the first keyword, and the next byte is a control code's parameter
+; (binary only: text stores no control codes). BC kept; DE, HL lost.
+; Text stops at the first keyword; binary reads the whole line.
+RCH_LIST:
+        push    bc
+        call    .go
+        pop     bc
+        and     a
+        ret
+.go:    ld      a,(ix+RR_BMODE)
+        cp      'w'
+        jr      z,.w
+        cp      'a'
+        jr      nz,.no
+.w:     bit     F_REC,(ix+RR_FL)
+        jr      nz,.no
+        ld      l,(ix+RR_POS)
+        ld      h,(ix+RR_POS+1)
+        ld      e,(ix+RR_LST)
+        ld      d,(ix+RR_LST+1)
+        and     a
+        sbc     hl,de
+        ex      de,hl              ; HL = the line's start, DE = its bytes so far
+        ld      a,d
+        and     a
+        jr      nz,.num
+        ld      a,e
+        cp      5
+        jr      c,.no
+.num:   ld      bc,$0400+' '       ; four columns; C = a space till a digit comes
+.n:     call    .get
+        cp      ' '
+        jr      nz,.d
+        cp      c
+        jr      nz,.no             ; a space after a digit
+        djnz    .n
+.no:    xor     a                  ; (or four spaces)
+        ret
+.d:     sub     '0'
+        cp      10
+        jr      nc,.no
+        ld      c,0
+        djnz    .n
+.p:     call    .more              ; before the first keyword
+        jr      nc,.no
+        cp      ' '
+        jr      z,.p
+        cp      ':'
+        jr      z,.p
+        cp      '>'
+        jr      z,.p
+        cp      $A5
+        jr      nc,.kw
+        cp      $80
+        jr      nc,.no
+        cp      $7B
+        jr      nc,.kw
+        cp      $0C
+        jr      z,.kw
+        sub     16
+        cp      6
+        jr      nc,.no
+        call    .more              ; 16-21: one parameter
+        jr      c,.p
+.par:   ld      a,2
+        ret
+.kw:    bit     F_BIN,(ix+RR_FL)
+        jr      z,.yes
+.l:     call    .more              ; the statement
+        jr      nc,.yes
+        sub     16
+        cp      8
+        jr      nc,.l
+        cp      6
+        ld      b,1
+        jr      c,.s
+        inc     b                  ; 22, 23: two
+.s:     call    .more
+        jr      nc,.par
+        djnz    .s
+        jr      .l
+.yes:   ld      a,1
+        ret
+; the next byte in A, C; NC: there is none
+.more:  ld      a,d
+        or      e
+        ret     z
+.get:   push    bc
+        ld      b,0
+        call    RCH_IO
+        pop     bc
+        inc     hl
+        dec     de
+        scf
         ret
 
 CMD_RCHOPEN:    db "tpi:rchopen ",0
