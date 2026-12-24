@@ -5931,7 +5931,6 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append(CYANP_ + '------ LOAD From Mounted -------' + PLAIN_)
         M.append(PLAIN_ + 'Use LOAD as with tape for .tap:')
         M.append(BLUE_ + '  LOAD ""  or LOAD "name"' + PLAIN_ + " etc.")
-        #         01234567890123456789012345678901
         M.append('Use SAVE/VERIFY/MERGE also, as')
         M.append('well as with CODE, DATA, LINE,')
         M.append('and SCREEN$ options.')
@@ -5948,19 +5947,27 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append(BLUE_ + 'FORMAT ":label"' + PLAIN_ + '   Label SD card')
         M.append(BLUE_ + 'ERASE "fspec"  ' + PLAIN_ + '   Erase file(s)')
         M.append(BLUE_ + 'LIST "fname"   ' + PLAIN_ + '   Display a file')
-        M.append('')
-        
+        #M.append(BLUE_ + 'OPEN #s,"f:fname","r/w/u/[b]' + PLAIN_ + '  Save to file')
+        M.append(BLUE_ + 'SAVE "f:fname"...' + PLAIN_ + ' Save to file')
+        M.append(BLUE_ + 'LOAD "f:fname"...' + PLAIN_ + ' Load from file')
         M.append(CYANP_ + '-------- Other Commands --------' + PLAIN_)
-        M.append(BLUE_ + 'SAVE "tpi:sdcard"' + PLAIN_)
-        M.append('  SAVE/LOAD using the SD card')
-        M.append(BLUE_ + 'SAVE "tpi:tape"' + PLAIN_)
-        M.append('  SAVE/LOAD using the tape ports')
-        M.append(BLUE_ + 'SAVE "tpi:zx48"' + PLAIN_)
-        M.append('  Start Spectrum mode')
+        M.append(BLUE_ + 'SAVE "tpi:sdcard/tape"' + PLAIN_ + '    Select')
+        #                 0123456789012345678901              2345678901
+        #                 01234567890123456789012345678901
+        M.append(        '  SAVE/LOAD to use SD card/tape')
+        #M.append(BLUE_ + 'SAVE "tpi:tape"  ' + PLAIN_ + '  Use tape port')
+        #M.append('  SAVE/LOAD using the tape ports')
+        M.append(BLUE_ + 'SAVE "tpi:ts2040/picopt"' + PLAIN_ + '  Select')
+        M.append(        '  printing to hardware/TS-Pico')
+        M.append(BLUE_ + 'SAVE "tpi:zx48"  ' + PLAIN_ + '  Spectrun mode')
+#        M.append('  Start Spectrum mode')
+        #M.append(BLUE_ + 'SAVE "tpi:verbose on/off"' + PLAIN_)
+        #                 0123456789012345678901234       5678901
         M.append(BLUE_ + 'SAVE "tpi:verbose on/off"' + PLAIN_)
         M.append('  Show verbose command results.')
-        M.append(BLUE_ + 'SAVE "tpi:info"' + PLAIN_)
-        M.append('  System info summary')
+        M.append(BLUE_ + 'SAVE "tpi:info"' + PLAIN_ + ' TS-Pico sys info')
+        #                 012345678901234              56789012345678901
+        M.append(BLUE_ + 'LOAD ""' + PLAIN_ + ' w/no mount=>Nofile! menu')
         M.append(CYANP_ + '------- Topics for More --------' + PLAIN_)
         M.append('  - boot        - Mounting')
         M.append('  - dock        - Printing')
@@ -5970,10 +5977,10 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('')
         M.append('See also: BASIC, LOAD, SAVE,')
         M.append('VERIFY, MERGE, CAT, MOVE, ERASE,')
-        
         M.append('FORMAT, LIST, close, dock, boot,')
         M.append('log, zx48, printing, streams,')
         M.append('native-files, ts-pico, mounting')
+        
         if EXT_SA_FUNCT:
             M.append('')
             
