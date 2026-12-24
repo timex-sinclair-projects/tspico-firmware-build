@@ -5,6 +5,7 @@ import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROM = HERE + '/../../src/rom/TSPICO-25.ROM'
+STOCK = os.environ.get('TS2068_ROMS', os.path.expanduser('~/Documents/github/tspico-firmware-build/ROMs')) + '/GENUINE-2068-home.bin'
 os.chdir(HERE + '/build')
 open('none', 'w').close()
 rom = open(ROM, 'rb').read()
@@ -12,7 +13,7 @@ open('h25.bin', 'wb').write(rom[:0x4000])
 # 'python3 fast.py bm1 sieve' runs only those programs.
 B = sys.argv[1:] or 'check bm1 bm2 bm3 bm4 bm5 bm7 bm8 big7 sieve plotsin gfx text string ball mandel sqr rnd'.split()
 SETS = {'chars': 1, 'tables': 2, 'room': 4, 'fmul': 8, 'imul': 16, 'search': 32,
-        'scroll': 64, 'power': 128, 'sqr': 256, 'ALL': 511, 'all-pwr,sqr': 127}
+        'scroll': 64, 'power': 128, 'sqr': 256, 'ALL': 511, 'all-pwr,sqr': 127, 'safe': 126}
 
 
 def build(item):
@@ -24,6 +25,13 @@ def build(item):
     size = re.search(r'new code: (\d+)', r.stderr + r.stdout)
     os.replace('fast.bin', 'fast-%d.bin' % bits)
     open('fast-%d.rom' % bits, 'wb').write(open('fast-%d.bin' % bits, 'rb').read() + rom[0x4000:])
+    if os.path.exists(STOCK):                              # the same changes to the stock ROM, for census.py
+        old, new, o = rom, open('fast-%d.bin' % bits, 'rb').read(), bytearray(open(STOCK, 'rb').read()[:0x4000])
+        for i in range(0x4000):
+            if old[i] != new[i]:
+                assert o[i] == old[i]
+                o[i] = new[i]
+        open('stockfast-%d.bin' % bits, 'wb').write(o)
     return int(size[1]) if size else 0
 
 

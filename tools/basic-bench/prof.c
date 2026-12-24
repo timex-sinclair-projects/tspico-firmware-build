@@ -28,6 +28,7 @@ void prof_step(unsigned pc,unsigned sp){ pico_step(pc);
     for(int c=0;c<nc;c++) if(C[c].inset[i]&&!C[c].depth){C[c].depth++;st[ns].mask|=1u<<c;}
     R[i].depth++;ns++; } }
 }
+void prof_read(unsigned a){}
 #include "pico.c"
 static int live;
 static uint8_t tsp(uint8_t op,uint8_t v,void*c){ if(live&&V==2)return v2io(op,v); return op==2?0xff:op==1?1:0xff; }

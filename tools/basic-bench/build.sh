@@ -23,11 +23,14 @@ sub('machine/ts2068.c', [
     ('  libspectrum_byte *chunk = write_map[ address >> 13 ];\n\n  if( ts2068_contended',
      '  libspectrum_byte *chunk = write_map[ address >> 13 ];\n  extern void prof_rom(unsigned,unsigned); if(!chunk&&!(scld_hsr&3))prof_rom(address,b);\n\n  if( ts2068_contended'),
     ('static libspectrum_byte home_rom[ 0x4000 ];',
-     'static libspectrum_byte home_rom[ 0x4000 ];\nlibspectrum_byte *prof_home(void){return home_rom;}')])
+     'static libspectrum_byte home_rom[ 0x4000 ];\nlibspectrum_byte *prof_home(void){return home_rom;}'),
+    ('  return read_map[ address >> 13 ][ address & 0x1fff ];\n}\n\nvoid\nwritebyte',
+     '  extern void prof_read(unsigned); prof_read(address);\n  return read_map[ address >> 13 ][ address & 0x1fff ];\n}\n\nvoid\nwritebyte'),
+    ('/* ---- contention', 'int prof_hsr(void){return scld_hsr;}\n/* ---- contention')])
 P
-cc -O2 -w -DHAVE_ENOUGH_MEMORY -Icompat -I. -Iz80 -Imachine -I"$here" -o prof "$here/prof.c" \
+for t in prof census; do cc -O2 -w -DHAVE_ENOUGH_MEMORY -Icompat -I. -Iz80 -Imachine -I"$here" -o $t "$here/$t.c" \
    machine/ts2068.c machine/event.c machine/szx.c machine/picovideo.c machine/picovideo_font.c \
-   machine/sound/*.c z80/z80.c z80/z80_ops.c z80/z80_core_fuse.c -lm -lz
+   machine/sound/*.c z80/z80.c z80/z80_ops.c z80/z80_core_fuse.c -lm -lz; done
 cc -O2 -w -o zmakebas "$repo/tools/zmakebas/zmakebas.c" -lm
 mkdir b; cd b; python3 "$here/programs.py"
 for f in *.bas; do

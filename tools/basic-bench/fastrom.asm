@@ -27,6 +27,8 @@ ADDR = $
 
 ; 1: RST 18h and RST 20h, a character of the program: no nested calls for the
 ; usual one (21h and up). Below that, on to the ROM's own code at 001Ch.
+; Leave this one out: XMAS and XLIST in the archive decode their text by
+; PEEKing the ROM's bytes 0001h-0063h.
         IF SET & 1
         org 18h
         jp get
@@ -95,11 +97,13 @@ room:   ld bc,(STKEND)
         jr c,.full
         ld a,c
         ld bc,5
+        scf                     ; as the ROM's returns
         ret
 .full:  ld a,c
         push de
         push hl
-        jp 376Ah
+        ld bc,5
+        jp 376Dh                ; 376Ah is under the jump at 3768h
 move:   ld bc,(STKEND)
         ld c,a                  ; the ROM's keeps A
         ld a,(RAMTOP+1)
@@ -109,6 +113,7 @@ move:   ld bc,(STKEND)
         jr c,.full
         ld a,c
         ld bc,5
+        scf
 .copy:  DUP 5
         ldi
         EDUP

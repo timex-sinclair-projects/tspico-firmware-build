@@ -21,8 +21,9 @@ prototype that runs in an emulator only. Nothing here has run on a card or a
   program from its first line, and every variable is looked up from the start
   of the variables. Better Z80 loops for these make a 345-line program 1.8
   times faster on either board.
-- **Tighter ROM routines give 9 to 31 % more speed on their own**, in about
-  330 bytes, with the same results. Another 80 bytes make SQR 8
+- **Tighter ROM routines give 8 to 30 % more speed on their own**, in 310
+  bytes, with the same results. All 2,541 archive tapes were run on them, and
+  none broke. Another 80 bytes make SQR 8
   times and x^2 50 times faster. HOME has no free space for them today.
 
 The recommended order is at [the end](#what-to-build-in-order).
@@ -240,9 +241,9 @@ them, and `fast.py` times each one alone:
 
 | Routine | What changes | New bytes | Gain |
 |---|---|---|---|
-| Next character (RST 18h, RST 20h) | no nested calls for an ordinary character | 24 | 0–4 % |
+| Next character (RST 18h, RST 20h). **Left out**, see below | no nested calls for an ordinary character | 24 | 0–4 % |
 | Expression tables (at 285Ch, 2AE7h) | a letter, digit or end of expression skips the search | 30 | up to 17 % |
-| Room on the calculator stack (3768h, 377Fh) | a quick test instead of the full sum, and LDI for LDIR | 61 | 1–7 % |
+| Room on the calculator stack (3768h, 377Fh) | a quick test instead of the full sum, and LDI for LDIR | 66 | 1–7 % |
 | Floating-point multiply (34C6h) | a byte of the multiplier at a time | 53 | up to 7 % |
 | Whole-number multiply (3468h) | 8 passes, not 16, for a number under 256 | 23 | up to 1 % |
 | Line and variable searches (16D6h, 2CE8h) | the loops above | 68 | up to 25 % |
@@ -252,20 +253,22 @@ them, and `fast.py` times each one alone:
 
 Together, against the stock ROM:
 
-| Program | Without `^` and SQR (329 bytes) | All (408 bytes) |
+| Program | Safe set (310 bytes) | All nine (413 bytes) |
 |---|---|---|
-| BM1 | 1.09× | 1.09× |
-| BM2, BM3, BM4, BM5, BM7 | 1.24–1.29× | the same |
-| BM7 in a big program | 1.31× | the same |
-| BM8 | 1.16× | 2.17× |
-| Sieve | 1.24× | the same |
-| Mandelbrot | 1.27× | the same |
-| Sine curve | 1.17× | the same |
-| CIRCLE and DRAW | 1.11× | 1.24× |
-| Character game | 1.23× | the same |
-| Printed text | 1.17× | the same |
-| Strings | 1.14× | the same |
+| BM1 | 1.08× | 1.09× |
+| BM2, BM3, BM4, BM5, BM7 | 1.19–1.22× | 1.24–1.28× |
+| BM7 in a big program | 1.30× | 1.30× |
+| BM8 | 1.15× | 2.17× |
+| Sieve | 1.20× | 1.24× |
+| Mandelbrot | 1.22× | 1.27× |
+| Sine curve | 1.16× | 1.17× |
+| CIRCLE and DRAW | 1.10× | 1.24× |
+| Character game | 1.17× | 1.23× |
+| Printed text | 1.17× | 1.17× |
+| Strings | 1.10× | 1.14× |
 | SQR | 1.15× | 6.3× |
+
+The safe set is all but the next-character change, `^` and SQR.
 
 - **Without `^` and SQR, every program ended with the same variables**,
   digit for digit, the `check` program's mixed expressions included.
@@ -274,13 +277,46 @@ Together, against the stock ROM:
   not 10000.00001.
 - **One operation**: SQR goes from 120 ms to 15 ms, x^2 from 119 ms to 2.3 ms.
 - **One behavior changes**: (-3)^2 gives 9. The ROM reports A, Invalid
-  argument. A program that relies on that report would differ.
+  argument. No archive tape was seen to depend on it.
 - **Space is the problem.** The new code sits in the character set for the
   test, so letters print wrong. EXROM has room (643 bytes at 2D7Ch, 333 at
   1D8Eh, 307 at 3ECDh), but crossing to it costs far more than these routines save,
-  except perhaps for SQR. HOME needs about 330 bytes found or freed.
+  except perhaps for SQR. HOME needs about 310 bytes found or freed.
 - **On a v3 with whole expressions on the Pico, most of this is moot.** It
   helps v2, and whatever the Pico hands back.
+
+### What the archive says
+
+`census.py` loads each of the 2,541 archive tapes in the emulator, runs it for
+a minute of 2068 time with random keys, and records every place its machine
+code enters HOME and every ROM byte it reads. Each tape ran on the stock ROM
+and on the faster ones, and `contract.py` compared each routine's registers,
+flags and memory on random inputs. A search of the tapes' bytes covered code
+that didn't run.
+
+- **Nothing jumps into the middle of a changed routine.** The byte matches
+  are font data, and two Spectrum ROM images that run their own copy.
+- **Some programs do call the entry points**: the line search (TSTK, the T/S 2068
+  BASIC Toolkit, Supertools, REMIZE, ZEBU and others), the whole-number multiply
+  (eight tapes) and SQR (GYPSY, Pix-FX, The Worx). The first two leave exactly
+  what the ROM's do. SQR leaves other values in A, F, BC and the calculator's
+  memory, as well as a better root.
+- **It found a bug in the prototype.** With RAMTOP within 512 bytes of the
+  calculator stack, the stack-room routine jumped into bytes it had itself
+  overwritten. About 30 tapes stopped with 4 Out of memory. The benchmarks
+  never got there. It is fixed, and those tapes run.
+- **One change is out: the next-character one.** XMAS and XLIST, two copies of
+  a Christmas card, decode their greeting by PEEKing the ROM from address 1 up,
+  through RST 18h and RST 20h. The change is worth 5 % at most.
+- **Other programs that read the changed bytes don't care**: disassemblers,
+  and games that use the ROM as noise (Penetrator, Q*bert, Horace).
+- Three tapes ended differently for another reason: the clock. The stock ROM
+  does the same with a few T-states added to one routine.
+
+What this can't show: menus the random keys never reached, 493 tapes that are
+only code or data and were started at their load address, dock cartridges, and
+anything that depends on where the new code ends up. Run it again on the final
+ROM.
 
 ### Keeping the entry points honest
 
@@ -293,11 +329,10 @@ compatibility:
    enforces. Ours would name FIND_L, the calculator, the arithmetic and the
    system calls.
 2. **A contract for each**: registers, flags and result, compared with the
-   original ROM over many inputs. Our Z80 host tests can do this now.
+   original ROM over many inputs. `contract.py` does this for the changed ones.
 3. **A corpus of real programs**, which found jumps into the middle of
-   routines that nobody had documented. Our card of 2,335 archive tapes is
-   that corpus. A search of their machine code for CALL and JP into HOME
-   should come before any of this ships.
+   routines that nobody had documented. Our archive tapes are that corpus, and
+   `census.py` runs them.
 
 Sinclair ROMs have been sped up before. The ["Shoulders of
 Giants"](https://k1.spdns.de/Vintage/Sinclair/80/Sinclair%20ZX81/ROMs/zx81%20'shoulders%20of%20giants'%20rom%20source.html)
@@ -349,7 +384,7 @@ measurements.
 3. **v3: expressions, variables and NEXT.** This is most of the gain. The
    evaluator in `tools/basic-bench/pico.c` is a start.
 4. **Both: the Z80 loops and the tighter routines**, once there is space in
-   HOME and the archive tapes have been searched for odd entry points. The
+   HOME. The archive tapes run on them; repeat that on the final ROM. The
    searches, the expression tables and the stack-room test give the most for
    their bytes.
 5. **v2: the math functions.** The gain is real but narrow, and it needs a C
