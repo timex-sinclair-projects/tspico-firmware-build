@@ -464,7 +464,8 @@ cover's version comes from `config.ini` and its date from the last commit.
 The script checks the page size and count and that every chapter opens on
 an odd page. Then `tools/manual-pdf/quick.py` makes the two quick guides
 from `docs/manual/quick-start.md` and `quick-reference.md` (the same board
-variants): the Quick Start Guide, the manual's cover with "QUICK START" on
+variants; each edition describes its own board only, and the v3 covers say
+"TS-Pico v3", make.sh's `CARD`): the Quick Start Guide, the manual's cover with "QUICK START" on
 it, six pages (one per `##` section, styled by `quick.css` over the
 manual's `print.css`) and a back cover (`quick-back.html`), as a half-letter
 one-up and a booklet on two letter sheets; and the Quick Reference Guide, a

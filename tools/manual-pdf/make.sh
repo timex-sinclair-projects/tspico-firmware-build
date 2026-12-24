@@ -72,10 +72,11 @@ elif [ -n "$PRINT" ]; then OUT="$REPO/build/manual-print"
 else OUT="$REPO/build/manual-pdf"; fi
 BOARD="${BOARD:-v2}"
 case "$BOARD" in
-  v2) TITLE="TS-Pico User Manual"; T3="USER MANUAL"; NAME=user-manual ;;
-  v3) TITLE="TS-Pico v3 User Manual"; T3="V3 CARD USER MANUAL"; NAME=user-manual-v3 ;;
+  v2) TITLE="TS-Pico User Manual"; T3="USER MANUAL"; NAME=user-manual; CARD="TS-Pico" ;;
+  v3) TITLE="TS-Pico v3 User Manual"; T3="V3 CARD USER MANUAL"; NAME=user-manual-v3; CARD="TS-Pico v3" ;;
   *)  echo "BOARD must be v2 or v3" >&2; exit 1 ;;
 esac
+T1="TS-Pico"                            # the cover's big line; the quick guides name the card there
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 # Everything but the PDFs is made in a scratch folder, so OUTDIR can be
@@ -98,7 +99,7 @@ print('FW=%s ROM=%s' % (c['FW_VERSION'], c['ROM_VERSION']))")"
 DATE="$(cd "$REPO" && git log -1 --format=%cd --date=format:'%B %Y' 2>/dev/null || date +'%B %Y')"
 fill() {
   sed -e "s|{{FW}}|$FW|g" -e "s|{{ROM}}|$ROM|g" -e "s|{{DATE}}|$DATE|g" \
-      -e "s|{{TITLE}}|$TITLE|g" -e "s|{{T3}}|$T3|g" \
+      -e "s|{{TITLE}}|$TITLE|g" -e "s|{{T1}}|$T1|g" -e "s|{{T3}}|$T3|g" \
       -e "s|{{IMG}}|file://$REPO/site/assets/img|g" -e "s|{{FONTS}}|file://$HERE/fonts|g" \
       "$HERE/$1" > "${DEST:-$WORK}/$1"
 }
@@ -148,20 +149,22 @@ echo "$OUT/$NAME-saddle-stitch-letter.pdf"
 # title.
 QW="$WORK/quick"
 mkdir -p "$QW"
-TITLE="TS-Pico Quick Start Guide"; T3="QUICK START"
+TITLE="$CARD Quick Start Guide"; T1="$CARD"; T3="QUICK START"
 for f in print.css quick.css card.css cover.css front.html quick-back.html; do DEST="$QW" fill $f; done
 cp -R "$HERE/img" "$QW/img"
 case "$BOARD" in v3) SUFFIX=-v3 ;; *) SUFFIX= ;; esac
 for doc in quick-start quick-reference; do
   python3 "$REPO/tools/manual-variants.py" "$BOARD" "$REPO/docs/manual/$doc.md" "$QW/$doc.md"
 done
+python3 "$REPO/tools/manual-variants.py" "$BOARD" "$QW/quick-back.html" "$QW/quick-back.tmp"
+mv "$QW/quick-back.tmp" "$QW/quick-back.html"
 pandoc "$QW/quick-start.md" -f gfm -t html5 --standalone --section-divs $EMBED \
        --resource-path="$REPO/docs/manual" --metadata pagetitle="$TITLE" \
        --css "$QW/print.css" --css "$QW/quick.css" -o "$QW/quick-start.html"
 pandoc "$QW/quick-reference.md" -f gfm -t html5 --standalone $EMBED \
-       --metadata pagetitle="TS-Pico Quick Reference Guide" --css "$QW/card.css" -o "$QW/quick-reference.html"
+       --metadata pagetitle="$CARD Quick Reference Guide" --css "$QW/card.css" -o "$QW/quick-reference.html"
 for what in start card; do
-  SUFFIX="$SUFFIX" CHROME="$CHROME" FW="$FW" ROM="$ROM" DATE="$DATE" python3 "$HERE/quick.py" $what "$QW"
+  CARD="$CARD" SUFFIX="$SUFFIX" CHROME="$CHROME" FW="$FW" ROM="$ROM" DATE="$DATE" python3 "$HERE/quick.py" $what "$QW"
 done
 for f in quick-start$SUFFIX-half-letter quick-start$SUFFIX-saddle-stitch-letter quick-reference-card$SUFFIX-letter; do
   cp "$QW/$f.pdf" "$OUT/$f.pdf"; echo "$OUT/$f.pdf"

@@ -1,10 +1,16 @@
+<!-- v2 -->
 # TS-Pico Quick Reference Guide
+<!-- /v2 -->
+<!-- v3 -->
+# TS-Pico v3 Quick Reference Guide
+<!-- /v3 -->
 
 <!-- The commands at a glance, after the Quick Reference Guide that came with the Timex Sinclair
      2068: printed by tools/manual-pdf/make.sh on both sides of a letter sheet and folded in
      half. Each "panel" comment starts one page of the card, set in two columns (quick.py places
      them; the cover is drawn there); quick.py fails the build if a page runs over, so a line added here may have
-     to push another out. Everything here comes from the User Manual (user-manual.md): when it
+     to push another out. Each board has its own edition, which describes that board only (the
+     marker lines: tools/manual-variants.py). Everything here comes from the User Manual (user-manual.md): when it
      changes a command, change it here too. -->
 
 <!-- panel: inside-left -->
@@ -199,6 +205,24 @@ to 15, to choose; B goes back a page, N quits, any other key goes on.
 
 **Start tape, then press any key.** Press ENTER, not SPACE: SPACE is BREAK.
 
+<!-- v3 -->
+## WiFi and the archive
+
+| Command | Does |
+|---|---|
+| `SAVE "tpi:wifi `*`name`*`,`*`password`*`"` | Join a network: 22 characters at most, capitals matter |
+| `SAVE "tpi:wifi"` | Show its state |
+| `SAVE "tpi:net"` | The categories |
+| `SAVE "tpi:net find `*`word`*`"` | Search names, titles |
+| `SAVE "tpi:net `*`n`*`"` | Open folder *n*, or download program *n* to `/TAP/NET` |
+| `SAVE "tpi:net {more \| ..}"` | The rest of a list; the folder above |
+
+## The modem
+
+A TS2050, for programs such as MTERM.<br>
+Format: <code>SAVE "tpi:modem [{2050 | hayes | off}]"</code>
+<!-- /v3 -->
+
 <!-- panel: back -->
 
 ## Switching on
@@ -229,12 +253,22 @@ to 15, to choose; B goes back a page, N quits, any other key goes on.
 |---|---|
 | **0** OK | Done |
 | **4** Out of memory | No room to build a command |
+<!-- v2 -->
 | **6** Number too big | A file index out of range |
+<!-- /v2 -->
+<!-- v3 -->
+| **6** Number too big | A file or archive number out of range |
+<!-- /v3 -->
 | **A** Invalid argument | A `CODE a,b` or argument the command doesn't accept |
 | **C** Nonsense in BASIC | An unknown `tpi:` word, extra words, or a name over 31 characters |
 | **D** BREAK - CONT repeats | You pressed BREAK, or answered N to "Replace?" |
 | **F** Invalid file name | Not found, not allowed, or already exists |
+<!-- v2 -->
 | **J** Invalid I/O device | The TS-Pico didn't answer, or the SD card won't mount |
+<!-- /v2 -->
+<!-- v3 -->
+| **J** Invalid I/O device | The TS-Pico didn't answer, the SD card won't mount, or a WiFi problem |
+<!-- /v3 -->
 | **Q** Parameter error | Can't be done now: mounted, not empty, wrong type or mode |
 | **R** Tape loading error | Nothing on the tape matched a LOAD, or damaged data |
 | **T** TS-Pico reset, try again | The TS-Pico reset a transfer that went wrong |
@@ -280,6 +314,19 @@ skip it.
 4. Back to the 2068: `OUT 244,0`, then `OUT 14,14`.
 
 A game that won't load: `SAVE "tpi:zx48" CODE 0,2` for the compatible loader.
+
+<!-- v3 -->
+## Speech and the joystick
+
+| Command | Does |
+|---|---|
+| `SAVE "tpi:say `*`text`*`"` | Speak, 23 characters at most |
+| `SAVE "tpi:say"` | Stop speaking |
+| `OPEN #4,"v:"` | Then `PRINT #4` speaks text of any length |
+| `SAVE "tpi:greet `*`text`*`"` | Say this at switch-on; `off` to stop |
+
+**Joystick** Reads as a Kempston on port 31: right 1, left 2, down 4, up 8, fire 16.
+<!-- /v3 -->
 
 ## Where to find more
 
