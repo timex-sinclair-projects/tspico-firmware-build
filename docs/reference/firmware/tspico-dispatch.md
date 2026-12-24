@@ -1,8 +1,8 @@
 # TS/tspico.py (part 3) — the dispatcher
 
-Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 6288–6418
-(`LOAD_CONFIG`), 7842–7944 (the printer path), 8029–8366 (`FAIL_CMD`,
-`PROCESS_CMD`) and 8374–9690 (`TS2068_IO`, `ZX_TPI`, `ZX48_IO`).
+Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 6291–6423
+(`LOAD_CONFIG`), 7847–7950 (the printer path), 8054–8391 (`FAIL_CMD`,
+`PROCESS_CMD`) and 8399–9717 (`TS2068_IO`, `ZX_TPI`, `ZX48_IO`).
 
 This part is the firmware's main program. `TS2068_IO` is what `main.py`
 calls and never returns from: it sets the board up, then loops, taking one
@@ -36,21 +36,21 @@ pre-header ([PROTOCOL.md §4.2](../../PROTOCOL.md#42-the-pre-load-byte)).
 
 | Symbol | Line | Role |
 |---|---|---|
-| `LOAD_CONFIG()` | 6288 | `config.ini` → the dictionary `PICO_STATUS` is built from; the one-shot boot slot |
-| `PRINT_FLUSH()` | 7842 | the buffered printer text → `/VLPRINT/PRNnnnn.TXT` |
-| `COPY_BMP(scr, mode, colour)` | 7874 | a COPY body → `/VSCREEN/SCRnnnn.BMP` |
-| `PRINT_IO(pre)` | 7895 | one printer transaction: an LPRINT character, or COPY |
-| `FAIL_CMD(status)` | 8029 | a command that failed: one status byte, on a bus in a known state |
-| `PROCESS_CMD(pre, SA_funct, EXT_SA_FUNCT)` | 8081 | a `'B'` pre-header: the body, the lookup, the handler, the tail |
-| `TS2068_IO()` | 8374 | the board setup and the service loop |
-| `ZX_PIECES(text, lead=b"")` | 9308 | the v4 reply: the text in pieces of up to 255, each after its length, then 0 |
-| `ZX_TPI()` | 9358 | the ZX ROM's `'T'` command: `LOAD "tpi:name"`, `SAVE "tpi:dir"` |
-| `ZX48_IO(pre)` | 9502 | the Spectrum-mode loop |
+| `LOAD_CONFIG()` | 6291 | `config.ini` → the dictionary `PICO_STATUS` is built from; the one-shot boot slot |
+| `PRINT_FLUSH()` | 7847 | the buffered printer text → `/VLPRINT/PRNnnnn.TXT` |
+| `COPY_BMP(scr, mode, colour)` | 7879 | a COPY body → `/VSCREEN/SCRnnnn.BMP` |
+| `PRINT_IO(pre)` | 7900 | one printer transaction: an LPRINT character, or COPY |
+| `FAIL_CMD(status)` | 8054 | a command that failed: one status byte, on a bus in a known state |
+| `PROCESS_CMD(pre, SA_funct, EXT_SA_FUNCT)` | 8106 | a `'B'` pre-header: the body, the lookup, the handler, the tail |
+| `TS2068_IO()` | 8399 | the board setup and the service loop |
+| `ZX_PIECES(text, lead=b"")` | 9335 | the v4 reply: the text in pieces of up to 255, each after its length, then 0 |
+| `ZX_TPI()` | 9385 | the ZX ROM's `'T'` command: `LOAD "tpi:name"`, `SAVE "tpi:dir"` |
+| `ZX48_IO(pre)` | 9529 | the Spectrum-mode loop |
 
-`ZX_REPORT` (line 9287), the status-to-ERR_NR table `ZX_TPI` uses, is a
+`ZX_REPORT` (line 9314), the status-to-ERR_NR table `ZX_TPI` uses, is a
 module variable: [tspico-state.md](tspico-state.md). So are `ZX_LINE` and
-`ZX_LINE_GAP` (9304–9305), what a ZX48 reply starts with, and
-`ZX_REMOUNT_MS` (9284), `ZX48_IO`'s limit for a re-mount.
+`ZX_LINE_GAP` (9331–9332), what a ZX48 reply starts with, and
+`ZX_REMOUNT_MS` (9311), `ZX48_IO`'s limit for a re-mount.
 
 ## `LOAD_CONFIG()`
 
@@ -93,12 +93,13 @@ What it does:
    | PRINTER_AUTOLF | `False` | the virtual printer's CR+LF line ends at power-on (`PRT.autolf`); `tpi:autolf` / `tpi:noautolf` change it until the next |
    | PRINTER_AUTOPG | `False` | ... and its form feed every page length (`PRT.autopg`; `tpi:autopg` / `tpi:noautopg`) |
    | PRINTER_SIZE | `[80, 72]` | ... its columns and lines per page (`PRT.cols`, `PRT.lines`; `tpi:prnsz`) |
+   | PRINTER_STYLE | `"zmakebas"` | ... the form of LPRINT and LLIST text, `"zmakebas"` or `"plain"` (`PRT.text.z`; `tpi:prnstyle`, which writes it here) |
    | PRINTER_BMP | `[512, 384]` | ... the size of COPY pictures (`bmp_size`; `tpi:bmp`) |
    | FW_VERSION | the module's `FW_VERSION` | written for information; `PICO_STATUS` ignores the file's value |
    | ROM_VERSION | the module's `ROM_VERSION` | the ROM this firmware ships with; shown by `tpi:info`, nothing else reads it |
 
    The shipped [`src/config.ini`](../../../src/config.ini) holds exactly
-   these twenty-four keys. The comment at line 6301 notes that `PICO_STATUS`
+   these twenty-four keys. The comment at line 6304 notes that `PICO_STATUS`
    carries a second copy of the defaults (it does, as `try/except` fallbacks)
    and that there should be one; there are still two.
 3. `ROM_SM` must be one of 5, 6, 9, 10 — the four combinations `tpi:boot`
@@ -119,6 +120,7 @@ What it does:
    (any string: what they name is checked where they are used); and the
    printer's: `PRINTER_AUTOLF` and `PRINTER_AUTOPG` `bool`s (anything else
    replaced by `False`), `PRINTER_SIZE` a list of two `int`s from 0 to 255,
+   `PRINTER_STYLE` one of `printer.STYLES` (else `"zmakebas"`),
    and `PRINTER_BMP` a list of two `int`s, the width in `BMP_WIDTHS` and the
    height in `BMP_HEIGHTS` (anything else, a short list, `"80,72"`, 80.0 or a
    width of 502, replaced by the default pair). JSON has no tuples, so the
@@ -237,7 +239,8 @@ What it does:
    not stop over data the firmware never uses -- but is logged as a warning,
    "the pattern of character n failed its XOR", since it means the bus
    garbled a transfer (#180, [`printer_io_hosttest.py`](../../../src/test/printer_io_hosttest.py)). If the buffer has reached
-   `PRINT_FLUSH_AT`, `PRINT_FLUSH()` — the Z80 is waiting for READY, so the
+   `PRINT_FLUSH_AT` and its last characters can't still be replaced
+   (`PRT.text.waiting()`, #525), `PRINT_FLUSH()` — the Z80 is waiting for READY, so the
    SD access is allowed; afterwards TX is empty and Y BUSY, which is what the
    next step expects anyway. For COPY, `COPY_BMP(memoryview(body)[3:n + 3],
    pre[4], pre[3])` writes the file; if the body was bad, missing, or the
@@ -329,7 +332,7 @@ The pre-header fields as the ROM builds them
 |---|---|---|
 | 0 | `'B'` (42h) | — (the dispatcher chose this handler on it) |
 | 1 | TADDR | `load_cmd`: 0 = `SAVE "tpi:…"` command, 1–3 = `LOAD "tpi:name"`, a mount |
-| 2 | the ROM's version, 25h on ROM 2.5 (24h on 2.4; from ROM 2.3, #227, which sent 23h; `BANK_SV`, always FFh, before) | `rom_id` (8090), shown by `tpi:info` ([tspico-state.md](tspico-state.md#rom_id)) |
+| 2 | the ROM's version, 25h on ROM 2.5 (24h on 2.4; from ROM 2.3, #227, which sent 23h; `BANK_SV`, always FFh, before) | `rom_id` (8115), shown by `tpi:info` ([tspico-state.md](tspico-state.md#rom_id)) |
 | 3–4 | PMR1, the first `CODE` number, little-endian | the handlers' `par1` (`PARAMS(pre)`) |
 | 5–6 | PMR2, the second `CODE` number | `par2` |
 | 7–8 | length of the command text | the body size |
@@ -527,7 +530,7 @@ stop), `files`, `lista`, `log_entries`,
 `log_to_serial` (initialized `False`; nothing in the module sets it `True` —
 a REPL knob that sends `LOG` to USB instead of the file),
 `MQ`, `led`, `TSP`, `EXT_SA_FUNCT`, `bmp_size` (set once at boot from
-`PRINTER_BMP`) and, from line 8702, `RXD`.
+`PRINTER_BMP`) and, from line 8729, `RXD`.
 All are in [tspico-state.md](tspico-state.md).
 
 ### Configuration and the log file
@@ -544,11 +547,13 @@ themselves.
 one removed first) and a level-3 "Starting new log file" opens the new one.
 "Starting TS Pico. Memory at startup" and `SAVE_LOG()`.
 `PRT.autolf` and `PRT.autopg` from `PRINTER_AUTOLF` and `PRINTER_AUTOPG`,
-`PRT.cols` and `PRT.lines` from `PRINTER_SIZE`, and `bmp_size` (made a
+`PRT.cols` and `PRT.lines` from `PRINTER_SIZE`, `PRT.text.z` from
+`PRINTER_STYLE`, and `bmp_size` (made a
 tuple, so `PRN_BMP`'s `%` formatting works) from `PRINTER_BMP` (all `.get`,
 with the import defaults, for the same stand-ins), so the virtual printer's
 line ends, paging, page size and picture size survive a power cycle (#335,
-#457); the `tpi:` commands change them only until the next.
+#457); the `tpi:` commands change them only until the next, except
+`tpi:prnstyle`, which writes the file (#525).
 
 ### The ROM and BANK state machines
 
@@ -715,7 +720,7 @@ seeds the chain for the life of the session. It must be here and not inside
 that `LOAD ""` will give Report R until the assets are copied. The SD outcome
 is logged (OK / mounted but failing / no card), `SAVE_LOG()`, a `gc.collect()`,
 "TS Pico initialized OK. Waiting for commands...", `SAVE_LOG()` again, LED
-off. `wrt = MQ.put` at line 8687 is assigned and never used.
+off. `wrt = MQ.put` at line 8714 is assigned and never used.
 
 ### The capture buffers and the DMA channel
 
@@ -791,7 +796,7 @@ status read (`RD_STATUS`), not in `SYNC_WAIT`, so a transaction the Pico
 dropped reports T only if its ROM is still waiting for READY when the
 `0xFB` goes up; a later command finds `0xFF` *(inferred from
 [tspico-sync.asm](../../../src/rom/patches/tspico-sync.asm): `SYNC_WAIT`
-masks READY and IDLE only)*. The comments at lines 8715 and 8807 that say
+masks READY and IDLE only)*. The comments at lines 8742 and 8834 that say
 "the next command gets Report T" describe the ROM's own ready-wait of the
 transaction in hand, not a later one.
 

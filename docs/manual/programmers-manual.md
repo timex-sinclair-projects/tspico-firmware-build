@@ -1025,7 +1025,8 @@ Add `b` for **binary** (`rb`, `wb`, `ab`, `ub`). Without it, a channel is in **t
 - **reading**, newlines become carriage returns, so `INPUT #` sees lines.
 
 Binary mode passes the bytes through unchanged, with one exception: in a write, **byte 23 is
-always the start of a TAB**, in either mode (next section). Paths work as they do everywhere
+always the start of a TAB**, in either mode (next section), unless it's inside a program line
+that `LIST #` sends (R8.5). Paths work as they do everywhere
 else: relative to the current folder, or from the card's `/TAP` folder if they start with `/`.
 
 ## 6.3 TAB: seeking
@@ -2857,7 +2858,9 @@ printed first, forgets what it had read, then sends the TAB. On a record file th
 the open record before it moves.
 
 **Notes.** Byte 23 always starts a TAB, in binary mode too, so binary data containing 23 can't
-be written as it is. After a TAB 0, read the count before you write anything: a write gives Q.
+be written as it is. The one exception is a program line, as `LIST #` sends it, in a file opened
+`w` or `a` with no record length: the line number in four columns, then a keyword token. From
+there to the carriage return, a 23 is part of the line. After a TAB 0, read the count before you write anything: a write gives Q.
 
 **See also.** R8.2, R8.3. Background: section 6.3, and `countdir` in section 5.4.
 
@@ -2873,6 +2876,7 @@ A channel opened without `b` is in text mode.
 | a keyword token, A5h–FFh, and 12, 123–127 | the keyword, spelled out, with spaces round it |
 | 6 (the comma in PRINT) | spaces to the next 16-column stop |
 | 16–22 (INK … AT) | nothing: the code and its values are dropped |
+| 23 (TAB) inside a program line | spaces to that column of a 32-column line |
 | 96 | £ |
 | 128–164 (block graphics, UDGs) | `?` |
 | any other code below 32 | nothing |

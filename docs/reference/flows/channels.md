@@ -68,7 +68,9 @@ through the returning thunk.
 3. Pico: `CH_WRITE` decodes the hex (a bad digit: C, nothing written) and
    `CH_CALL(CHANNELS.write, 4, data)`: the card mounted, the bytes appended
    at the stream's position with the text translated (the 2068's CR to the
-   file's line ending; the TAB escape `17h lo hi` honored), the card given
+   file's line ending; keywords to words; graphics and color codes to backslash
+   escapes in a `wz` or `az` file, #525; the TAB escape `17h lo hi` honored, except one stored in a program line
+   that LIST # sent, which is part of the listing), the card given
    back. `CH_REPLY(st)` ([../firmware/tspico-disk.md](../firmware/tspico-disk.md#ch_writepre-cmd),
    [../firmware/channels.md](../firmware/channels.md)).
 4. 2068: `CH_STATUS`.
@@ -278,7 +280,7 @@ two `OUT`s (the one to F4h repeated at 128Bh until a read comes from the
 EXROM), no bank call and no error trap per character → `FX_ENTRY` sees the
 `R` → `RCH_OUT`, which writes the byte straight to the board through chunk 0
 (`BOARD_IO`) and says how many more the stub may keep (`RCH_FILL`). The
-stub puts those in the record's buffer (`RR_FBUF`, 57 bytes) without leaving
+stub puts those in the record's buffer (`RR_FBUF`, 55 bytes) without leaving
 RAM; the CR, or a full buffer, goes to `RCH_OUT` again, whose `RCH_SYNC`
 copies the buffer to the board. About 400 T-states a character from
 `RST 10h`. No command, no exchange with the TS-Pico. At each CR and each

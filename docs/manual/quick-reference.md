@@ -246,6 +246,7 @@ to 15, to choose; B goes back a page, N quits, any other key goes on.
 | `SAVE "tpi:picopt"` | Printing goes to the card |
 | `SAVE "tpi:ts2040"` | Back to the TS 2040 printer |
 | `SAVE "tpi:clprint"` | Finish the printout file |
+| `SAVE "tpi:prnstyle plain"` | Plain text (`zmakebas`: text it can compile, the default) |
 
 With `picopt`, LPRINT and LLIST go to `/VLPRINT/PRN0001.TXT` and on; COPY saves the screen as
 `/VSCREEN/SCR0001.BMP`.

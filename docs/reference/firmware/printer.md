@@ -32,13 +32,23 @@ globals, [tspico-commands.md](tspico-commands.md) for `PRN_OPEN`,
 view is [user-manual.md ch 7](../../manual/user-manual.md). The module came
 with #70; the hi-res color table with #138.
 
-Two tests pin it: [`src/test/printer_hosttest.py`](../../../src/test/printer_hosttest.py)
+The text comes in two styles (#525): **zmakebas**, the default, whose
+backslash escapes zmakebas and zmakebas-plus compile back to the same
+program, and **plain**, for people to read. `SAVE "tpi:prnstyle"` chooses for
+the printer (`PRN_STYLE`), the mode's `z` for a file (`OPEN #4,"f:x","wz"`,
+[channels.md](channels.md)); `LineText` writes both, for the printer and for
+files alike.
+
+Three tests pin it: [`src/test/printer_hosttest.py`](../../../src/test/printer_hosttest.py)
 imports this module alone and checks every conversion, the file naming and
 the four screen modes pixel by pixel against the fixture
 `src/test/fixtures/copy_screen_mode0.bin`, a blank screen captured on
 hardware; [`src/test/printer_io_hosttest.py`](../../../src/test/printer_io_hosttest.py)
 runs the production `PRINT_IO` and the printer commands against a Z80 that
-follows the EXROM's sequences, with the SD card as a temp folder.
+follows the EXROM's sequences, with the SD card as a temp folder;
+[`src/test/listing_style_hosttest.py`](../../../src/test/listing_style_hosttest.py)
+checks the two styles, and compiles random `"wz"` listings with the vendored
+zmakebas back to the bytes they came from.
 
 ## Map
 
@@ -46,15 +56,16 @@ follows the EXROM's sequences, with the SD card as a temp folder.
 |---|---|
 | 1–20 | the docstring: where output goes, the wire format, what is and is not in this module |
 | 22–25 | `import os`; `VLPRINT`, `VSCREEN` |
-| 27–32 | `BLOCKS`, `CONTROLS`: the zmakebas escapes |
-| 35–47 | `char_text` |
-| 50–109 | `TextCapture` |
-| 112–128 | `next_name` |
-| 131–139 | `_PALETTE` |
-| 142–149 | `_pix_addr`, `screen_size` |
-| 152–168 | `HIRES_K`, `hires_ink_paper`: the ROM's 64-column color byte |
-| 171–206 | `row_colours`: the four screen modes |
-| 209–243 | `write_bmp`: the file |
+| 27–47 | `STYLES`, `BLOCKS`, `QUADRANTS`, `CONTROLS`, `PARAMS`, `EXTRA`, `STATEMENTS`: the tables behind the text |
+| 50–90 | `char_text`, `plain_char`, `control_text` |
+| 93–229 | `LineText`: 2068 characters to text in either style |
+| 232–303 | `TextCapture` |
+| 306–322 | `next_name` |
+| 325–333 | `_PALETTE` |
+| 336–343 | `_pix_addr`, `screen_size` |
+| 346–362 | `HIRES_K`, `hires_ink_paper`: the ROM's 64-column color byte |
+| 365–400 | `row_colours`: the four screen modes |
+| 403–437 | `write_bmp`: the file |
 
 ## `VLPRINT`, `VSCREEN`
 
@@ -71,6 +82,11 @@ VLPRINT, VSCREEN`), so they are bound in `tspico` at import time;
 reason, and a dev override that changed `printer.VLPRINT` afterwards would
 change nothing in `tspico`.
 
+## `STYLES`
+
+`("zmakebas", "plain")`: the words `tpi:prnstyle` and `config.ini`'s
+`PRINTER_STYLE` take. In `LineText` the style is the bool `z`.
+
 ## `BLOCKS`
 
 The sixteen zmakebas escapes for the block graphics 80h–8Fh, indexed by
@@ -83,13 +99,32 @@ and `BLOCKS[15]` is `"::"` (solid). The convention is
 chosen so a capture reads like a zmakebas source listing. Pinned by
 `printer_hosttest.py` ("block graphics -> zmakebas quadrant pairs").
 
-## `CONTROLS`
+## `QUADRANTS`
 
-The six one-parameter color controls, byte to name: 10h INK, 11h PAPER,
-12h FLASH, 13h BRIGHT, 14h INVERSE, 15h OVER. `TextCapture.feed` writes them
-as `\{INK n}` and so on. 16h AT (two parameters) and 17h TAB (one) are
-handled by `feed` itself and are not in the dict; `feed` only indexes
-`CONTROLS` for 10h–15h.
+The plain style's block graphics: a string of the sixteen Unicode quadrant
+characters for 80h–8Fh, in `BLOCKS`' order (80h is a space).
+
+## `CONTROLS`, `PARAMS`
+
+`CONTROLS`: the six one-parameter color controls, byte to (name, largest
+parameter): 10h INK and 11h PAPER to 9; 12h FLASH, 13h BRIGHT, 14h INVERSE
+and 15h OVER to 1. The limits are zmakebas-plus's: it refuses a name with a
+larger value, so `control_text` writes that one in numbers. `PARAMS`: the
+parameter bytes after 16h AT and 17h TAB, two each; every other control has
+one.
+
+## `EXTRA`
+
+`{12: "DELETE", 123: "ON ERR", 124: "STICK", 125: "SOUND", 126: "FREE", 127:
+"RESET"}`: the 2068's own keywords, on character codes the Spectrum uses for
+symbols. LLIST spells out only A5h–FFh, so these reach the printer as their
+code. Also used by [`channels.keyword`](channels.md).
+
+## `STATEMENTS`
+
+The first words of every keyword a statement can start with, as LLIST spells
+them (`GO` for GO TO and GO SUB, `DEF`, `OPEN`): how `LineText` tells a
+program line from printed text that starts with a number.
 
 ## `char_text(c)`
 
@@ -108,9 +143,114 @@ already taken out by `feed`:
 Pure; returns a `str`. Pinned by `printer_hosttest.py`: UDGs, copyright,
 backslash, pound, and `\{0x01}\{0xC5}` for the rest.
 
+## `plain_char(c)`
+
+The plain style's text for one printable byte: 60h `£`, 7Fh `©`, 20h–7Eh the
+character, 80h–8Fh from `QUADRANTS`, a UDG or anything above it `?` (its shape
+isn't known), a control code nothing.
+
+## `control_text(ctl, arg)`
+
+The zmakebas text for a control code and its list of parameter bytes:
+`\{INK n}` … `\{OVER n}`, `\{AT r,c}` (to 23,31) and `\{TAB n}\{0xNN}` (to
+31); with a value out of the name's range, every byte as `\{0xNN}`. Both
+zmakebas compilers take `\{TAB n}` as code 23 and **one** byte, and the 2068's
+TAB has two, so the second follows as a number. The vendored zmakebas reads
+the names since #525 (`expand_controls`; before, each became one zero byte).
+
+## `LineText`
+
+2068 characters to text, one at a time, in either style. `TextCapture` has
+one for the printer and each `channels.TextOut` one for a file.
+
+A program line needs its context. 7Bh–7Fh are `{`, `|`, `}`, `~` and `©` in a
+string or a REM, and ON ERR, STICK, SOUND, FREE and RESET in the code; the
+same byte arrives for both. So the start of each line is watched: a number
+right-aligned in four columns, then a keyword. LIST # sends the keyword as
+its code; LLIST spells it out (`spelled`), so there a word in `STATEMENTS`
+and a space is looked for. Everything else printed is not a program line, and
+its characters are only themselves: `PRINT #4;"{"` writes `{`.
+
+| Field | Initial | Meaning |
+|---|---|---|
+| `z` | the argument | zmakebas style; False: plain. `PRT.text.z` is set by `TS2068_IO` at boot (`PRINTER_STYLE`) and `PRN_STYLE` |
+| `spelled` | the argument | the source spells A5h–FFh out (the printer) |
+| `program` | False | in a program line |
+| `quote`, `rem` | False | in a string; after a REM. Followed only in a program line |
+| `head` | `""` | the line so far while it isn't known what it is; None once it is |
+| `mark` | None | the text from LIST's `>` on, while it may have to go |
+| `col` | 0 | characters since the line's start, for TAB, AT and the comma |
+| `tail` | `" "` | the last five characters returned: the space before a keyword, and REM spelled out |
+| `tricky` | None | (length, hex form) of the escape just returned, if it can't end a line |
+| `eat` | False | LLIST: a keyword was just spelled out here, so a space that follows is the ROM's |
+| `ctl`, `arg` | None, `[]` | a control code waiting for its parameters, and those so far |
+| `back` | 0 | how many characters already returned the last call replaces |
+
+### `LineText.__init__(self, z=True, spelled=False)`
+
+Keeps the two arguments and calls `newline`.
+
+### `LineText.newline(self)`
+
+The start of a line: every other field to its initial value. Called by `end`,
+by `TextCapture.top`, and through `TextOut.newline` after a seek or a record.
+
+### `LineText.literal(self)`
+
+True where a character code is a symbol, not a keyword: in a string, a REM,
+or anything that isn't a program line.
+
+### `LineText._look(self, c, word)`
+
+One character of a line not known yet. Up to four columns of digits, with
+leading spaces only before the first; then a keyword's code (`word`), or with
+`spelled` a word of capitals and a space, found in `STATEMENTS`. Spaces,
+colons and `>` may come between. A `>` straight after the number starts
+`mark`. When it is settled, either way, `head` is None.
+
+### `LineText._done(self, s)`
+
+Counts `s` into `col`, `tail` and `mark`, and sets `rem` when a program line
+outside a string has just ended in the word REM (however it was spelled).
+Returns `s`.
+
+### `LineText.feed(self, c, word=None)`
+
+One character other than ENTER, and the keyword it is if it is one; returns
+its text. In order:
+
+1. A parameter of a pending control. When the last is in: `control_text`, or
+   in plain, spaces to the column for TAB and AT (modulo the 2068's 32; AT's
+   row is ignored) and nothing for a color.
+2. 10h–17h: kept in `ctl`.
+3. A space after a keyword spelled out here, from LLIST: dropped. The ROM
+   sends one before its next keyword and can't know there is one already.
+4. If the line isn't known, `_look`. If it proves a program line with LIST's
+   `>`, `back` covers the text from the `>` and what replaces it starts with a
+   space instead, so the current line looks like any other.
+5. 06h: `\{COMMA}`, or spaces to the next 16-column stop. A keyword outside a
+   string or REM: the word with a space on each side (none doubled). In plain,
+   a keyword's code of A5h up inside a string or REM too, as the screen shows
+   it; in zmakebas it is `\{0xNN}` there. Otherwise `char_text` or
+   `plain_char`. A backslash, and a block whose escape ends in a space, are
+   noted in `tricky`.
+6. A quote in a program line outside a REM flips `quote`.
+
+### `LineText.end(self)`
+
+ENTER: calls `newline` and returns the text to put before the line end. That
+is empty, except that a program line's last escape in `tricky` is replaced
+(`back`) by its `\{0xNN}` form: zmakebas joins the next line to one that ends
+in a backslash, and an editor may drop a space there.
+
+### `LineText.waiting(self)`
+
+True while text already returned may still be replaced. `PRINT_IO` doesn't
+flush then.
+
 ## `TextCapture`
 
-Turns the 2068's printer stream into zmakebas text in `buf`, tracking the
+Turns the 2068's printer stream into text in `buf`, tracking the
 column and line for PRNSZ wrapping and AUTOPG. One instance exists, `PRT`
 in `tspico.py`, created at import. Its fields:
 
@@ -120,25 +260,29 @@ in `tspico.py`, created at import. Its fields:
 | `lines` | int, 72 | `__init__`; `TS2068_IO` at boot (`PRINTER_SIZE`); `PRN_SIZE` | `_newline`: lines per page for AUTOPG (0: no form feeds, as NOAUTOPG); `PRN_FLAG`'s and `PRN_SIZE`'s messages |
 | `autolf` | bool, False | `__init__`; `TS2068_IO` at boot (`config.ini`'s `PRINTER_AUTOLF`); `PRN_FLAG` (`tpi:autolf` / `noautolf`) | `_newline`: ENTER becomes CR LF instead of LF |
 | `autopg` | bool, False | `__init__`; `TS2068_IO` at boot (`PRINTER_AUTOPG`); `PRN_FLAG` (`tpi:autopg` / `noautopg`) | `_newline`: a form feed every `lines` lines |
+| `text` | `LineText(True, True)` | `__init__`; its `z` by `TS2068_IO` at boot (`PRINTER_STYLE`) and `PRN_STYLE` (`tpi:prnstyle`) | `feed`, `PRINT_IO` (`waiting`) |
 | `buf` | `bytearray`, empty | `reset`; `feed`; `PRINT_FLUSH` replaces it with an empty one after writing, or when more than 32768 bytes have piled up with no card | `PRINT_IO` (`len(PRT.buf) >= PRINT_FLUSH_AT`), `PRINT_FLUSH`, the dispatcher's "flush before any other command" test |
-| `col`, `line` | int, 0 | `reset`; `feed`, `_newline`; `PRN_OPEN` and `PRN_CLOSE` set both to 0 | `feed`, `_newline` |
-| `_ctl` | int or None | `reset`; `feed` | `feed`: a control byte waiting for its parameter(s) |
-| `_arg` | list | `reset`; `feed` | `feed`: the parameters collected so far |
+| `col`, `line` | int, 0 | `top`; `feed`, `_newline` | `feed`, `_newline` |
 
-The settings are RAM only; nothing in `config.ini` holds them, so they last
-until the Pico is switched off (user manual 7.3). The text is ASCII (every
-escape is), kept as bytes so `PRINT_FLUSH` can write it as is.
+The style is kept in `config.ini` when a command changes it; the other
+settings last until the Pico is switched off, and `config.ini` only sets what
+they start as (user manual 7.3). The text is UTF-8 bytes, so `PRINT_FLUSH` can
+write it as is; in zmakebas style it is all ASCII.
 
 ### `TextCapture.__init__(self)`
 
 Sets the four settings to their defaults, 80 columns, 72 lines, no CR LF,
-no paging, and calls `reset`.
+no paging, makes `text` in zmakebas style, and calls `reset`.
 
 ### `TextCapture.reset(self)`
 
-A fresh buffer, column 0, line 0, no pending control. Called only from
-`__init__`; the bus side empties `buf` by assignment and zeroes `col` and
-`line` itself, which keeps the settings.
+A fresh buffer, and `top`. Called only from `__init__`; the bus side empties
+`buf` by assignment.
+
+### `TextCapture.top(self)`
+
+Column 0, line 0, `text.newline()`: the top of a page. Called by `reset`, and
+by `PRN_OPEN` and `PRN_CLOSE` for a new capture file.
 
 ### `TextCapture._newline(self)`
 
@@ -147,33 +291,40 @@ Appends `\r\n` when `autolf`, else `\n`; column 0; one more line; and when
 form feed (`\f`) and starts the count again. Called by `feed` for ENTER and
 for a wrap.
 
+### `TextCapture._replace(self, n)`
+
+Takes the last `n` characters (ASCII) off `buf` and returns True; False if
+they aren't there, because a flush wrote them. `PRINT_IO` avoids flushing
+then, but a flush before another command can still land in the middle of a
+line.
+
 ### `TextCapture.feed(self, c)`
 
-One byte from the 2068, `pre[3]` of each printer pre-header, in this order:
+One byte from the 2068, `pre[3]` of each printer pre-header:
 
-1. A control is pending (`_ctl` is not None): append `c` to `_arg`; AT needs
-   two parameters, every other control one; once complete, clear `_ctl` and
-   append `\{AT r,c}`, `\{TAB n}` or `\{NAME n}` with `NAME` from `CONTROLS`.
-   Parameter bytes do not count as columns.
-2. 0Dh: `_newline`.
-3. 10h–17h: remember it in `_ctl`, start a new `_arg`.
-4. 06h: `\{COMMA}`, the PRINT comma.
-5. Any other byte below 20h: `\{0xNN}`.
-6. Otherwise a printable byte: if `cols` is non-zero and `col` has reached
-   it, `_newline` first; then `char_text(c)` and one more column. An escape
-   counts as one column however long its text is.
+1. ENTER, unless it is a control's parameter: `text.end()`, then `_newline`.
+2. Otherwise `text.feed(c, EXTRA.get(c))`, taking back what it replaces (or,
+   when that is written already, leaving LIST's `>` in the file).
+3. zmakebas: the text is added whole. An escape counts as one column however
+   long it is, a control's as none. At `cols` the line wraps, but **not a
+   program line**: the rest of it wouldn't compile.
+4. Plain: character by character, each a column, wrapping any line at `cols`.
 
 Pinned by `printer_hosttest.py`: ENTER → LF, AUTOLF → CR LF, the controls
 with their parameters, AT / TAB / COMMA, raw bytes, wrapping at `cols`,
 AUTOPG's form feed, `cols=0` never wrapping, and the stream captured on
 hardware, `HELLO`, `CHR$ 144`, `"A";` and an LLIST line, which comes out as
 `HELLO\n\A\nA  10 PRINT "foo"\n`. `printer_io_hosttest.py` pins that the
-text lands in `/VLPRINT/PRN0001.TXT`.
+text lands in `/VLPRINT/PRN0001.TXT`; `listing_style_hosttest.py`, that LLIST
+writes what LIST # does, whole or flushed in pieces.
 
 Beware: a control's parameters arrive as later characters, each its own
 transaction, so a `PRINT_FLUSH` can run between a control and its
-parameter; `buf` is written and replaced, `_ctl` and `_arg` survive, and
+parameter; `buf` is written and replaced, the `LineText` survives, and
 the escape lands in the next write.
+
+Beware: a keyword's code inside a string or REM can't be recovered from
+LLIST, whose ROM code spells it out first. `LIST #` to a `"wz"` file keeps it.
 
 ## `next_name(folder, prefix, ext)`
 

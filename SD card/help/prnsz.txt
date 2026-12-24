@@ -21,5 +21,10 @@ current size. The values can be
 given in the command string or
 as CODE arguments.
 
+In the zmakebas style (see
+prnstyle) program lines aren't
+wrapped.
+
 See also: picopt, printing,
-autolf, autopg, bmp, config
+prnstyle, autolf, autopg, bmp,
+config

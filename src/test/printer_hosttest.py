@@ -71,8 +71,8 @@ def main():
           "copyright -> \\*, backslash -> \\\\, pound stays `")
     check(text(bytes([0x10, 4, ord("x"), 0x13, 1])) == "\\{INK 4}x\\{BRIGHT 1}",
           "colour controls -> \\{INK n} .. with their parameter")
-    check(text(bytes([0x16, 5, 7, 0x17, 12, 0x06])) == "\\{AT 5,7}\\{TAB 12}\\{COMMA}",
-          "AT row,col / TAB n / comma")
+    check(text(bytes([0x16, 5, 7, 0x17, 12, 0, 0x06])) == "\\{AT 5,7}\\{TAB 12}\\{0x00}\\{COMMA}",
+          "AT row,col / TAB low,high / comma")
     check(text(bytes([0x01, 0xC5])) == "\\{0x01}\\{0xC5}", "anything else -> \\{0xNN}")
 
     print("text: PRNSZ / AUTOPG")

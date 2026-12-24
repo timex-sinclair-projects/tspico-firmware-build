@@ -515,10 +515,13 @@ send them.
 | `tpi:chrd` | stream | bytes wanted (1–255; 0 = 255) | **data phase**, below |
 | `tpi:chclose` | stream | 0 | bare status (closing an unopened stream is fine) |
 
-Modes: `r`, `w`, `a`, `u`, each with an optional `b` (binary). Text mode turns
+Modes: `r`, `w`, `a`, `u`, each with an optional `b` (binary), and `wz`, `az` (text in the form
+`zmakebas` compiles, #525; not with a record length). Text mode turns
 2068 CR and keyword tokens into newlines and words on the card, and back.
 Binary passes bytes through — **except byte 23 (`$17`) in a write, which is
-always the TAB escape** `23, n lo, n hi` (seek to byte or record *n*, 1-based).
+always the TAB escape** `23, n lo, n hi` (seek to byte or record *n*, 1-based). The one
+exception, in text and binary: a 23 inside a program line that `LIST #` sends to a `w` or `a`
+file with no record length is part of the line (#529).
 TAB 0 is a query: the next read returns a count as text + CR (names in a
 listing, records in a record file, bytes otherwise). `tpi:chwr` sends its
 payload as hex because the command text must be text.
@@ -923,7 +926,8 @@ Each of these was a real bug. Most show up one command *after* the mistake.
   machine-code client that stops reading at its own `N`, as ROM 2.2 did,
   leaves the Pico's echo and `$03` in TX, to be read as the next command's
   status.
-- **Byte 23 in a channel write is always a TAB**, in binary mode too (§7).
+- **Byte 23 in a channel write is a TAB**, in binary mode too, except inside a program
+  line that `LIST #` sends (§7).
   Binary data containing `$17` can't go through `tpi:chwr`.
 - **Underscore constants don't cross modules on the Pico.** `_1_OK`,
   `_6_6_Num2Big` and friends are `const()`s with a leading underscore, which
