@@ -35,7 +35,7 @@ first call ROM 1.1 changed to the character router at 0A09h
 | 2 | 2068 | 1668h → 164Dh | SYNC_WRITE `'B'`; TADDR **5** (also kept in 5DD9h), BANK; PMR1 = the character, 1 (no body); PMR2 = flag bits and ATTR_P; length 0; XOR | |
 | 3 | Pico | the dispatcher: `'B'` with TADDR 4–6 → `PRINT_IO` ([../firmware/tspico-dispatch.md](../firmware/tspico-dispatch.md#print_iopre)) | TX [01] (the pre-load, still there) | |
 | 4 | 2068 | 1828h: reads the pre-load (01h), WAIT_PICO_READY | | 00h → J |
-| 5 | Pico | `PRT.feed(pre[3])`: the character into the text buffer as zmakebas text; if the buffer has reached 4096 bytes, `PRINT_FLUSH()` writes it to the card now (the Z80 is in its ready-wait, so the card may have the pins); then the next pre-load 01h and READY + IDLE | TX [01], Y `FF` | a card error: logged, the text kept (dropped past 32 768 bytes) |
+| 5 | Pico | `PRT.feed(pre[3])`: the character into the text buffer, as zmakebas or plain text; if the buffer has reached 4096 bytes, `PRINT_FLUSH()` writes it to the card now (the Z80 is in its ready-wait, so the card may have the pins); then the next pre-load 01h and READY + IDLE | TX [01], Y `FF` | a card error: logged, the text kept (dropped past 32 768 bytes) |
 | 6 | 2068 | back through HOME 0A35h | | |
 
 So a plain character's whole transaction is: SYNC, ten bytes out, one
@@ -52,14 +52,17 @@ MEMBOT and 04E8h passes its address as PMR1; 90h–A4h: 0A26h → EXROM 180Fh
 computes the UDG's address. Either way PMR1 high = 2 and the length is 8:
 after the pre-load and the ready-wait the 2068 sends a `'D'` body with the
 eight bytes (SEND_DATA_BLOCK_D), and the Pico reads it, writes the
-character's escape (`\A` … `\U`, or the block-graphic escape) and answers
+character's escape (`\A` … `\U`, or the block-graphic escape; plain: `?` or the
+block itself) and answers
 a final status — TX [status, 01]. The pattern is read and not used; a bad
 XOR is logged as a warning, and the character is printed anyway (#180).
 
-**The buffer.** `PRT` turns the stream into zmakebas text: ENTER a line
-end (`\n`, or `\r\n` with AUTOLF), the color controls as `\{INK n}` and
-so on with their parameters, a comma as `\{COMMA}`, wrapping at PRNSZ's
-columns, a form feed every PRNSZ lines with AUTOPG
+**The buffer.** `PRT` turns the stream into text: ENTER a line
+end (`\n`, or `\r\n` with AUTOLF). In the zmakebas style the color controls
+are `\{INK n}` and so on with their parameters and a comma `\{COMMA}`; in the
+plain one colors go and positions are spaces, graphics Unicode characters
+([../firmware/printer.md](../firmware/printer.md#linetext)). It wraps at PRNSZ's
+columns (not a program line in zmakebas style), with a form feed every PRNSZ lines with AUTOPG
 ([../firmware/printer.md](../firmware/printer.md#textcapturefeedself-c)).
 It reaches the card at 4096 bytes, on `tpi:clprint` or `tpi:opprint`, and
 before any other transaction: the dispatcher flushes `PRT.buf` whenever a
@@ -109,12 +112,13 @@ Printer).
 | Command | Effect |
 |---|---|
 | `tpi:prnsz CODE c,l` | wrap at `c` columns (0 = never), `l` lines per page; alone, shows them and AUTOLF/AUTOPG even with VERBOSE off; at power-on, `PRINTER_SIZE` |
+| `tpi:prnstyle zmakebas` / `plain` | the form of the text; alone, shows it even with VERBOSE off; saved as `PRINTER_STYLE` |
 | `tpi:autolf` / `tpi:noautolf` | ENTER as CR LF / LF; at power-on, `config.ini`'s `PRINTER_AUTOLF` |
 | `tpi:autopg` / `tpi:noautopg` | a form feed every `l` lines / none; at power-on, `PRINTER_AUTOPG` |
 | `tpi:bmp CODE w,h` | COPY's picture size: 256–4096 by 192–1536 in the listed steps; alone, shows it even with VERBOSE off; at power-on, `PRINTER_BMP` |
 | `tpi:opprint` / `tpi:clprint` | start the next file / close this one |
 
-All last until power-off ([../firmware/tspico-commands.md](../firmware/tspico-commands.md#the-printer-settings)).
+All but `tpi:prnstyle`, which is saved, last until power-off ([../firmware/tspico-commands.md](../firmware/tspico-commands.md#the-printer-settings)).
 
 ## What goes wrong, and where
 

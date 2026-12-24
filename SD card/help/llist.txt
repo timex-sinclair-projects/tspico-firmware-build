@@ -15,4 +15,8 @@ LLIST #s[;line]
 
 Send the listing to stream #s.
 
-See also: LIST, picopt, ts2040
+In picopt mode, prnstyle chooses
+how the text is written.
+
+See also: LIST, picopt, ts2040,
+prnstyle

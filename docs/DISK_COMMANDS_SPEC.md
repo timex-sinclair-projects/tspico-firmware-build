@@ -370,7 +370,7 @@ surface this spec recommends is:
 | Form | Meaning |
 |---|---|
 | `OPEN #4,"f:data.txt"` | Open to read (the default mode) |
-| `OPEN #4,"f:data.txt","w"` | Mode `r` = read, `w` = write (truncate), `a` = append, `u` = update (read/write). Adding `b` (`"rb"`, `"wb"` …) makes it binary. Without `b`, the file is text (§4a) |
+| `OPEN #4,"f:data.txt","w"` | Mode `r` = read, `w` = write (truncate), `a` = append, `u` = update (read/write). Adding `b` (`"rb"`, `"wb"` …) makes it binary. Without `b`, the file is text (§4a). `"wz"` and `"az"` write text `zmakebas` can compile (#525) |
 | `OPEN #4,"f:rec.dat","u",32` | Update, with fixed 32-byte records, for random access |
 | `PRINT #4;…`, `INPUT #4;…`, `LIST #4`, `INKEY$ #4` | Stock statements through the channel. No new syntax |
 | `OPEN #4,"d:*.tap"` | Read a directory listing as a stream, one name per `INPUT #4`, ending with Report 8. TOS couldn't do this. It lets menu and loader programs build their lists without screen-scraping `CAT` |
@@ -677,8 +677,11 @@ container is the same. The header's issue/version bytes can mark a file as
     `.txt` edited on a PC reads back cleanly.
   - Tokens are expanded, so `LIST #4` and `PRINT #4;"x";` write readable words, not
     token bytes. This is the same thing the Interface 1 `t` channel does.
-  - Print control codes (`AT`, `TAB`, `INK` …) and their parameter bytes are
-    dropped. The comma control becomes spaces up to the next 16-column tab stop.
+  - Color codes (`INK` … `OVER`) and their parameter bytes are dropped; an `AT` or
+    `TAB` code in a listed line becomes spaces to its column. The comma control becomes spaces up to the next 16-column tab stop.
+  - Block graphics are written as the matching Unicode characters, UDGs as `?`.
+- **zmakebas form** (`"wz"`, `"az"`, #525): text whose backslash escapes `zmakebas` and
+  zmakebas-plus compile back to the same program. `f:` streams only, no records.
 - **Binary mode** passes every byte through unchanged.
 - **Long deferred: loading a text listing as a program**, i.e. `MERGE` from `.txt`.
   That needs a tokenizer, which is zmakebas-sized work in MicroPython. The file

@@ -515,7 +515,8 @@ send them.
 | `tpi:chrd` | stream | bytes wanted (1–255; 0 = 255) | **data phase**, below |
 | `tpi:chclose` | stream | 0 | bare status (closing an unopened stream is fine) |
 
-Modes: `r`, `w`, `a`, `u`, each with an optional `b` (binary). Text mode turns
+Modes: `r`, `w`, `a`, `u`, each with an optional `b` (binary), and `wz`, `az` (text in the form
+`zmakebas` compiles, #525; not with a record length). Text mode turns
 2068 CR and keyword tokens into newlines and words on the card, and back.
 Binary passes bytes through — **except byte 23 (`$17`) in a write, which is
 always the TAB escape** `23, n lo, n hi` (seek to byte or record *n*, 1-based). The one
