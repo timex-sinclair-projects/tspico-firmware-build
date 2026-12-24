@@ -2,7 +2,7 @@
 
 Source: [`src/tsbus/`](../../../src/tsbus/): `tsbus.c`, `tsbus.pio`,
 `usart8251.h`, `usart8251.c`, `modem2050.h`, `modem2050.c`, `megabank.h`,
-`megabank.c`, `micropython.cmake`.
+`megabank.c`, `rammirror.h`, `rammirror.c`, `micropython.cmake`.
 
 The v3 card (RP2350B) has no memory chips. It answers every 2068 memory read
 it owns from images in its own SRAM, and the TS-Pico ports 0Eh/0Fh from
@@ -44,6 +44,8 @@ than repeating it.
 | `usart8251.h`, `usart8251.c` | the 8251 itself, as plain C: mode/command state machine, status, its two rings, pacing |
 | `modem2050.h`, `modem2050.c` | between the 8251 and the line: Hayes pass-through, or 2050 mode (pulse dialing, Zimodem's results, DSR, hang-up, XON/XOFF) |
 | `megabank.h`, `megabank.c` | the TS-2068 Megabank's owner table, followed from its port writes, as plain C: which chunks the card must yield |
+| `tsbus.c`, the RAM mirror | three DMA channels and `mirror_check`; `tsbus.mirror`, `RAM`. Off unless asked for |
+| `rammirror.h`, `rammirror.c` | the mirror's rings: memory writes and OUTs back in the Z80's order, as plain C |
 | `micropython.cmake` | the user-module build, and the `TSBUS_DIAG` switch |
 
 ## How it fits under MicroPython
@@ -156,8 +158,8 @@ in the file.
 |---|---|---|
 | `TSBUS_IMAGE_REGION` | `0x20040000` | the images. Must match `__GcHeapEnd` in the board's linker override |
 | `IMAGE_PREFIX` | region >> 18 | serve's X: the pointer's top bits |
-| `IMAGE_SIZE` | 256 KB | 64K addresses x 4 bytes: slot 0 HOME, 1 EXROM, 2 DOCK, 3 unused |
-| `SLOT_HOME`, `SLOT_EXROM`, `SLOT_DOCK` | 0, 1, 2 | the slot in the low two bits of a pointer |
+| `IMAGE_SIZE` | 256 KB | 64K addresses x 4 bytes: slot 0 HOME, 1 EXROM, 2 DOCK, 3 the mirror of the 2068's RAM (never served) |
+| `SLOT_HOME`, `SLOT_EXROM`, `SLOT_DOCK`, `SLOT_RAM` | 0, 1, 2, 3 | the slot in the low two bits of a pointer |
 | `BUS_CLOCK_HZ` | 250 000 000 | the system clock the bus timing was proven at |
 | `LOG_N` | 4096 | `addr_log`'s length |
 | `TXQ_N`, `RXQ_N` | 1024 | the port queues' lengths |
@@ -172,6 +174,8 @@ in the file.
 | `LINE_RX_N`, `LINE_RX_BITS`, `LINE_TX_N` | 16384, 14, 1024 | the line's receive ring (a DMA write ring, so aligned to its size) and its log2; its transmit ring. 16 KB, not 4: after the card's XOFF, Zimodem can still send up to its whole 4 KB serial buffer, so XOFF goes at half full (#301) |
 | `U_RX_N`, `U_TX_N` | 1024, 1024 | the 8251's own rings |
 | `CORE1_NVEC` | 16 + `NUM_IRQS` | core 1's vector table length |
+| `RM_COUNT` | 2^27 | how many writes `ch_mw` moves before it starts itself again; a power of two, so the count stays usable modulo `RM_COUNT` |
+| `MIRROR_PER_PASS` | 32 | memory writes core 1 takes in one pass with the mirror on, at most |
 | `TSBUS_DIAG` | 0 | 1 builds the measuring in `handle_in` and `core1_main` (see `micropython.cmake`) |
 | `DIAG_PHASES`, `DIAG_BUCKETS` | 16, 8 | the phases `diag` keeps, and each histogram's buckets |
 | `DIAG_DRIVE_MAX` | 250 (1 µs) | how long the diag build watches MD for the reply |
@@ -245,6 +249,16 @@ in the file.
 | `spk_ports_on` | volatile bool | `tsbus_speech_ports` | answer ports 17 and 37 (while `speech_on`) |
 | `spk_pq`, `spk_pq_head`, `spk_pq_tail` | volatile | both core 1's: head `core1_main` (OUT 17), tail `speech_pass` | the allophones OUT 17 wrote; one core both ends, so no lock |
 | `spk_port_outs`, `spk_port_ins` | volatile uint32 | `core1_main`, `handle_in` | OUTs to 17 and INs from 37 answered |
+
+The RAM mirror's (issue #528; `tsbus.mirror`, below):
+
+| Name | Type, initial | Set by, read by | What |
+|---|---|---|---|
+| `rm_mem`, `rm_io`, `rm_stamp` | uint32[1024], [64], [64], each aligned to its size | written by `ch_mw`, `ch_io`, `ch_stamp`; read and emptied by core 1 (`rm_next`) | the rings: memory writes, OUTs, and where the write ring stood at each OUT (`rammirror.h`). 4.5 KB of SRAM, taken from the GC heap whether the mirror is on or not |
+| `rm` | `rm_t` | `tsbus_mirror` (`rm_init`); `core1_main`, `mirror_check` | the rings and core 1's place in them |
+| `ch_mw`, `ch_io`, `ch_stamp` | int, -1 | `tsbus_mirror`, claimed once | the mirror's DMA channels |
+| `mirror_on` | volatile bool, false | `tsbus_mirror`; `mirror_check` clears it on a lap | core 1 takes writes from the rings, and stores RAM's. Off, the state machines' FIFOs, as before the mirror |
+| `mirror_writes`, `mirror_lag`, `mirror_lost` | volatile uint32 | `core1_main`, `mirror_check`; zeroed by `tsbus_mirror(True)` | writes stored in slot 3; the most that waited in the ring; laps of the ring |
 
 ### `chunk_target(chunk, hsr, ff, owned)`
 
@@ -390,6 +404,17 @@ In RAM. One pass of speech on core 1:
 The chip's code and tables are in RAM (`SP0256_RAM`, `SP0256_DATA`;
 [speech.md](speech.md)), so nothing here reads flash.
 
+### `mirror_check()`
+
+In RAM. Once a pass of core 1's loop with the
+mirror on: how many writes wait in `rm_mem`, from `ch_mw`'s transfer count
+and `rm.mem_tail`, both modulo `RM_COUNT`. Keeps the most in `mirror_lag`. More than
+the ring holds means the DMA has lapped core 1: writes are gone, and the
+order of what is left with them. It then clears `EN` on the three channels,
+clears `mirror_on` and counts `mirror_lost`, so that core 1 goes back to the
+FIFOs and the dock and ports carry on; returns false. A difference over half
+of `RM_COUNT` is the count read as it restarted, and is taken as 0.
+
 ### `core1_main()`
 
 In RAM, set-up included, which calls no flash code either (core 0 waits in
@@ -457,6 +482,10 @@ power-off and power-on readings, forever, polling:
   8251 updates, made INs late on the card (a floating bus read as ©, 127,
   and the character lost). `usart8251.h` says what keeps it safe unmasked.
 - **Speech**, while `speech_on`: `speech_pass`.
+- **The next OUT or memory write.** With the mirror off: from `io_snoop`'s
+  FIFO, or if that is empty from `mem_write`'s, so an OUT overtakes any
+  memory write still waiting. With it on: `rm_next`, which gives them in the
+  order the Z80 made them.
 - **I/O writes** (io_snoop): F4h and FFh update the shadow, and every write
   goes to `mb_out` for the Megabank's FDh/FCh; the table is rewritten if
   either changed what the card serves (for FFh, only bit 7 matters; for
@@ -470,7 +499,12 @@ power-off and power-on readings, forever, polling:
   `spk_port_outs`: an allophone for the chip, as on David's board.
 - **Memory writes** (mem_write): stored in the DOCK image when the shadow
   maps the chunk to the DOCK, no Megabank bank owns it (the write is the
-  board's), DOCK serving is on, and `dock_rw` is set (a RAM dock).
+  board's), DOCK serving is on, and `dock_rw` is set (a RAM dock). With the
+  mirror on, also stored in slot 3 if `rm_is_ram` says the write reached the
+  2068's own RAM, and up to `MIRROR_PER_PASS` writes are taken in one pass
+  (`rm_next_mem`), stopping at an OUT: a pass with speech and the modem can
+  be longer than the 1.6 µs between two PUSHed bytes *(from the T-states;
+  the pass wasn't timed)*.
 - **Counting** one `addr_log` entry per pass into `served[]`.
 - **The diag build** also keeps each pass's length (`max_gap`) and times one
   read of PIO0 and one of SRAM a pass (and of IO_BANK0 with
@@ -545,7 +579,7 @@ fill the slot's 64 KB: a 16 KB HOME ROM or an 8 KB EXROM is mirrored as phase
 
 ### `slot_range(slot_in, off_in, len, slot, off)`
 
-For `read` and `load_at`: the slot (0–2) and the offset (0 if not given),
+For `read` and `load_at`: the slot (0–3; `load_at` refuses 3 itself) and the offset (0 if not given),
 checked so that `offset + len` stays inside the slot's 64 KB and `len` isn't
 0 (`ValueError` otherwise).
 
@@ -554,13 +588,14 @@ checked so that `offset + len` stays inside the slot's 64 KB and `len` isn't
 Copies `len(buf)` bytes of the slot's image, from `offset`, out into `buf`,
 a writable buffer: every fourth byte of the region, about 0.5 ms for 32 KB.
 For the DOCK with the Z80's writes in it, to save a RAM dock before it's
-switched away. Core 1 may still be writing as it copies. `board_v3` reads it
+switched away; for slot 3 (`RAM`), the mirror. Core 1 may still be writing as it copies. `board_v3` reads it
 in 32 KB halves, because the heap has no 64 KB to spare once the firmware
 runs.
 
 ### `tsbus.load_at(slot, offset, data)`
 
-Copies `data` into the slot at `offset`, once. `load` repeats a short image
+Copies `data` into the slot at `offset`, once. Slots 0–2: the mirror is core
+1's (`ValueError`). `load` repeats a short image
 to fill 64 KB; this doesn't. For the DOCK in two 32 KB halves. Takes effect
 at once, as `load`: if the 2068 is running, turn the DOCK off for the copy
 (`tsbus.dock(False)`), as `switch` does.
@@ -654,8 +689,48 @@ Stops a channel for good: `EN` cleared through the non-triggering
 `al1_ctrl` alias, then `dma_channel_abort`. On the RP2350 an abort alone can
 let the channel trigger again (erratum RP2350-E5, in the SDK's
 `dma_channel_abort` documentation; MicroPython's `DMA.close` does the same).
-Used by `tsbus.modem` and `tsbus.speech` for their channels. It was added
+Used by `tsbus.modem`, `tsbus.speech` and `tsbus.mirror` for their channels. It was added
 while chasing the crashes above, and on its own it didn't stop them.
+
+### `mirror_dma(ch, dst, bits, src, dreq, chain, count)`
+
+Configures one of the mirror's channels without starting it: 32-bit words
+from the fixed address `src` into a ring of `1 << bits` bytes at `dst`,
+paced by `dreq`, then on to channel `chain` (itself: no chain).
+
+### `tsbus.mirror([on])`
+
+Keeps a copy of the 2068's RAM (4000h–FFFFh) in slot 3 of the image region,
+the fourth byte of each address, which serve never uses. It is step 1 of
+[docs/basic-acceleration-proposal.md](../../basic-acceleration-proposal.md):
+nothing in the firmware turns it on yet. Returns `(on, writes stored, most
+writes waiting, FIFO overrun, laps)`; with no argument, only that. The last
+two must be false and 0, or writes were lost and the copy can't be trusted.
+
+Only while the 2068 is held (`tsbus.hold(True)`; `RuntimeError` otherwise).
+The copy is complete only from a reset, whose memory test writes every byte,
+and with no Z80 running nothing can arrive while the FIFOs change hands.
+
+1. Clears `mirror_on`, waits 1 ms for core 1 to finish its pass, and stops
+   the channels if they were ever started.
+2. To start: claims the three channels the first time, empties the rings
+   (`rm_init`), zeroes the counters and PIO1's two stall flags.
+3. `ch_mw` moves every word of `mem_write`'s FIFO into `rm_mem`, with a
+   count that restarts itself, so `mirror_check` can tell how many it has
+   moved. `ch_io` moves one OUT into `rm_io` and chains to `ch_stamp`, which
+   copies `ch_mw`'s write address into `rm_stamp` and chains back. The Z80
+   can't write memory within a microsecond of an OUT, so that address is the
+   OUT's exact place among the writes.
+
+The FIFO holds 8 writes, and core 1 can be away longer than 8 take; the
+rings are what makes "no write lost" possible. The channels touch PIO, SRAM
+and the DMA's own registers only, nothing behind APB (see "How it fits").
+
+Not run on a card yet (2026-12-24). `src/test/rammirror_hosttest.py` checks
+the merging, and `src/test/mirror_hosttest.py` rehearses the hardware test,
+[`src/test/mirror/`](../../../src/test/mirror/mirror.py), on a Z80 model with
+the real `rammirror.c`; neither can show whether `mem_write` sees every
+write or core 1 keeps up.
 
 ### `tsbus.modem_mode(m)`
 
@@ -929,10 +1004,10 @@ at the REPL: F7h, FBh, FFh and 00h, as on v2.
 - **Held.** A switch with the 2068 held left it held, with no reads. An
   empty buffer was refused before anything was loaded.
 
-### `tsbus_module`, `HOME`, `EXROM`, `DOCK`, `MQ`
+### `tsbus_module`, `HOME`, `EXROM`, `DOCK`, `RAM`, `MQ`
 
 The module (`MP_REGISTER_MODULE`), the slot numbers and the `MQ` type,
-with the functions above, `modem`, `modem_mode`, `modem_line`,
+with the functions above, `mirror`, `modem`, `modem_mode`, `modem_line`,
 `modem_poll`, `modem_pace`, `esp_relay`, `kempston`, `speech`, `say`,
 `speech_volume`, `speaking` and `speech_ports` among them.
 
@@ -1322,16 +1397,68 @@ writes needs nothing else. It yields any chunk a bank 1-253 owns, on this
 board or another, or on none: the Megabank spec's rule, under which a chunk
 owned by an absent bank is served by nobody.
 
+## `rammirror.h`, `rammirror.c`
+
+Core 1's side of the RAM mirror: two streams, memory writes and OUTs, that
+DMA has put in separate rings, merged back into the order the Z80 made them.
+The order matters because an OUT to F4h, FFh or the Megabank decides whether
+the writes after it reach the 2068's RAM. Plain C, compiled into
+`src/test/rammirror_hosttest.py` too (through ctypes).
+
+### `RM_FN`, `RM_MEM_BITS`, `RM_MEM_N`, `RM_IO_BITS`, `RM_IO_N`, `RM_EMPTY`
+
+`RM_FN(f)` puts `f` in RAM on the card and is `f` on the host, as `MB_FN`.
+The write ring has 1024 entries (`RM_MEM_BITS` 10), 1.6 ms of nothing but
+PUSHes; the OUT ring 64. `RM_EMPTY` (FFFFFFFFh) marks a slot with nothing in
+it: a write is `address << 8 | data`, at most FFFFFFh.
+
+### `RM_NONE`, `RM_MEM`, `RM_IO`
+
+What `rm_next` found: nothing, a memory write, an OUT.
+
+### `rm_t`
+
+Pointers to the three rings, and `mem_tail` and `io_tail`, the next slots to
+read, free-running.
+
+### `rm_is_ram(addr, hsr, owned)`
+
+Whether a write lands in the 2068's own RAM: 4000h up, in a chunk with no bit
+set in HSR (which gives it to the EXROM or the dock, whatever FFh says) or in
+the Megabank's `owned`. Always inlined.
+
+### `rm_init(r, mem, io, stamp)`
+
+In RAM. All three rings empty, both readers at the start.
+
+### `out_due(r)`
+
+Whether the OUT at the ring's head comes next: its stamp has arrived (not 0),
+and the write ring has been read up to it. Always inlined: left to itself gcc
+put it in flash, which `tools/check-core1-ram.py` caught.
+
+### `rm_next_mem(r, word)`
+
+In RAM. The next memory write and 1, or 0 if there is none or an OUT comes
+first. It looks at the write before the OUT's stamp: if the write is there,
+every earlier OUT already has its stamp. The other way round, both could
+arrive between the two looks and the write go first.
+
+### `rm_next(r, word)`
+
+In RAM. The next thing the Z80 did: `RM_MEM`, `RM_IO` or `RM_NONE`. An OUT
+whose earlier writes haven't all landed waits.
+
 ## `micropython.cmake`
 
 The user module: an INTERFACE library `usermod_tsbus` with `tsbus.c`,
-`usart8251.c`, `modem2050.c`, `sp0256.c` and `megabank.c`, the pioasm header
+`usart8251.c`, `modem2050.c`, `sp0256.c`, `megabank.c` and `rammirror.c`, the pioasm header
 (`pico_generate_pio_header`), and `hardware_dma`, `hardware_pio`,
 `hardware_uart`, `hardware_vreg`, `pico_multicore` (not `hardware_pwm`
 since speech moved to PIO2), and
 the link options `-Wl,--wrap=flash_range_erase` and
 `-Wl,--wrap=flash_range_program` (the flash-write wrappers in `tsbus.c`).
-`U8251_ON_PICO=1` makes the four plain-C files put core 1's functions in
+`U8251_ON_PICO=1` makes the five plain-C files put core 1's functions in
 RAM (and `sp0256.c` its tables, `SP0256_DATA`). The board sets `USER_C_MODULES` to this file.
 
 `tsbus.c` includes `tsbus.pio.h` only when `NO_QSTR` is not defined:

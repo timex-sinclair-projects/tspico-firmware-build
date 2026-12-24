@@ -167,6 +167,8 @@ jobs:
           python3 src/test/usart8251_hosttest.py
           python3 src/test/modem2050_hosttest.py
           python3 src/test/megabank_hosttest.py
+          python3 src/test/rammirror_hosttest.py
+          python3 src/test/mirror_hosttest.py
           python3 src/test/board_v3_hosttest.py
           python3 src/test/wifi_net_hosttest.py
           python3 src/test/deep_queue_hosttest.py

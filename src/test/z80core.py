@@ -328,8 +328,15 @@ class Z80:
             elif y == 7:                            # CCF
                 self.f = (self.f & 0xC4) | (0 if c else 1)
                 return
-            else:
-                raise NotImplementedError("DAA")
+            else:                                   # DAA
+                n, h = self.f & 2, self.f & 0x10
+                adj = (6 if h or a & 0xF > 9 else 0) | (0x60 if c or a > 0x99 else 0)
+                c = 1 if adj & 0x60 else 0
+                h = (h and a & 0xF < 6) if n else a & 0xF > 9
+                self.a = (a - adj if n else a + adj) & 0xFF
+                self._szp(self.a, c=c, h=0x10 if h else 0, n=n)
+                self.f = (self.f & ~4) | (4 if _parity(self.a) else 0)
+                return
             self.f = (self.f & 0xC4) | c
             return
         # x == 3
@@ -501,6 +508,17 @@ class Z80:
                 return
             if op in (0x47, 0x4F, 0x5F, 0x46, 0x56, 0x5E, 0x45, 0x4D):
                 return                              # LD I,A / IM / RETN: not modelled
+            if op in (0x67, 0x6F):                  # RRD / RLD
+                v, a = self.read(self.hl()), self.a
+                if op == 0x67:
+                    self.write(self.hl(), (a & 0xF) << 4 | v >> 4)
+                    self.a = a & 0xF0 | v & 0xF
+                else:
+                    self.write(self.hl(), (v & 0xF) << 4 | a & 0xF)
+                    self.a = a & 0xF0 | v >> 4
+                self._szp(self.a, c=self.f & 1)
+                self.t += 10
+                return
         if op in (0xA0, 0xA8):                      # LDI / LDD: 16 T-states
             d = 1 if op == 0xA0 else -1
             self.write(self.get_rp(1), self.read(self.hl()))

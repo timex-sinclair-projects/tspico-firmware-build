@@ -10,11 +10,12 @@ target_sources(usermod_tsbus INTERFACE
     ${CMAKE_CURRENT_LIST_DIR}/modem2050.c
     ${CMAKE_CURRENT_LIST_DIR}/sp0256.c
     ${CMAKE_CURRENT_LIST_DIR}/megabank.c
+    ${CMAKE_CURRENT_LIST_DIR}/rammirror.c
 )
 
-# usart8251.c, modem2050.c, sp0256.c and megabank.c are plain C (host tests compile them too); on
-# the card they take __not_in_flash_func from pico.h, so core 1 never runs
-# them from flash.
+# usart8251.c, modem2050.c, sp0256.c, megabank.c and rammirror.c are plain C
+# (host tests compile them too); on the card they take __not_in_flash_func from
+# pico.h, so core 1 never runs them from flash.
 target_compile_definitions(usermod_tsbus INTERFACE U8251_ON_PICO=1)
 
 target_include_directories(usermod_tsbus INTERFACE

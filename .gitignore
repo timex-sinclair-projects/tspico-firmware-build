@@ -19,6 +19,10 @@
 # fresh clone unable to run either. See docs/rom-analysis/README.md.
 !ROMs/*.bin
 
+# Exception: the RAM mirror test's 2068 halves, assembled from the .asm beside
+# them: the test needs them on a machine without sjasmplus, CI's included.
+!src/test/mirror/*.bin
+
 # The MicroPython tree the build clones into the workspace root
 # (.github/workflows/*.yml, and the same steps run by hand).
 /micropython/

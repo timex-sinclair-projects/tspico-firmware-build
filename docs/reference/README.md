@@ -54,7 +54,7 @@ from the BASIC keyword to the SD card and back.
 | Firmware | [firmware/board-v3.md](firmware/board-v3.md) | `src/boards/TSPICO_V3/`: the MicroPython board for the v3 card (RP2350B), its safe pin state, default pins, heap and clock settings |
 | Firmware | [firmware/speech.md](firmware/speech.md) | `src/TS/speech.py`, `speech_rules.py`, `src/tsbus/sp0256.*`: speech, English to the SP0256-AL2's allophones and the chip emulated from its ROM; the tools that generate them |
 | Firmware | [firmware/net.md](firmware/net.md) | `src/TS/net.py`: `tpi:net`'s indexes, list and search, for the v3 card's WiFi downloads from archive.org |
-| Firmware | [firmware/tsbus.md](firmware/tsbus.md) | `src/tsbus/`: the v3 card's bus as a C module: the PIO programs, the DMA chain, core 1, `tsbus.start`/`load`/`serve`/`hold`; the TS2050 modem (`usart8251`, `modem2050`); the TS-2068 Megabank's owner table (`megabank`) |
+| Firmware | [firmware/tsbus.md](firmware/tsbus.md) | `src/tsbus/`: the v3 card's bus as a C module: the PIO programs, the DMA chain, core 1, `tsbus.start`/`load`/`serve`/`hold`; the TS2050 modem (`usart8251`, `modem2050`); the TS-2068 Megabank's owner table (`megabank`); the RAM mirror (`rammirror`) |
 | ROM | [rom/overview.md](rom/overview.md) | The images and their lineage, banking, how HOME calls EXROM, version bytes, the ROM build and the listings |
 | ROM | [rom/sysvars.md](rom/sysvars.md) | The TS-Pico system variables at 5Dxxh, and the stock ones the Pico code uses |
 | ROM | [rom/home.md](rom/home.md) | The HOME ROM: every hook and patch |
@@ -212,7 +212,7 @@ behavior, and the caveat and the issue link go.
 | `src/boards/TSPICO_V3/tspico_v3_pins.h` | `40da5220bbda` | [firmware/board-v3.md](firmware/board-v3.md) | — |
 | `src/boards/TSPICO_V3/memmap/section_extra_post_platform_end.incl` | `7f2393c1dc08` | [firmware/board-v3.md](firmware/board-v3.md) | — |
 | `src/boards/TSPICO_V3/memmap/pico_psram_region.ld` | `80810f5c7cc5` | [firmware/board-v3.md](firmware/board-v3.md) | — |
-| `src/tsbus/tsbus.c` | `56a15337605c` | [firmware/tsbus.md](firmware/tsbus.md) | — |
+| `src/tsbus/tsbus.c` | `ccc311bbe5e5` | [firmware/tsbus.md](firmware/tsbus.md) | — |
 | `src/tsbus/tsbus.pio` | `bc7ecb0f0c84` | [firmware/tsbus.md](firmware/tsbus.md) | — |
 | `src/tsbus/usart8251.h` | `6d0523a0e42a` | [firmware/tsbus.md](firmware/tsbus.md) | — |
 | `src/tsbus/usart8251.c` | `e6812ab5e133` | [firmware/tsbus.md](firmware/tsbus.md) | — |
@@ -224,7 +224,9 @@ behavior, and the caveat and the issue link go.
 | `src/tsbus/sp0256_al2.inc` | `20293f3cd4a0` | [firmware/speech.md](firmware/speech.md) | — |
 | `src/tsbus/megabank.h` | `0c8b41094844` | [firmware/tsbus.md](firmware/tsbus.md) | — |
 | `src/tsbus/megabank.c` | `9a30035bec1d` | [firmware/tsbus.md](firmware/tsbus.md) | — |
-| `src/tsbus/micropython.cmake` | `6c24b5bf5b11` | [firmware/tsbus.md](firmware/tsbus.md) | — |
+| `src/tsbus/rammirror.h` | `a4a20769fb0e` | [firmware/tsbus.md](firmware/tsbus.md) | — |
+| `src/tsbus/rammirror.c` | `92ca5be676e7` | [firmware/tsbus.md](firmware/tsbus.md) | — |
+| `src/tsbus/micropython.cmake` | `cc227026d865` | [firmware/tsbus.md](firmware/tsbus.md) | — |
 | `src/rom/TSPICO.ROM` | `8ecbb6196edd` | [rom/overview.md](rom/overview.md) | — |
 | `src/rom/TSPICO-SYNC.ROM` | `1f8615ea905c` | [rom/overview.md](rom/overview.md) | — |
 | `src/rom/TSPICO-24.ROM` | `61aac90f2c1f` | *(chapter)* | *(flows)* |
@@ -238,6 +240,6 @@ behavior, and the caveat and the issue link go.
 | `tools/check-core1-ram.py` | `c512cd36652b` | [firmware/boot.md](firmware/boot.md) | — |
 | `tools/sp0256-port.py` | `c6ee937adb2b` | [firmware/speech.md](firmware/speech.md) | — |
 | `tools/speech-rules.py` | `b58417ce8921` | [firmware/speech.md](firmware/speech.md) | — |
-| `.github/workflows/build.yml` | `c5059decaddd` | [firmware/boot.md](firmware/boot.md) | — |
+| `.github/workflows/build.yml` | `0e16bd9f45a0` | [firmware/boot.md](firmware/boot.md) | — |
 | `.github/workflows/manual.yml` | `581f2fdcc1d8` | [firmware/boot.md](firmware/boot.md) | — |
 | `.github/workflows/release.yml` | `b3c9d6e9bda2` | [firmware/boot.md](firmware/boot.md) | — |

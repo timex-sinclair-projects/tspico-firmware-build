@@ -112,6 +112,8 @@ STAMPED = FIRMWARE + ROM_ASM + (
     "src/tsbus/sp0256.c",
     "src/tsbus/megabank.h",
     "src/tsbus/megabank.c",
+    "src/tsbus/rammirror.h",
+    "src/tsbus/rammirror.c",
     "src/tsbus/sp0256_mame.inc",
     "src/tsbus/sp0256_al2.inc",
     "src/tsbus/micropython.cmake",
