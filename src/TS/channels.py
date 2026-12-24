@@ -12,7 +12,8 @@
 # with a record length is a record file: TAB n is record n (1-based), a PRINT
 # fills one record (a CR closes it and pads the rest), a read returns exactly one
 # record and a CR, and TAB 0 asks for the record count. Without one it is a
-# stream: TAB n is byte n.
+# stream: TAB n is byte n. The exception is a TAB stored inside a program line that
+# LIST #4 sends to a w or a stream: that one belongs to the listing (#529).
 # Stage 3 (spec §4): OPEN #n,"d:pattern" is a directory listing, held in memory:
 # one name per line (a directory's ends in '/'), TAB 0 the number of names.
 # The v3 card's speech (#375): OPEN #n,"v:" is write-only, with no file: each
@@ -25,6 +26,8 @@
 # link), so no file stays open: every operation opens the file, seeks to the
 # saved position, reads or writes, and closes it. File access is passed in
 # (`fs`), so all of this is tested on the host (src/test/channels_hosttest.py).
+
+from TS.printer import EXTRA, LineText
 
 # The TS-2068 keywords: $A5-$FF as the Spectrum's, and six more at low codes.
 TOKENS = (
@@ -39,8 +42,6 @@ TOKENS = (
     "GO SUB", "INPUT", "LOAD", "LIST", "LET", "PAUSE", "NEXT", "POKE", "PRINT",
     "PLOT", "RUN", "SAVE", "RANDOMIZE", "IF", "CLS", "DRAW", "CLEAR", "RETURN",
     "COPY")
-EXTRA = {12: "DELETE", 123: "ON ERR", 124: "STICK", 125: "SOUND", 126: "FREE",
-         127: "RESET"}
 POUND = 96                                          # the 2068's pound sign
 
 
@@ -51,53 +52,93 @@ def keyword(code):
 
 
 class TextOut:
-    """2068 output bytes -> text-file bytes (UTF-8, LF line ends).
+    """2068 output bytes -> text-file bytes (UTF-8, LF line ends), through
+    printer.LineText, in one of the two listing styles (#525): plain, or
+    zmakebas (z), whose text compiles back to the same program.
 
-    Keywords are spelt out with spaces around them as LIST shows them; the
-    comma control (6) becomes spaces to the next 16-column stop; INK..OVER (one
-    parameter) and AT / TAB (two) are dropped with their parameters; other
-    control codes and graphics are dropped (graphics become '?').
-    Stateful: a control code's parameters can arrive in the next chunk."""
+    `back` is how many bytes returned earlier the text just returned replaces
+    (LIST's '>'; an escape that turned out to end its line): the caller takes
+    them off first. The text is never shorter than what it replaces."""
+
+    def __init__(self, z=False):
+        self.text = LineText(z)
+        self.back = 0
+
+    def newline(self):
+        """Start again at the beginning of a line (a TAB, a new record)."""
+        self.text.newline()
+
+    def feed(self, data):
+        lt = self.text
+        out = bytearray()
+        self.back = 0
+        for b in data:
+            if b == 13 and lt.ctl is None:
+                s = lt.end() + "\n"
+            else:
+                s = lt.feed(b, keyword(b))
+            n = lt.back                              # characters, all ASCII: bytes too
+            if n:
+                if n > len(out):
+                    self.back += n - len(out)
+                    n = len(out)
+                out = out[:len(out) - n]
+            out.extend(s.encode())
+        return bytes(out)
+
+
+class Listing:
+    """Spots the program lines LIST # sends in what is printed to a stream, so
+    that a TAB code stored in one isn't taken as PRINT #4;TAB n (#529).
+
+    LIST starts a line with its number, right-aligned in four columns, and '>'
+    if it is the current line; the statement starts with a keyword's code.
+    PRINT sends digits for a number too, but not a keyword's code after them,
+    so PRINT #4;2026;TAB 100 is still a position. Only spaces, colons and
+    colour codes (with their parameter) may come between the two."""
 
     PARAMS = {16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 2, 23: 2}
 
     def __init__(self):
-        self.skip = 0
-        self.col = 0
-        self.last = "\n"
+        self.reset()
 
-    def _put(self, out, s):
-        for ch in s:
-            if ch == "\n":
-                self.col = 0
+    def reset(self):
+        self.n = 0                                   # columns of the number seen; 4: all; -1: no listing
+        self.digits = False                          # ... its first digit is in
+        self.inside = False                          # past the first keyword: a program line
+        self.skip = 0                                # a control code's parameters still to come
+
+    def owns(self, b):
+        """Take the next byte printed. Is it part of a program line (so a 23
+        is the line's own TAB, or another code's parameter)?"""
+
+        if self.skip:
+            self.skip -= 1
+            return True
+        if b == 13:
+            self.reset()
+            return False
+        if self.inside:
+            self.skip = self.PARAMS.get(b, 0)
+            return True
+        if self.n < 0:
+            return False
+        if self.n < 4:
+            if 48 <= b <= 57:
+                self.n += 1
+                self.digits = True
+            elif b == 32 and self.n < 3 and not self.digits:
+                self.n += 1
             else:
-                self.col += 1
-            self.last = ch
-        out.extend(s.encode())
-
-    def feed(self, data):
-        out = bytearray()
-        for b in data:
-            if self.skip:
-                self.skip -= 1
-                continue
-            if b == 13:
-                self._put(out, "\n")
-            elif b in self.PARAMS:
-                self.skip = self.PARAMS[b]
-            elif b == 6:
-                self._put(out, " " * (16 - self.col % 16))
-            elif b == POUND:
-                self._put(out, "£")
-            elif b == 12 or b >= 123 and b <= 127 or b >= 0xA5:
-                lead = "" if self.last in (" ", "\n") else " "
-                self._put(out, lead + keyword(b) + " ")
-            elif 32 <= b < 123:
-                self._put(out, chr(b))
-            elif b >= 128:
-                self._put(out, "?")                  # block graphics, UDGs
-            # anything else (<32): dropped
-        return bytes(out)
+                self.n = -1
+            return False
+        if keyword(b):
+            self.inside = True
+        elif 16 <= b <= 21:
+            self.skip = 1
+        elif b not in (32, 58, 62):                  # space, ':', '>'
+            self.n = -1
+        return False
 
 
 # Text from a Mac or a PC is UTF-8 or (older files) Latin-1. One byte >= 80h
@@ -183,16 +224,19 @@ def utf8_len(data, i):
 
 
 class Channel:
-    def __init__(self, path, mode, binary, pos, reclen):
+    def __init__(self, path, mode, binary, pos, reclen, z=False):
         self.path = path
         self.mode = mode                             # 'r', 'w', 'a' or 'u'
         self.binary = binary
         self.pos = pos                               # the next byte of the file
         self.reclen = reclen                         # 0: a stream; else record length
-        self.text_out = TextOut()
+        self.text_out = TextOut(z)                   # z: listings in zmakebas form
         self.text_in = TextIn()
         self.eof_cr = False                          # a last line without a newline got its CR
         self.last_raw = 10
+        self.listing = None                          # Listing: a w or a stream file, not records
+        if path is not None and mode in ("w", "a") and not reclen:
+            self.listing = Listing()
         self.tab = None                              # TAB bytes still to come: a list
         self.fill = None                             # bytes in the open record, None: none open
         self.query = False                           # TAB 0: the next read is the count
@@ -218,14 +262,18 @@ MAX_RECLEN = 254                                     # a record and its CR in on
 
 
 def parse_mode(m):
-    """"r", "w", "a" or "u" with an optional "b" (binary): (mode, binary)."""
+    """"r", "w", "a" or "u" with an optional "b" (binary), or "w" or "a" with
+    a "z" (text in zmakebas form): (mode, binary, z)."""
 
     m = (m or "r").lower()
     binary = "b" in m
-    m = m.replace("b", "")
+    z = "z" in m
+    m = m.replace("b", "").replace("z", "")
     if m not in ("r", "w", "a", "u"):
-        raise ChannelError("Mode must be r, w, a or u (+b)", "Q")
-    return m, binary
+        raise ChannelError("Mode must be r, w, a or u (+b), or wz, az", "Q")
+    if z and (binary or m not in ("w", "a")):
+        raise ChannelError("z goes with w or a, without b", "Q")
+    return m, binary, z
 
 
 class Channels:
@@ -238,9 +286,11 @@ class Channels:
         self.table = {}
 
     def open(self, stream, path, mode, reclen=0):
-        m, binary = parse_mode(mode)
+        m, binary, z = parse_mode(mode)
         if reclen < 0 or reclen > MAX_RECLEN:
             raise ChannelError("Record length 1-%d" % MAX_RECLEN, "Q")
+        if z and reclen:
+            raise ChannelError("z is not for record files", "Q")
         self.table.pop(stream, None)                 # a stale entry (NEW, reset) goes
         if m == "r":
             if not self.fs.exists(path):
@@ -254,7 +304,7 @@ class Channels:
             if not exists:
                 self.fs.write(path, 0, b"", True)
             pos = self.fs.size(path) if m == "a" and exists else 0
-        self.table[stream] = Channel(path, m, binary, pos, reclen)
+        self.table[stream] = Channel(path, m, binary, pos, reclen, z)
 
     def open_list(self, stream, names):
         """OPEN #n,"d:...": a read-only channel over a directory listing."""
@@ -297,10 +347,19 @@ class Channels:
         ch = self.table.get(stream)
         return ch is not None and ch.in_memory()
 
+    def _line(self, ch, data):
+        """Add what was printed to ch.line: words, CR -> newline."""
+
+        s = ch.text_out.feed(data)
+        n = ch.text_out.back
+        if n:
+            ch.line = ch.line[:len(ch.line) - n]
+        ch.line.extend(s)
+
     def _command(self, ch, data):
         """x:: gather the line; at its CR, run it and put its answer up."""
 
-        ch.line.extend(ch.text_out.feed(data))       # words, CR -> newline
+        self._line(ch, data)
         while True:
             k = ch.line.find(b"\n")
             if k < 0:
@@ -407,6 +466,7 @@ class Channels:
             ch.query = True                          # INPUT #4;TAB 0;n: the count
             return
         ch.query = False
+        ch.text_out.newline()                        # what comes next is not the line before it
         ch.pos = (n - 1) * (ch.reclen or 1)
         ch.text_in = TextIn()
         ch.eof_cr = False
@@ -421,7 +481,7 @@ class Channels:
         if ch.mode == "r":
             return                                   # INPUT #'s prompt items: dropped
         if ch.say is not None:
-            ch.line.extend(ch.text_out.feed(data))   # words, CR -> newline
+            self._line(ch, data)
             self._speak(ch)
             return
         if ch.query:
@@ -429,6 +489,8 @@ class Channels:
         if not ch.reclen:
             out = bytes(data) if ch.binary else ch.text_out.feed(data)
             if out:
+                if not ch.binary:
+                    ch.pos -= ch.text_out.back       # written over
                 self._put(ch, ch.pos, out)
                 ch.pos += len(out)
             return
@@ -437,20 +499,25 @@ class Channels:
                 if ch.fill is None:
                     ch.fill = 0                      # PRINT #4;TAB n with no items: blank
                 self._end_record(ch)
+                ch.text_out.newline()
                 continue
             out = part if ch.binary else ch.text_out.feed(part)
             if not out:
                 continue
             fill = ch.fill or 0
+            if not ch.binary:
+                fill -= ch.text_out.back
             if fill + len(out) > ch.reclen:
                 raise ChannelError("Longer than the record", "Q")
             self._put(ch, ch.pos + fill, out)
             ch.fill = fill + len(out)
 
     def write(self, stream, data):
-        """What BASIC printed to the stream: data, and TAB as 23, low, high."""
+        """What BASIC printed to the stream: data, and TAB as 23, low, high.
+        A 23 inside a program line that LIST # sent is data (Listing)."""
 
         ch = self._get(stream)
+        lst = ch.listing
         run = bytearray()
         for b in data:
             if ch.tab is not None:
@@ -460,6 +527,10 @@ class Channels:
                     ch.tab = None
                     if ch.say is None and ch.run is None:
                         self._seek(ch, n)            # TAB means nothing to speech or x:
+                    if lst:
+                        lst.reset()
+            elif lst and lst.owns(b):
+                run.append(b)
             elif b == 23:
                 if run:
                     self._data(ch, run)

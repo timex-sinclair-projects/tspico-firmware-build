@@ -137,7 +137,9 @@ character 142 with `\\:.'.) To get a literal `@', follow it with `@'.
 it was or not.) To specify a literal eight-bit character code to dump
 into the Basic output file directly (to use for embedded colour
 control codes and the like), use braces and a C-syntax number e.g.
-`\\{42}' for decimal, and `\\{0x42}' for hex. Finally, as usual with
+`\\{42}' for decimal, and `\\{0x42}' for hex. The Spectrum's control
+codes also have names: `\\{INK 4}', PAPER, FLASH, BRIGHT, INVERSE, OVER,
+`\\{AT 5,10}', `\\{TAB 8}' and `\\{COMMA}' (a TS-Pico addition). Finally, as usual with
 such things, you can get a literal backslash by following the first
 backslash with another.
 .PP

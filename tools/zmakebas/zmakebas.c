@@ -10,6 +10,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 #include <stdlib.h>
 #ifdef HAVE_GETOPT
 #include <unistd.h>
@@ -667,6 +668,69 @@ void parse_options(int argc, char *argv[]) {
         strcpy(infile, argv[optind]);
 }
 
+/* TS-Pico local change (see VENDORED.md): the names zmakebas-plus gives the
+ * control codes, \{INK 4}, \{AT 5,10}, \{TAB 8}, \{COMMA}, become numeric
+ * escapes, before the line is searched for keywords (INK is one). A name used
+ * to be read as the number 0. `end' is the end of the line's buffer.
+ */
+void expand_controls(unsigned char *line, unsigned char *end, int textlinenum) {
+    static const struct { const char *name; int code, args, max[2]; } ctl[] = {
+        {"INK", 16, 1, {9, 0}}, {"PAPER", 17, 1, {9, 0}}, {"FLASH", 18, 1, {1, 0}},
+        {"BRIGHT", 19, 1, {1, 0}}, {"INVERSE", 20, 1, {1, 0}}, {"OVER", 21, 1, {1, 0}},
+        {"AT", 22, 2, {23, 31}}, {"TAB", 23, 1, {31, 0}}, {"COMMA", 6, 0, {0, 0}},
+        {NULL, 0, 0, {0, 0}}
+    }, *c;
+    char *p, *q, *stop, out[40];
+    int k, n, ok;
+    long v;
+
+    for (p = (char *) line; *p; p++) {
+        if (*p != '\\') continue;
+        if (p[1] != '{') {
+            if (p[1]) p++;                  /* another escape, \\ among them */
+            continue;
+        }
+        for (q = p + 2; *q == ' '; q++);
+        if (!isalpha((unsigned char) *q)) continue;
+        for (c = ctl; c->name; c++) {
+            k = strlen(c->name);
+            if (strncasecmp(q, c->name, k) == 0 && !isalpha((unsigned char) q[k])) break;
+        }
+        if (c->name == NULL) {
+            fprintf(stderr, "line %d: unknown name in \\{...}\n", textlinenum);
+            exit(1);
+        }
+        q += k;
+        n = sprintf(out, "\\{%d}", c->code);
+        ok = 1;
+        for (k = 0; k < c->args; k++) {
+            while (*q == ' ') q++;
+            if (k && *q == ',') q++;
+            else if (k) ok = 0;
+            while (*q == ' ') q++;
+            if (!isdigit((unsigned char) *q)) ok = 0;
+            v = strtol(q, &stop, 10);
+            if (v < 0 || v > c->max[k]) ok = 0;
+            if (!ok) break;
+            q = stop;
+            n += sprintf(out + n, "\\{%ld}", v);
+        }
+        while (*q == ' ') q++;
+        if (!ok || *q != '}') {
+            fprintf(stderr, "line %d: bad value in \\{%s ...}\n", textlinenum, c->name);
+            exit(1);
+        }
+        q++;
+        if ((unsigned char *) p + n + strlen(q) >= end) {
+            fprintf(stderr, "line %d: line too big for input buffer\n", textlinenum);
+            exit(1);
+        }
+        memmove(p + n, q, strlen(q) + 1);
+        memcpy(p, out, n);
+        p += n - 1;
+    }
+}
+
 int grok_block(unsigned char *ptr, int textlinenum) {
     static char *lookup[] = {
         "  ", " '", "' ", "''", " .", " :", "'.", "':",
@@ -872,6 +936,8 @@ int main(int argc, char *argv[]) {
             }
 
             if (use_labels && passnum == 1) continue;
+
+            if (!zx81mode) expand_controls(linestart, buf + sizeof (buf), textlinenum);
 
             /* make token comparison copy of line. this has lowercase letters and
              * blanked-out strings.

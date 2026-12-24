@@ -32,10 +32,17 @@ format.
 
 In text mode, keywords are
 expanded to individual letters,
-UDGs and block graphics print as
-"?". In binary mode, those
+block graphics are Unicode ones
+and UDGs print as "?". In binary mode, those
 translations are not done, and 
 the characters sent as-is.
+
+With "wz" or "az" the text is in
+the form the zmakebas tool
+reads, so a listing can be made
+into a program again:
+  OPEN #4,"f:prog.bas","wz"
+  LIST #4: CLOSE #4
 
 Adding n makes a file of n-byte
 records:
@@ -97,4 +104,4 @@ limit. See say for more.
 
 See also: CLOSE#, RESTORE, cat,
 streams, native-files, say,
-greet
+greet, prnstyle

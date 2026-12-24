@@ -1,0 +1,39 @@
+TS-Pico Command         PRNSTYLE
+--------------------------------
+SAVE "tpi:prnstyle"
+SAVE "tpi:prnstyle zmakebas"
+SAVE "tpi:prnstyle plain"
+
+How LPRINT and LLIST text is
+written to the virtual printer's
+files. Alone, shows the style.
+
+zmakebas (the default): what
+plain text can't show is written
+as the zmakebas tool's backslash
+codes, such as "\{INK 2}", "\A"
+and "\::". On a computer, that
+tool can turn a listing into a
+program again. Program lines
+aren't wrapped (see prnsz).
+
+plain: for people to read. Block
+graphics are Unicode characters,
+the pound and copyright signs
+are themselves, UDGs are ? and
+colors are left out.
+
+The choice is kept when you
+switch off: it's PRINTER_STYLE
+in config.ini.
+
+A keyword typed as one inside
+quotes or a REM reaches the
+printer as letters. For a
+listing to compile, send it to a
+file in zmakebas mode instead:
+  OPEN #4,"f:prog.bas","wz"
+  LIST #4: CLOSE #4
+
+See also: picopt, printing,
+prnsz, open#, llist, config

@@ -21,7 +21,7 @@ now work, on an SD card, from plain BASIC. Some other things that show well on c
 - the 2068 switching into a ZX Spectrum and loading from the same card;
 - a real cartridge in the 2068's own dock slot, alongside the TS-Pico;
 - help for every command and BASIC keyword on the 2068's screen;
-- a free SD card image of 1,327 TS-2068 programs, every one test-loaded on the TS-Pico.
+- a free SD card image of 2,334 TS-2068 programs, every one test-loaded on the TS-Pico.
 
 Everything is open source, and the real firmware also runs beside ZEsarUX and Fuse, so
 you can show it in an emulator too.
@@ -30,8 +30,8 @@ you can show it in an emulator too.
 
 Some links:
 
-- What's new since 1.1: https://timex-sinclair-projects.github.io/tspico-firmware-build/updates/whats-new-since-1-1/
-- The user manual and Quick Start: https://timex-sinclair-projects.github.io/tspico-firmware-build/docs/
+- What's new since 1.1: https://ts-pico.com/updates/whats-new-since-1-1/
+- The user manual and Quick Start: https://ts-pico.com/docs/
 - The upgrade, step by step: Mac [VIDEO LINK], Windows [VIDEO LINK]
 - Source: https://github.com/timex-sinclair-projects/tspico-firmware-build
 

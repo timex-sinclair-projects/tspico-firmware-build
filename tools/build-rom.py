@@ -538,8 +538,8 @@ MB_PATCHES = [
     dict(
         name="the fast entry's landing in chunk 1: EXROM $2C8C JP FX_ENTRY ($2400)",
         bank="exrom", addr=0x2C8C, before="ff ff ff", after="c3 00 24",
-        note="Free EXROM after rchan.asm (fddcmd.asm asserts RCH_END <= "
-             "$2C8C), at the address of a JP (HL) in HOME (MB_ANCHORS).",
+        note="Three FFh rchan.asm leaves in the middle of its code (RCH_LAND), "
+             "at the address of a JP (HL) in HOME (MB_ANCHORS).",
     ),
 ]
 

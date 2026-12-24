@@ -156,6 +156,7 @@ file back when it changed anything; `PICO_STATUS` is built from what
 | PRINTER_AUTOLF | bool | `false` | the virtual printer ends lines with CR+LF from power-on. Both boards | `TS2068_IO` → `PRT.autolf` | `LOAD_CONFIG` (default, or a bad value replaced); `tpi:autolf` changes `PRT` only, not the file |
 | PRINTER_AUTOPG | bool | `false` | the virtual printer adds a form feed every page length from power-on. Both boards | `TS2068_IO` → `PRT.autopg` | as `PRINTER_AUTOLF` (`tpi:autopg`) |
 | PRINTER_SIZE | list of two ints, 0–255 each | `[80, 72]` | the virtual printer's columns (0: never wrap) and lines per page (0: no form feeds) from power-on. Both boards | `TS2068_IO` → `PRT.cols`, `PRT.lines` | as `PRINTER_AUTOLF` (`tpi:prnsz`) |
+| PRINTER_STYLE | str | `"zmakebas"` | the form of LPRINT and LLIST text: `"zmakebas"` or `"plain"`. Both boards | `TS2068_IO` → `PRT.text.z` | `LOAD_CONFIG` (default, or a bad value replaced), `PRN_STYLE` (`tpi:prnstyle`) |
 | PRINTER_BMP | list of two ints | `[512, 384]` | the size of COPY pictures from power-on: a width in `BMP_WIDTHS`, a height in `BMP_HEIGHTS`. Both boards | `TS2068_IO` → `bmp_size` | as `PRINTER_AUTOLF` (`tpi:bmp`) |
 
 **The one-shot boot.** `tpi:boot CODE m,s` writes `ROM_SLOT = s` and
@@ -704,7 +705,7 @@ and DOCK slots by the `bank_sm` word, a nibble each
 | Slot | Size | Contents | Source | crc32 |
 |---|---|---|---|---|
 | 0 | 32K | TS-Pico ZX Spectrum ROM v4 | `src/rom/TSPICO-ZX48-V4.BIN` | `083655BF` |
-| 1 | 32K | TS-Pico TS-2068 ROM 2.5 | `src/rom/TSPICO-25.ROM` | `677EA944` |
+| 1 | 32K | TS-Pico TS-2068 ROM 2.5 | `src/rom/TSPICO-25.ROM` | `43AB2ACC` |
 | 2 | 32K | ZX Diagnostics v0.37 | base image | `FA54FB1D` |
 | 3 | 32K | Rodolfo Guerra's TK90/95 ROM | base image | `9554B434` |
 | 4–9 | — | spare | — | — |

@@ -15,7 +15,11 @@ LIST #s[;line]
 
 Lists the program, sending it to
 stream s. Note that LLIST is
-equivalent to LIST #3.
+equivalent to LIST #3. To a file
+opened with "w" it's plain text;
+with "wz", text that zmakebas on
+a computer can compile. See
+OPEN#.
 
 LIST "filename"
 Shows a file on the SD card. A

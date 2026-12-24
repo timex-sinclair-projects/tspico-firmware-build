@@ -3079,6 +3079,6 @@ RCH_BASE        EQU $2400
         ORG     RCH_BASE
         INCLUDE "rchan.asm"
 RCH_END:
-        ASSERT  RCH_END <= $2C8C     ; EXROM 2C8Ch: the fast entry's JP FX_ENTRY (build-rom.py)
+        ASSERT  RCH_END <= FDD_BASE  ; (rchan.asm leaves 2C8Ch for the fast entry's landing)
         SAVEBIN "rchan.bin", RCH_BASE, RCH_END-RCH_BASE
     ENDIF
