@@ -307,12 +307,14 @@ contacts first and clicks into place.
 <!-- v3 -->
 ## 2.3 A tour of the card
 
-**The edges.** Along the left edge, from the top: the WiFi aerial (part of the modem module),
-a **USB-C** socket, and the **micro SD card** socket. You only need the USB socket to update
-the firmware (Appendix A). In normal use the card takes its power from the 2068; with a USB
+**The edges.** On the left edge, from the top: the WiFi aerial (part of the modem module) and
+the **micro SD card** socket. On the right edge, from the top: the **audio** jack, a **USB-C**
+socket and the **joystick** socket. You only need the USB socket to update the firmware
+(Appendix A). In normal use the card takes its power from the 2068; with a USB
 cable connected it can also be powered from the computer.
 
-**The buttons.** Along the top edge, left to right:
+**The buttons.** Four, in a square near the top edge. In the top row, **TS Reset** is on the
+left and **NMI** on the right; below them, **RUN** is on the left and **BOOTSEL** on the right.
 
 - **TS Reset** restarts the 2068, as its own reset does. The TS-Pico keeps its state: the
   mounted file, the current folder and so on.
