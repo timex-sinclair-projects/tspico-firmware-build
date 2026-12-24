@@ -219,6 +219,28 @@ def main():
     check(full[-1] == ("COPY picture: 512x384", "", t._1_OK, True), "BMP alone: forced (%r)" % full[-1:])
     t.PRN_BMP(bytearray([0, 0, 0, 0, 2, 128, 1, 0, 0, 0]), "   tpi:bmp")
     check(full[-1][3] is False, "BMP setting: not forced")
+
+    print("PRNSTYLE (#525)")
+    cwd = os.getcwd()
+    os.chdir(tempfile.mkdtemp())                    # config.ini is in the current folder
+    with open("config.ini", "w") as f:
+        f.write('{"ROM_SLOT": 1}')
+
+    def saved():
+        with open("config.ini") as f:
+            return t.json.load(f)
+    t.PRN_STYLE(bytearray(10), "   tpi:prnstyle")
+    check(full[-1] == ("Printer style: zmakebas", "", t._1_OK, True) and saved() == {"ROM_SLOT": 1},
+          "alone: shown, forced, nothing saved (%r)" % full[-1:])
+    t.PRN_STYLE(bytearray(10), "   tpi:prnstyle Plain")
+    check(full[-1] == ("Printer style: plain", "", t._1_OK, False) and not t.PRT.text.z
+          and saved() == {"ROM_SLOT": 1, "PRINTER_STYLE": "plain"}, "plain: set and saved, not forced")
+    t.PRN_STYLE(bytearray(10), "   tpi:prnstyle fancy")
+    check(full[-1][2] == t._8_A_Invalid_arg and not t.PRT.text.z and saved()["PRINTER_STYLE"] == "plain",
+          "anything else: Report A, nothing changed (%r)" % full[-1:])
+    t.PRN_STYLE(bytearray(10), "   tpi:prnstyle zmakebas")
+    check(t.PRT.text.z and saved()["PRINTER_STYLE"] == "zmakebas", "and back")
+    os.chdir(cwd)
     t.SEND_MSG = lambda msg, msg1, st, *a: msgs.append((msg, st))
 
     print("COPY")

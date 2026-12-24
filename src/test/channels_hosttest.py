@@ -51,17 +51,18 @@ def main():
     t = C.TextOut()
     check(t.feed(b"A" + bytes([6]) + b"B\r") == b"A" + b" " * 15 + b"B\n", "comma control: spaces to column 16")
     t = C.TextOut()
-    check(t.feed(bytes([22, 5, 3]) + b"X" + bytes([16, 2]) + b"Y\r") == b"XY\n",
-          "AT and INK dropped with their parameters")
+    check(t.feed(bytes([22, 5, 3]) + b"X" + bytes([16, 2]) + b"Y\r") == b"   XY\n",
+          "AT: spaces to its column; INK dropped with its parameter")
     t = C.TextOut()
     a = t.feed(b"P" + bytes([22, 5]))
     b = t.feed(bytes([3]) + b"Q\r")
-    check(a + b == b"PQ\n", "a control code's parameters split across chunks")
+    check(a + b == b"P  Q\n", "a control code's parameters split across chunks")
     t = C.TextOut()
-    check(t.feed(bytes([96, 0x80, 0x90]) + b"\r") == "£??\n".encode(), "pound -> UTF-8 pound, graphics -> ?")
+    check(t.feed(bytes([96, 0x80, 0x90]) + b"\r") == "£ ?\n".encode(),
+          "pound -> UTF-8 pound, a block graphic -> its Unicode one (80h: a space), a UDG -> ?")
     t = C.TextOut()
     check(t.feed(b"x" + bytes([123, 0x80 | 0x7F & 0xEC]) + b"\r")[:1] == b"x", "extended tokens don't crash")
-    check(C.TextOut().feed(bytes([123]) + b"\r") == b"ON ERR \n", "ON ERR (123) spelt out")
+    check(C.TextOut().feed(b"{\r  10{\r") == b"{\n  10 ON ERR \n", "123: { in text, ON ERR in a program line")
 
     print("text in (file -> 2068)")
     ti = C.TextIn()
@@ -414,11 +415,12 @@ def listing_tab():
     check(all(out(lines(16), chunk=k) == want % (b" " * 4) for k in (1, 2, 3, 5, 7, 64)), "split across writes")
     check(out(lines(8), "a") == want % (b" " * 28), "mode a too")
     check(out(lines(8), "wb") == lines(8) and out(lines(13), "wb", chunk=1) == lines(13), "binary: the bytes as they are")
-    check(out(b"  50>\xf5\"a" + bytes([23, 16, 0]) + b"b\"\r") == b'  50> PRINT "a  b"\n', "the current line's '>'")
+    check(out(b"  50>\xf5\"a" + bytes([23, 16, 0]) + b"b\"\r") == b'  50 PRINT "a   b"\n', "the current line's '>' goes")
     check(out(b"1234 : \x10\x02}1" + bytes([23, 1, 0]) + b"\r", "wb") == b"1234 : \x10\x02}1\x17\x01\x00\r",
           "spaces, a colon and INK before SOUND (7Dh)")
     check(out(b"  10\xeaa" + bytes([22, 23, 0]) + b"b\r", "wb") == b"  10\xeaa\x16\x17\x00b\r", "AT 23,0 in a line isn't a TAB")
-    check(out(b"  10\xeaa" + bytes([22, 23, 0]) + b"b\r") == b"  10 REM ab\n", "  and is dropped from text, as before")
+    check(out(b"  10\xeaa" + bytes([22, 23, 0]) + b"b\r") == b"  10 REM a" + b" " * 22 + b"b\n",
+          "  and is spaces to its column in text")
 
     tab6 = bytes([23, 6, 0])
     check(out(b"2026" + tab6 + b"x\r") == b"2026 x\n", "PRINT #4;2026;TAB 6;\"x\" is still a position")

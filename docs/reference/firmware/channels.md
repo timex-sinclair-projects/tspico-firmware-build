@@ -42,14 +42,14 @@ memory like a `d:` listing.
 
 | Lines | What |
 |---|---|
-| 30–51 | `TOKENS`, `EXTRA`, `POUND`, `keyword` — the 2068's keywords by code |
-| 54–108 | `TextOut` — 2068 output bytes to text-file bytes |
-| 111–162 | `Listing` — spots a program line LIST # sends, whose own TAB is not a seek |
-| 165–222 | `LATIN1`, `UTF8`, `TextIn` — text-file bytes to 2068 input bytes |
-| 225–244 | `utf8_len` |
-| 247–275 | `Channel` — one stream's state |
-| 278–293 | `ChannelError`, `MAX_RECLEN`, `parse_mode` |
-| 296–621 | `Channels` — the table and every operation on it |
+| 30–51 | `TOKENS`, `POUND`, `keyword` — the 2068's keywords by code |
+| 54–87 | `TextOut` — 2068 output bytes to text-file bytes |
+| 90–141 | `Listing` — spots a program line LIST # sends, whose own TAB is not a seek |
+| 144–201 | `LATIN1`, `UTF8`, `TextIn` — text-file bytes to 2068 input bytes |
+| 204–223 | `utf8_len` |
+| 226–254 | `Channel` — one stream's state |
+| 257–276 | `ChannelError`, `MAX_RECLEN`, `parse_mode` |
+| 279–621 | `Channels` — the table and every operation on it |
 | 624–650 | `_split_cr`, `_one_line` |
 
 ## The keywords
@@ -57,71 +57,59 @@ memory like a `d:` listing.
 | Name | Value | Meaning |
 |---|---|---|
 | `TOKENS` | a tuple of 91 strings, `"RND"` … `"COPY"` | the keywords for codes A5h–FFh, in the 2068's order: the Spectrum's A5h–FFh, with the Spectrum's `CAT`, `FORMAT`, `MOVE`, `ERASE`, `OPEN #`, `CLOSE #` at CFh–D4h |
-| `EXTRA` | `{12: "DELETE", 123: "ON ERR", 124: "STICK", 125: "SOUND", 126: "FREE", 127: "RESET"}` | the 2068's six extra keywords at low codes; 123–127 are what its printer shows for `{`, `\|`, `}`, `~` and DEL |
 | `POUND` | 96 | the 2068's pound sign (where ASCII has a backquote) |
 
 ### `keyword(code)`
 
 The spelling of a token byte: `TOKENS[code - 0xA5]` for codes from A5h,
-else `EXTRA.get(code)` (`None` for anything else). Called by
-`TextOut.feed` only for codes it has already tested, so the `None` case is
-never printed.
+else [`printer.EXTRA`](printer.md#extra)`.get(code)`, the 2068's six at low
+codes (`None` for anything else).
 
 ### `TextOut`
 
 2068 output bytes → text-file bytes: UTF-8, LF line ends. One per
 `Channel`, created in `Channel.__init__`; stateful, because a control
-code's parameters can arrive in the next `tpi:chwr`. The rules (its
-docstring): keywords are spelled out with spaces around them as LIST shows
-them; the comma control (6) becomes spaces to the next 16-column stop; TAB
-(23, low, high) becomes spaces to its column; INK … OVER (one parameter)
-and AT (two) are dropped with their parameters; other control codes are dropped; block graphics and UDGs
-become `?`.
+code's parameters can arrive in the next `tpi:chwr`. The conversion is
+[`printer.LineText`](printer.md#linetext)'s, in the plain style or, for a
+file opened `"wz"` or `"az"`, the zmakebas one (#525). TAB (23) reaches it from
+`Channels.write` only when it is stored inside a program line that LIST # sent
+(`Listing`, #529); any other is the seek escape and is taken first
+(`PROTOCOL.md` §13).
 
-`PARAMS = {16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 2, 23: 2}` — the
-number of parameter bytes after each control code. 23 (TAB) reaches
-`TextOut` from `Channels.write` only when it is stored inside a program
-line that LIST # sent (`Listing`, #529); any other is the seek escape and
-is taken first (`PROTOCOL.md` §13).
+### `TextOut.__init__(self, z=False)`
 
-### `TextOut.__init__(self)`
+`text`: the `LineText`, in zmakebas style if `z`. `back` (int, 0): how many
+bytes returned by earlier calls the last result replaces.
 
-`skip` (int, 0): parameter bytes still to drop. `tab` (bool, False): the
-next one is a TAB's column. `col` (int, 0): the
-column, for the comma control and TAB. `last` (str, `"\n"`): the last character
-put, for the space before a keyword.
+### `TextOut.newline(self)`
 
-### `TextOut._put(self, out, s)`
-
-Appends the UTF-8 of `s` to `out`, advancing `col` by one per character and
-resetting it at `"\n"`, and records the last character.
+`text.newline()`: what comes next starts a line. Called by `Channels._seek`
+and at the end of a record, whose CR isn't translated.
 
 ### `TextOut.feed(self, data)`
 
-Translates one chunk and returns `bytes`. For each byte: while `skip` is
-set, drop it, but if `tab` is set it is TAB's low byte *n*: clear `tab`
-and put `(n - col) % 32` spaces; 13 → `"\n"`; a code in `PARAMS` → set
-`skip`, and `tab` for 23; 6 → `16 - col
-% 16` spaces; `POUND` → `"£"`; 12, 123–127 or ≥ A5h → `keyword(b)` with a
-leading space unless the last character was a space or newline, and a
-trailing space; 32–122 → the character; ≥ 128 (below A5h) → `?`; anything
-else (a control code without parameters) is dropped.
+Translates one chunk and returns `bytes`: each byte through `text.feed` with
+its `keyword`, a CR (not a control's parameter) through `text.end` and a
+`"\n"`. What `LineText` replaces is taken off this chunk's own output first;
+what is left over was returned before and is counted in `back`, for the caller
+to write over. The text is never shorter than what it replaces, so nothing old
+is left behind it.
 
-Pinned by `channels_hosttest.py`: a LIST line comes out as `  10 PRINT
-"hi"; TAB 5` with LF; the comma control pads to column 16; AT and INK go
-with their parameters, also when split across chunks; pound becomes UTF-8
-and graphics `?`; code 123 is `ON ERR `.
+Pinned by `channels_hosttest.py` (a LIST line comes out as `  10 PRINT
+"hi"; TAB 5` with LF; the comma control pads to column 16; AT is spaces to its
+column and INK goes, also when split across chunks; pound becomes UTF-8, a
+block graphic its Unicode character, a UDG `?`) and
+`listing_style_hosttest.py`.
 
 The TAB count is taken modulo 32 because the 2068's own TAB prints that
 many spaces on its 32-column line: a column already passed is reached on
 the next screen row. The file's line isn't cut there, so a program line
 stays one line of text.
 
-Beware: 123–127 are spelled as keywords on the way out but kept as bytes on
-the way in (`TextIn`), so text written with `PRINT #4;"a|b"` reads back as
-`a STICK b`. That is what the 2068 itself prints for `|` (the note on
-`UNSHOWABLE` in [catalog.md](catalog.md)); byte-for-byte round trips need
-binary mode.
+Code 123–127 are `{ | } ~ ©` in what a program prints and in a listing's
+strings and REMs, and the keywords ON ERR … RESET only in a listed line's code.
+Until #525 they were always the keywords, so `PRINT #4;"a|b"` read back as `a
+STICK b`.
 
 ### `Listing`
 
@@ -140,7 +128,8 @@ with no file have none, and there a 23 is always a TAB.
 Not covered: a TAB stored between the line number and the first keyword.
 It can't be told from `PRINT #4;2026;TAB n` and is still a position.
 
-`PARAMS` is `TextOut.PARAMS`, the parameter bytes after each control code.
+`PARAMS = {16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 2, 23: 2}`, the
+parameter bytes after each control code.
 
 ### `Listing.__init__(self)`
 
@@ -226,7 +215,7 @@ The state of one open stream; a plain record of attributes, created by
 `Channels.open`, `open_list`, `open_speech` and `open_command`, read and
 written by the `Channels` methods.
 
-### `Channel.__init__(self, path, mode, binary, pos, reclen)`
+### `Channel.__init__(self, path, mode, binary, pos, reclen, z=False)`
 
 | Attribute | Type, initial | Meaning |
 |---|---|---|
@@ -235,7 +224,7 @@ written by the `Channels` methods.
 | binary | bool | `b` in the mode: bytes pass through, padding is 0 |
 | pos | int | the next byte of the file; a record file's current record starts here |
 | reclen | int, 0 | 0 a stream; else the record length (1–`MAX_RECLEN`) |
-| text_out | `TextOut` | the output translator |
+| text_out | `TextOut` | the output translator, in zmakebas style if `z` |
 | text_in | `TextIn` | the input translator, replaced on a seek |
 | eof_cr | bool, False | a last line with no newline has had its CR supplied |
 | last_raw | int, 10 | the last raw byte read, to know whether the file ended in a line end |
@@ -274,10 +263,12 @@ bare status.
 
 ### `parse_mode(m)`
 
-`"r"`, `"w"`, `"a"` or `"u"`, each with an optional `b`: returns `(mode,
-binary)`. `None` or empty means `r`; case does not matter; every `b` is
-removed; any other letter raises `ChannelError("Mode must be r, w, a or
-u (+b)", "Q")`. The ROM sends `r` when the statement gives no mode.
+`"r"`, `"w"`, `"a"` or `"u"`, each with an optional `b`, or `"w"` or `"a"` with
+a `z` (text in zmakebas form, #525): returns `(mode, binary, z)`. `None` or
+empty means `r`; case does not matter; every `b` and `z` is removed; any other
+letter raises `ChannelError("Mode must be r, w, a or u (+b), or wz, az", "Q")`,
+and `z` with `r`, `u` or `b` is Q too. `RD_RCHOPEN` refuses `z` for an `r:`
+file, whose text the ROM writes itself. The ROM sends `r` when the statement gives no mode.
 
 ## The table
 
@@ -297,7 +288,7 @@ Open channels by stream number. `fs` provides the file access: `exists(p)`,
 
 Opens `path` on `stream`. `parse_mode`; a `reclen` below 0 or above
 `MAX_RECLEN` raises `("Record length 1-254", "Q")` (the message says 1,
-but 0 passes: it means a stream). Any entry the stream had is dropped
+but 0 passes: it means a stream); a `z` mode with a record length is Q. Any entry the stream had is dropped
 first, so a stream orphaned by NEW or a reset on the 2068 costs nothing.
 `r`: the file must exist (`("Not found", "F")`), position 0. `w`:
 `fs.write(path, 0, b"", True)` creates or empties it, position 0. `a` and
@@ -361,10 +352,15 @@ has an entry and `Channel.in_memory` says so. `SD_NEEDED`, `CH_WRITE` and
 `CH_READ` ask it, so writing to or reading from such a stream never mounts,
 waits for, or needs the card.
 
+### `Channels._line(self, ch, data)`
+
+Adds what was printed to `ch.line` through `text_out` (keywords spelled out,
+color codes dropped, CR → `\n`), first taking off what it replaces
+(`TextOut.back`).
+
 ### `Channels._command(self, ch, data)`
 
-The bytes printed to an `x:` stream: through `text_out` (keywords spelled
-out, control codes dropped, CR → `\n`) onto `ch.line`. For each complete
+The bytes printed to an `x:` stream: `_line`. For each complete
 line: decoded and stripped; a blank one (`PRINT #4` alone) runs nothing.
 Otherwise the last answer goes first (`mem` empty, `pos` 0, a fresh
 `TextIn`, `eof_cr` false, `last_raw` 10), then `mem = ch.run(text)`. So if
@@ -451,7 +447,7 @@ from `pos + fill` to the record's end; moves `pos` on by `reclen`; clears
 
 `TAB n`. On a record file an open record is closed first. `n == 0` sets
 `query` and leaves the position: the next read is a count. Otherwise
-`query` is cleared and `pos = (n - 1) * (reclen or 1)`: record `n` of a
+`query` is cleared, the text starts a new line (`TextOut.newline`) and `pos = (n - 1) * (reclen or 1)`: record `n` of a
 record file, byte `n` of a stream, both 1-based (spec §4b). A fresh
 `TextIn`, `eof_cr` false and `last_raw` 10, so what was read ahead is
 forgotten; the ROM does the same on its side (`CH_OUT` clears its input
@@ -462,11 +458,11 @@ buffer on a 23).
 Bytes to store (no TAB among them) at the channel's position. A command
 channel (`x:`): to `_command`, before the mode test. Mode `r`:
 dropped — INPUT #'s prompt items go to the stream too (spec §4b). A speech
-channel: the bytes go through `text_out` (keywords spelled out, control
-codes dropped, CR → `\n`) onto `ch.line`, and `_speak` says each line now
+channel: `_line`, and `_speak` says each line now
 complete; nothing else applies. After
 `TAB 0`: `("TAB 0 is only for reading", "Q")`. A stream: the bytes
-(binary) or `text_out.feed(data)` (text) are written at `pos`, which
+(binary) or `text_out.feed(data)` (text) are written at `pos`, less
+`text_out.back` for text that replaces the end of the last write; `pos`
 advances. A record file: `_split_cr` cuts the data at each CR; a CR opens
 an empty record if none is open (`PRINT #4;TAB n` with no items) and ends
 it with `_end_record`; other parts are translated, and a part that would

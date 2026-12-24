@@ -156,6 +156,7 @@ file back when it changed anything; `PICO_STATUS` is built from what
 | PRINTER_AUTOLF | bool | `false` | the virtual printer ends lines with CR+LF from power-on. Both boards | `TS2068_IO` → `PRT.autolf` | `LOAD_CONFIG` (default, or a bad value replaced); `tpi:autolf` changes `PRT` only, not the file |
 | PRINTER_AUTOPG | bool | `false` | the virtual printer adds a form feed every page length from power-on. Both boards | `TS2068_IO` → `PRT.autopg` | as `PRINTER_AUTOLF` (`tpi:autopg`) |
 | PRINTER_SIZE | list of two ints, 0–255 each | `[80, 72]` | the virtual printer's columns (0: never wrap) and lines per page (0: no form feeds) from power-on. Both boards | `TS2068_IO` → `PRT.cols`, `PRT.lines` | as `PRINTER_AUTOLF` (`tpi:prnsz`) |
+| PRINTER_STYLE | str | `"zmakebas"` | the form of LPRINT and LLIST text: `"zmakebas"` or `"plain"`. Both boards | `TS2068_IO` → `PRT.text.z` | `LOAD_CONFIG` (default, or a bad value replaced), `PRN_STYLE` (`tpi:prnstyle`) |
 | PRINTER_BMP | list of two ints | `[512, 384]` | the size of COPY pictures from power-on: a width in `BMP_WIDTHS`, a height in `BMP_HEIGHTS`. Both boards | `TS2068_IO` → `bmp_size` | as `PRINTER_AUTOLF` (`tpi:bmp`) |
 
 **The one-shot boot.** `tpi:boot CODE m,s` writes `ROM_SLOT = s` and
