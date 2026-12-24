@@ -1,6 +1,6 @@
 # channels.py — `OPEN #` channels: streams, records, text conversion
 
-Source: [`src/TS/channels.py`](../../../src/TS/channels.py) (557 lines).
+Source: [`src/TS/channels.py`](../../../src/TS/channels.py) (650 lines).
 
 The Pico half of `OPEN #n,"f:name"`, `OPEN #n,"d:spec"`, `OPEN #n,"x:"`
 (commands, #404) and, on the v3 card, `OPEN #n,"v:"` (speech). The ROM's
@@ -42,14 +42,15 @@ memory like a `d:` listing.
 
 | Lines | What |
 |---|---|
-| 29–50 | `TOKENS`, `EXTRA`, `POUND`, `keyword` — the 2068's keywords by code |
-| 53–100 | `TextOut` — 2068 output bytes to text-file bytes |
-| 103–160 | `LATIN1`, `UTF8`, `TextIn` — text-file bytes to 2068 input bytes |
-| 163–182 | `utf8_len` |
-| 185–210 | `Channel` — one stream's state |
-| 213–228 | `ChannelError`, `MAX_RECLEN`, `parse_mode` |
-| 231–550 | `Channels` — the table and every operation on it |
-| 553–579 | `_split_cr`, `_one_line` |
+| 30–51 | `TOKENS`, `EXTRA`, `POUND`, `keyword` — the 2068's keywords by code |
+| 54–108 | `TextOut` — 2068 output bytes to text-file bytes |
+| 111–162 | `Listing` — spots a program line LIST # sends, whose own TAB is not a seek |
+| 165–222 | `LATIN1`, `UTF8`, `TextIn` — text-file bytes to 2068 input bytes |
+| 225–244 | `utf8_len` |
+| 247–275 | `Channel` — one stream's state |
+| 278–293 | `ChannelError`, `MAX_RECLEN`, `parse_mode` |
+| 296–621 | `Channels` — the table and every operation on it |
+| 624–650 | `_split_cr`, `_one_line` |
 
 ## The keywords
 
@@ -72,20 +73,22 @@ never printed.
 `Channel`, created in `Channel.__init__`; stateful, because a control
 code's parameters can arrive in the next `tpi:chwr`. The rules (its
 docstring): keywords are spelled out with spaces around them as LIST shows
-them; the comma control (6) becomes spaces to the next 16-column stop; INK
-… OVER (one parameter) and AT / TAB (two) are dropped with their
-parameters; other control codes are dropped; block graphics and UDGs
+them; the comma control (6) becomes spaces to the next 16-column stop; TAB
+(23, low, high) becomes spaces to its column; INK … OVER (one parameter)
+and AT (two) are dropped with their parameters; other control codes are dropped; block graphics and UDGs
 become `?`.
 
 `PARAMS = {16: 1, 17: 1, 18: 1, 19: 1, 20: 1, 21: 1, 22: 2, 23: 2}` — the
-number of parameter bytes after each control code. 23 (TAB) never reaches
-`TextOut` from `Channels.write`, which takes it as the seek escape first
-(`PROTOCOL.md` §13, "Byte 23 in a channel write is always a TAB").
+number of parameter bytes after each control code. 23 (TAB) reaches
+`TextOut` from `Channels.write` only when it is stored inside a program
+line that LIST # sent (`Listing`, #529); any other is the seek escape and
+is taken first (`PROTOCOL.md` §13).
 
 ### `TextOut.__init__(self)`
 
-`skip` (int, 0): parameter bytes still to drop. `col` (int, 0): the
-column, for the comma control. `last` (str, `"\n"`): the last character
+`skip` (int, 0): parameter bytes still to drop. `tab` (bool, False): the
+next one is a TAB's column. `col` (int, 0): the
+column, for the comma control and TAB. `last` (str, `"\n"`): the last character
 put, for the space before a keyword.
 
 ### `TextOut._put(self, out, s)`
@@ -96,7 +99,9 @@ resetting it at `"\n"`, and records the last character.
 ### `TextOut.feed(self, data)`
 
 Translates one chunk and returns `bytes`. For each byte: while `skip` is
-set, drop it; 13 → `"\n"`; a code in `PARAMS` → set `skip`; 6 → `16 - col
+set, drop it, but if `tab` is set it is TAB's low byte *n*: clear `tab`
+and put `(n - col) % 32` spaces; 13 → `"\n"`; a code in `PARAMS` → set
+`skip`, and `tab` for 23; 6 → `16 - col
 % 16` spaces; `POUND` → `"£"`; 12, 123–127 or ≥ A5h → `keyword(b)` with a
 leading space unless the last character was a space or newline, and a
 trailing space; 32–122 → the character; ≥ 128 (below A5h) → `?`; anything
@@ -107,11 +112,65 @@ Pinned by `channels_hosttest.py`: a LIST line comes out as `  10 PRINT
 with their parameters, also when split across chunks; pound becomes UTF-8
 and graphics `?`; code 123 is `ON ERR `.
 
+The TAB count is taken modulo 32 because the 2068's own TAB prints that
+many spaces on its 32-column line: a column already passed is reached on
+the next screen row. The file's line isn't cut there, so a program line
+stays one line of text.
+
 Beware: 123–127 are spelled as keywords on the way out but kept as bytes on
 the way in (`TextIn`), so text written with `PRINT #4;"a|b"` reads back as
 `a STICK b`. That is what the 2068 itself prints for `|` (the note on
 `UNSHOWABLE` in [catalog.md](catalog.md)); byte-for-byte round trips need
 binary mode.
+
+### `Listing`
+
+Tells a program line sent by `LIST #` from anything else printed to the
+stream, so that a TAB code stored in the line (in a string or a `REM`) is
+not taken as `PRINT #4;TAB n` (#529: the listing went on from byte *n* and
+overwrote the start of the file, with 0 OK; a TAB 0 stopped it with Q). The
+two are the same bytes on the wire. What differs is what comes before:
+LIST starts a line with its number, right-aligned in four columns, then `>`
+if it is the current line, and the statement starts with a keyword's code.
+PRINT sends a number as digits too, but no keyword code after it, so
+`PRINT #4;2026;TAB 100;"x"` is still a position. One per `Channel` that is
+a `w` or `a` file with no record length; `u`, record files and the channels
+with no file have none, and there a 23 is always a TAB.
+
+Not covered: a TAB stored between the line number and the first keyword.
+It can't be told from `PRINT #4;2026;TAB n` and is still a position.
+
+`PARAMS` is `TextOut.PARAMS`, the parameter bytes after each control code.
+
+### `Listing.__init__(self)`
+
+Calls `reset`.
+
+### `Listing.reset(self)`
+
+The start of a line. `n` (int, 0): columns of the line number seen so far,
+4 once it is complete, −1 when this can't be a program line. `digits`
+(bool, False): its first digit has come, so a space no longer fits.
+`inside` (bool, False): a keyword has followed the number, so this is a
+program line up to its CR. `skip` (int, 0): a control code's parameters
+still to come. Called at each CR and by `Channels.write` after a seek.
+
+### `Listing.owns(self, b)`
+
+Takes the next byte printed and says whether it belongs to a program line
+(or is a control code's parameter), so `Channels.write` must store it as it
+is. A parameter is counted down and owned, whatever its value: a TAB 13 is
+not a CR, and the 23 in AT 23,0 is not a TAB. A CR resets. Inside a line
+every byte is owned, and a code in `PARAMS` sets `skip`. Before that the
+answer is False, and the byte only moves the state on: up to three leading
+spaces, then digits, to four columns; then a keyword's code (`keyword(b)`)
+sets `inside`; a color code (16–21) is passed over with its parameter, as
+are a space, `:` and `>`; anything else rules the line out.
+
+Pinned by `channels_hosttest.py`'s `listing_tab`: TAB 16, 8, 13, 23 and 0
+in a line, whole and split across writes; mode `a`; binary unchanged; the
+`>` of the current line; TAB after a number, after text like a line's
+number and after a listing still a position; record files and `u` as before.
 
 ## Text from a Mac or a PC
 
@@ -180,6 +239,7 @@ written by the `Channels` methods.
 | text_in | `TextIn` | the input translator, replaced on a seek |
 | eof_cr | bool, False | a last line with no newline has had its CR supplied |
 | last_raw | int, 10 | the last raw byte read, to know whether the file ended in a line end |
+| listing | `Listing` or None | a `w` or `a` file with no record length: spots program lines, whose own TABs are data; None for every other channel |
 | tab | list or None, None | the TAB bytes still to come after a 23: a list collecting them across calls |
 | fill | int or None, None | bytes written into the open record; None when no record is open |
 | query | bool, False | `TAB 0` seen: the next read returns a count |
@@ -420,7 +480,9 @@ stored in a record.
 What BASIC printed to the stream, with TAB as 23, low, high. Scans the
 bytes: while `ch.tab` is collecting, the byte joins it and the second one
 completes `n = lo | hi << 8` for `_seek` (on a speech or command channel
-the TAB is dropped: there is no position); a 23 sends the run so far to
+the TAB is dropped: there is no position) and resets `ch.listing`; a byte
+that `ch.listing.owns` joins the run, 23 or not (a program line from
+LIST #, #529); any other 23 sends the run so far to
 `_data` and starts collecting; any other byte joins the run; the final run
 goes to `_data`. The TAB's bytes may arrive in later calls (pinned: `TAB
 15` sent one byte per chunk). Called by `CH_WRITE`. Pinned by `stage2`:

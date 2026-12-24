@@ -12,7 +12,8 @@
 # with a record length is a record file: TAB n is record n (1-based), a PRINT
 # fills one record (a CR closes it and pads the rest), a read returns exactly one
 # record and a CR, and TAB 0 asks for the record count. Without one it is a
-# stream: TAB n is byte n.
+# stream: TAB n is byte n. The exception is a TAB stored inside a program line that
+# LIST #4 sends to a w or a stream: that one belongs to the listing (#529).
 # Stage 3 (spec §4): OPEN #n,"d:pattern" is a directory listing, held in memory:
 # one name per line (a directory's ends in '/'), TAB 0 the number of names.
 # The v3 card's speech (#375): OPEN #n,"v:" is write-only, with no file: each
@@ -54,8 +55,10 @@ class TextOut:
     """2068 output bytes -> text-file bytes (UTF-8, LF line ends).
 
     Keywords are spelt out with spaces around them as LIST shows them; the
-    comma control (6) becomes spaces to the next 16-column stop; INK..OVER (one
-    parameter) and AT / TAB (two) are dropped with their parameters; other
+    comma control (6) becomes spaces to the next 16-column stop; TAB (23, low,
+    high), which only a program line's own TAB brings here (Listing), becomes
+    the spaces the ROM prints for it: on to column n of the 2068's 32; INK..OVER
+    (one parameter) and AT (two) are dropped with their parameters; other
     control codes and graphics are dropped (graphics become '?').
     Stateful: a control code's parameters can arrive in the next chunk."""
 
@@ -63,6 +66,7 @@ class TextOut:
 
     def __init__(self):
         self.skip = 0
+        self.tab = False                             # the next byte is TAB's column
         self.col = 0
         self.last = "\n"
 
@@ -80,11 +84,15 @@ class TextOut:
         for b in data:
             if self.skip:
                 self.skip -= 1
+                if self.tab:
+                    self.tab = False
+                    self._put(out, " " * ((b - self.col) % 32))
                 continue
             if b == 13:
                 self._put(out, "\n")
             elif b in self.PARAMS:
                 self.skip = self.PARAMS[b]
+                self.tab = b == 23
             elif b == 6:
                 self._put(out, " " * (16 - self.col % 16))
             elif b == POUND:
@@ -98,6 +106,60 @@ class TextOut:
                 self._put(out, "?")                  # block graphics, UDGs
             # anything else (<32): dropped
         return bytes(out)
+
+
+class Listing:
+    """Spots the program lines LIST # sends in what is printed to a stream, so
+    that a TAB code stored in one isn't taken as PRINT #4;TAB n (#529).
+
+    LIST starts a line with its number, right-aligned in four columns, and '>'
+    if it is the current line; the statement starts with a keyword's code.
+    PRINT sends digits for a number too, but not a keyword's code after them,
+    so PRINT #4;2026;TAB 100 is still a position. Only spaces, colons and
+    colour codes (with their parameter) may come between the two."""
+
+    PARAMS = TextOut.PARAMS
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.n = 0                                   # columns of the number seen; 4: all; -1: no listing
+        self.digits = False                          # ... its first digit is in
+        self.inside = False                          # past the first keyword: a program line
+        self.skip = 0                                # a control code's parameters still to come
+
+    def owns(self, b):
+        """Take the next byte printed. Is it part of a program line (so a 23
+        is the line's own TAB, or another code's parameter)?"""
+
+        if self.skip:
+            self.skip -= 1
+            return True
+        if b == 13:
+            self.reset()
+            return False
+        if self.inside:
+            self.skip = self.PARAMS.get(b, 0)
+            return True
+        if self.n < 0:
+            return False
+        if self.n < 4:
+            if 48 <= b <= 57:
+                self.n += 1
+                self.digits = True
+            elif b == 32 and self.n < 3 and not self.digits:
+                self.n += 1
+            else:
+                self.n = -1
+            return False
+        if keyword(b):
+            self.inside = True
+        elif 16 <= b <= 21:
+            self.skip = 1
+        elif b not in (32, 58, 62):                  # space, ':', '>'
+            self.n = -1
+        return False
 
 
 # Text from a Mac or a PC is UTF-8 or (older files) Latin-1. One byte >= 80h
@@ -193,6 +255,9 @@ class Channel:
         self.text_in = TextIn()
         self.eof_cr = False                          # a last line without a newline got its CR
         self.last_raw = 10
+        self.listing = None                          # Listing: a w or a stream file, not records
+        if path is not None and mode in ("w", "a") and not reclen:
+            self.listing = Listing()
         self.tab = None                              # TAB bytes still to come: a list
         self.fill = None                             # bytes in the open record, None: none open
         self.query = False                           # TAB 0: the next read is the count
@@ -448,9 +513,11 @@ class Channels:
             ch.fill = fill + len(out)
 
     def write(self, stream, data):
-        """What BASIC printed to the stream: data, and TAB as 23, low, high."""
+        """What BASIC printed to the stream: data, and TAB as 23, low, high.
+        A 23 inside a program line that LIST # sent is data (Listing)."""
 
         ch = self._get(stream)
+        lst = ch.listing
         run = bytearray()
         for b in data:
             if ch.tab is not None:
@@ -460,6 +527,10 @@ class Channels:
                     ch.tab = None
                     if ch.say is None and ch.run is None:
                         self._seek(ch, n)            # TAB means nothing to speech or x:
+                    if lst:
+                        lst.reset()
+            elif lst and lst.owns(b):
+                run.append(b)
             elif b == 23:
                 if run:
                     self._data(ch, run)

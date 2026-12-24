@@ -1237,7 +1237,8 @@ unknown command) becomes its report (Q; `dir` with no card J), an
 answered J. `SD_NEEDED` let the command through without a card for the
 same reason. Otherwise:
 `CH_CALL(CHANNELS.write, stream, data)` mounts the card, stores the bytes
-at the stream's position with the TAB escape (23, lo, hi) honored and
+at the stream's position with the TAB escape (23, lo, hi) honored (but not one
+inside a program line from LIST #) and
 text translated, and gives the card back; a stream that is not open is
 `O` → J, `TAB 0` followed by data or a record overrun `Q`.
 `CH_REPLY(st)`. Output to a read stream is accepted and dropped — INPUT #'s

@@ -152,7 +152,7 @@ commands need ROM 2.5's mover, refused from any ROM that sends less than 25h ([f
 | `src/TS/tspico.py` | 7,269 | the dispatcher, every command, messages, files, SD state | seven `tspico-*.md` chapters |
 | `src/TS/tspico_io.py` | 2,919 | PIO programs, FIFO helpers, DMA, LOAD, SAVE, ZX48 transfers | [pio.md](firmware/pio.md), [tspico_io.md](firmware/tspico_io.md) |
 | `src/TS/sdcard.py` | 536 | the SPI SD driver | [sdcard.md](firmware/sdcard.md) |
-| `src/TS/channels.py` | 449 | `OPEN #` channels | [channels.md](firmware/channels.md) |
+| `src/TS/channels.py` | 650 | `OPEN #` channels | [channels.md](firmware/channels.md) |
 | `src/TS/catalog.py` | 313 | names, wildcards, listings | [catalog.md](firmware/catalog.md) |
 | `src/TS/ramdisk.py` | 530 | the Megabank's RAM disk (`r:`), v3 only | [ramdisk.md](firmware/ramdisk.md) |
 | `src/TS/printer.py` | 243 | the virtual printer | [printer.md](firmware/printer.md) |
