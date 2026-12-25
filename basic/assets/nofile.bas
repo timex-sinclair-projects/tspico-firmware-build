@@ -97,11 +97,13 @@
   860 IF a$<>"y" AND a$<>"Y" THEN GO TO 30
   870 CLS 
   871 PRINT INVERSE 1;" Return to TS2068 mode "
-  872 PRINT '"After pressing Enter:"
-  874 PRINT '"1. Press TS-Reset"'"2. Enter: OUT 14,14"
-  878 INPUT "Press Enter to do OUT 244,0:";a$
-  880 PRINT '' INVERSE 1;"Press TS-Reset"''"then OUT 14,14"
-  882 OUT 244,0
+  872 PRINT '"After pressing Enter, press"
+  874 PRINT "TS-Reset even if you see the"
+  875 PRINT "TS-Pico copyright just in case."
+  878 INPUT "Press Enter to do OUT 14,14 and then OUT 244,0:";a$
+  880 PRINT '' INVERSE 1;"Press TS-Reset"
+  882 OUT 14,14
+  884 OUT 244,0
   890 STOP 
   900 FOR i=1 TO 100
   910 NEXT i
