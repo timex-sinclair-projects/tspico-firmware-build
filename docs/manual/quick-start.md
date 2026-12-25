@@ -212,7 +212,8 @@ Now every `LOAD` reads the mounted file, as it would a tape: `LOAD "name"`, `LOA
 mounted file, and `SAVE "tpi:close"` ejects it.
 
 **With nothing mounted**, `LOAD ""` loads the TS-Pico's menu: **P** picks a file from any folder
-and loads it, **F** starts the TS-Pico Commander file manager, and **H** shows the help.
+and loads it, **F** starts the TS-Pico Commander file manager, **Z** switches to ZX Spectrum
+mode, and **H** shows the help.
 
 **Saving.** `SAVE "mygame"` writes `mygame.tap` in the current folder. Press **ENTER** at
 `Start tape, then press any key.`; it replaces a file of the same name without asking.
