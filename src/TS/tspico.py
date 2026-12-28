@@ -5878,8 +5878,9 @@ def GETHELP(pre, cmd):                                                 # Shows T
                             # Written on a Mac/PC: what the 2068 can't print
                             # as itself (control chars, |, ~, >127) shows as '?'
                             # but keep line ends.
-                            msg = "".join(c if c in "\r\n" else catalog.screen_text(c)
-                                          for c in help.read())
+                            #msg = "".join(c if c in "\r\n" else catalog.screen_text(c)
+                            #              for c in help.read())
+                            msg = "".join(c for c in help.read()) # Let SEND_MSG2 do the filtering
                     except:
                         msg = "Failed to read help file: %s" % hname
                         st = _2_R_Tape_load
@@ -5937,8 +5938,6 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('An fspec can use ? and * to')
         M.append('match multiple files:')
         M.append('  "foo.*", "*.tap", "fo?.tap"')
-        #M.append(BLUE_ + 'CAT ">"    ' + PLAIN_ + '  List of mounted tap')
-        #M.append(BLUE_ + 'CAT "x.tap"' + PLAIN_ + '  List of other tap')
         M.append(CYANP_ + '-------- Mount a File ----------' + PLAIN_)
         M.append(BLUE_ + 'LOAD "tpi:fname"' + PLAIN_ + '  Mount by name')
         M.append(BLUE_ + 'LOAD "tpi:nn"   ' + PLAIN_ + '  Mount by index')
@@ -5949,11 +5948,11 @@ def GETHELP(pre, cmd):                                                 # Shows T
 
         M.append(CYANP_ + '------ LOAD From Mounted -------' + PLAIN_)
         M.append(PLAIN_ + 'Use LOAD as with tape for .tap:')
-        M.append(BLUE_ + '  LOAD ""  or LOAD "name"' + PLAIN_ + " etc.")
+        M.append('  ' + BLUE_ + 'LOAD ""  or LOAD "name"' + PLAIN_ + " etc.")
         M.append('Use SAVE/VERIFY/MERGE also, as')
         M.append('well as with CODE, DATA, LINE,')
         M.append('and SCREEN$ options.')
-        M.append('List the files inside: ' + BLUE_ + 'CAT ">"' + PLAIN_)
+        M.append('List the files inside:  ' + BLUE_ + 'CAT ">"' + PLAIN_)
         M.append('Inside another: ' + BLUE_ + 'CAT "fname.tap"' + PLAIN_)
         M.append('For .dck/.rom/.bin, use ' + BLUE_ + 'LOAD ""' + PLAIN_)
         M.append('to start the DCK or ROM loader.')
@@ -5966,26 +5965,17 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append(BLUE_ + 'FORMAT ":label"' + PLAIN_ + '   Label SD card')
         M.append(BLUE_ + 'ERASE "fspec"  ' + PLAIN_ + '   Erase file(s)')
         M.append(BLUE_ + 'LIST "fname"   ' + PLAIN_ + '   Display a file')
-        #M.append(BLUE_ + 'OPEN #s,"f:fname","r/w/u/[b]' + PLAIN_ + '  Save to file')
-        M.append(BLUE_ + 'SAVE "f:fname"...' + PLAIN_ + ' Save to file')
-        M.append(BLUE_ + 'LOAD "f:fname"...' + PLAIN_ + ' Load from file')
+        M.append(BLUE_ + 'SAVE "f:fname"...' + PLAIN_ + ' SAVE to file')
+        M.append(BLUE_ + 'LOAD "f:fname"...' + PLAIN_ + ' LOAD from file')
         M.append(CYANP_ + '-------- Other Commands --------' + PLAIN_)
         M.append(BLUE_ + 'SAVE "tpi:sdcard/tape"' + PLAIN_ + '    Select')
-        #                 0123456789012345678901              2345678901
-        #                 01234567890123456789012345678901
         M.append(        '  SAVE/LOAD to use SD card/tape')
-        #M.append(BLUE_ + 'SAVE "tpi:tape"  ' + PLAIN_ + '  Use tape port')
-        #M.append('  SAVE/LOAD using the tape ports')
         M.append(BLUE_ + 'SAVE "tpi:ts2040/picopt"' + PLAIN_ + '  Select')
         M.append(        '  printing to hardware/TS-Pico')
-        M.append(BLUE_ + 'SAVE "tpi:zx48"  ' + PLAIN_ + '  Spectrun mode')
-#        M.append('  Start Spectrum mode')
-        #M.append(BLUE_ + 'SAVE "tpi:verbose on/off"' + PLAIN_)
-        #                 0123456789012345678901234       5678901
+        M.append(BLUE_ + 'SAVE "tpi:zx48"' + PLAIN_ + '    Spectrum mode')
         M.append(BLUE_ + 'SAVE "tpi:verbose on/off"' + PLAIN_)
         M.append('  Show verbose command results.')
         M.append(BLUE_ + 'SAVE "tpi:info"' + PLAIN_ + ' TS-Pico sys info')
-        #                 012345678901234              56789012345678901
         M.append(BLUE_ + 'LOAD ""' + PLAIN_ + ' w/no mount=>Nofile! menu')
         M.append(CYANP_ + '------- Topics for More --------' + PLAIN_)
         M.append('  - boot        - Mounting')
@@ -6001,8 +5991,6 @@ def GETHELP(pre, cmd):                                                 # Shows T
         M.append('native-files, ts-pico, mounting')
         
         if EXT_SA_FUNCT:
-            M.append('')
-            
             M.append('')
             M.append('External commands loaded are:')
             for e in EXT_SA_FUNCT:
