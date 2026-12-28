@@ -2614,6 +2614,7 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
     scroll = "Scroll? (Y/n)"
     paper = 8
     ink   = 8
+    emphasis = False
 
     s = len(scroll) + 6
     n = len(msg)
@@ -2738,6 +2739,18 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                 i += 1
             elif msg[i+1] == '\\': # Escaped backslash (\\)
                 i += 1
+            elif msg[i+1] == '`': # \` Starts/stops "emphasis" (blue on white)
+                emphasis = not emphasis
+                if emphasis:
+                    ink   = 0x01
+                    paper = 0x07
+                else:
+                    ink   = 0x08
+                    paper = 0x08
+                wrt(0x10)
+                wrt(ink)
+                wrt(0x11)
+                wrt(paper)
             c += 1
 
         else:
