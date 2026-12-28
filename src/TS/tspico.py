@@ -5845,6 +5845,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
     par1, par2 = PARAMS(pre)
     st = _1_OK
     lv = 2
+    msg = ""
     fn86open = False
 
     if par1 != 0 or par2 > 2:
@@ -5863,7 +5864,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
                 msg = "No previous See Also help topics"
             else:
                 # See alsos found. Present as a ListMenu
-                # We tellListMenu to start the Fn 0x86 session but not end it
+                # We tell ListMenu to start the Fn 0x86 session but not end it
                 isel = ListMenu(SeeAlso, "See Also:", "Topic", "Go to topic", "Going to: ", endFunction86=False)
                 fn86open = True
                 LOG("Topic selection: %d" % isel, 0)
