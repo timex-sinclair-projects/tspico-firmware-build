@@ -2584,13 +2584,19 @@ def SEND_STATUS(st: int):                                                       
     CMD_DRAIN()
 
 
-def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False, seeAlso = False):          # Sends a SCROLLING status message 
-                                                                                              # once a command is finished
+def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False, seeAlsos = False, startFn86 = True):     # Sends a SCROLLING status message 
+                                                                                                            # once a command is finished
     # msg: a string of the message (no bytearrays)
     # st:  report status
+    # colour: Process color attribute control characters
+    # seeAlsos: Look for "See also: " at the start of lines and keep a list of
+    #          the listed topics in array SeeAlso.
+    # startFn86: False if the caller has started the Fn 0x86 session so we don't
+    #            need to, but we will end it.
 
     global MQ
     global TSP
+    global SeeAlso
     
 
     TLM("SEND_MSG2 enter", "msg_len=%d st=%d expand=%s rom_ver=%s" % (
@@ -2614,7 +2620,7 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False, seeAlso = Fal
     scroll = "Scroll? (Y/n)"
     paper = 8
     ink   = 8
-    SA = []
+    SeeAlso = []
 
     s = len(scroll) + 6
     n = len(msg)
@@ -2640,285 +2646,237 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False, seeAlso = Fal
     ob = bytearray()
     wrt = ob.append
 
-    wrt(FN_PRINT_LOOP)  # 0x86 PRINT STRING WITH LOOP (this IS the D-block status)
-    wrt(st)     # BASIC return code
+    if startFn86:
+        wrt(FN_PRINT_LOOP)  # 0x86 PRINT STRING WITH LOOP (this IS the D-block status)
+        wrt(st)     # BASIC return code
     wrt(0x0D)   # Start on a new line
 
     CMD_RX_FLUSH()              # stray keystrokes (a BREAK among them raises CmdAbort)
 
     TLM("SEND_MSG2 inline-wrt start", "header+MQ_READY done")
 
-    while n > 0:
-        
-        wrt(0x0D)   # Start with a blank line we don't count
-        c = 0       # char count
-        l = 0       # line count
-        ll = 21     # initial line limit
-        nl = False  # the line was ended by a CR or LF in msg (not by column 32)
-        i = -1
-        istart = 0  # Start of current line in msg[]
+    wrt(0x0D)   # Start with a blank line we don't count
+    c = 0       # char count
+    l = 0       # line count
+    ll = 21     # initial line limit
+    nl = False  # the line was ended by a CR or LF in msg (not by column 32)
+    i = -1
+    istart = 0  # Start of current line in msg[]
 
-        while i < n - 1:
+    while i < n - 1:
 
-            i += 1
-            ch = ord(msg[i])
+        i += 1
+        ch = ord(msg[i])
 
-            if ch < 32:
+        if ch < 32:
 
-                if ch == 0x0D: # CR, Timex EOL
-                    if i+1 < n and msg[i+1] == '\n': # CR+LF, PC EOL
-                        i += 1
-                    c = 32
-                    nl = True
-
-                elif ch == 0x0A: # LF, Unix/Mac EOL
-                    ch = 0x0D
-                    c = 32
-                    nl = True
-
-                elif ch == 0x08: # Backspace
-                    if l > 0 or c > 0:
-                        if c == 0:
-                            c = 31
-                            l -= 1
-                        else:
-                            c -= 1
-                    else:
-                        continue
-
-                elif ch >= 0x10 and ch <= 0x15:
-                    # INK, PAPER, FLASH, BRIGHT, INVERSE, OVER and a value RST
-                    # 10h takes: kept, zero width, in a message built with colour
-                    # codes (see INK_). ROM 2.3's string reader passes a code's
-                    # value byte whatever it is (#228), so 0 and 3 are fine; ROM
-                    # 2.2 took them for the end of the page or loop. A value RST
-                    # 10h refuses (Report K mid-text), and every code in other
-                    # text, is dropped with its value byte.
+            if ch == 0x0D: # CR, Timex EOL
+                if i+1 < n and msg[i+1] == '\n': # CR+LF, PC EOL
                     i += 1
-                    if colour and i < n and ord(msg[i]) in ATTR_VALUES[ch - 0x10]:
-                        wrt(ch)
-                        # Keep track of current INK and PAPER
-                        if ch == 0x10:
-                            ink = ord(msg[i])
-                        elif ch == 0x11:
-                            paper = ord(msg[i])
-                        ch = ord(msg[i])
-                        # Fall through to write 2nd attribute byte and check for EOL
-                    else:
-                        continue
+                c = 32
+                nl = True
 
+            elif ch == 0x0A: # LF, Unix/Mac EOL
+                ch = 0x0D
+                c = 32
+                nl = True
+
+            elif ch == 0x08: # Backspace
+                if l > 0 or c > 0:
+                    if c == 0:
+                        c = 31
+                        l -= 1
+                    else:
+                        c -= 1
                 else:
-                    ch = 0x3F   # '?'
-                    c += 1
+                    continue
 
-            elif ch >= 124:
-
-                if ch > 127:
-                    ch = 63
-                    c += 1
-                elif expandKeywords:
-                    # The 2068 prints codes 124 and 126 as keywords, so the column
-                    # counter must advance by the printed width. 124 is STICK and
-                    # 126 is FREE: the ROM's keyword table runs ... DELETE, ON ERR
-                    # (123), STICK (124), SOUND (125), FREE (126), RESET (127)
-                    # (docs/rom-analysis/ERROR_TRAPPING.md; xchr() agrees). With
-                    # their spaces that is " STICK " = 7 and " FREE " = 6. These two
-                    # widths were swapped until the 2026-09-30 audit (Ryan's
-                    # comments had 124 as FREE), so each one in a listing put the
-                    # line count a column out.
-                    if ch == 124:
-                        c += 7                               # " STICK "
-                    elif ch == 126:
-                        c += 6                               # " FREE "
-                    else:
-                        c += 1
+            elif ch >= 0x10 and ch <= 0x15:
+                # INK, PAPER, FLASH, BRIGHT, INVERSE, OVER and a value RST
+                # 10h takes: kept, zero width, in a message built with colour
+                # codes (see INK_). ROM 2.3's string reader passes a code's
+                # value byte whatever it is (#228), so 0 and 3 are fine; ROM
+                # 2.2 took them for the end of the page or loop. A value RST
+                # 10h refuses (Report K mid-text), and every code in other
+                # text, is dropped with its value byte.
+                i += 1
+                if colour and i < n and ord(msg[i]) in ATTR_VALUES[ch - 0x10]:
+                    wrt(ch)
+                    # Keep track of current INK and PAPER
+                    if ch == 0x10:
+                        ink = ord(msg[i])
+                    elif ch == 0x11:
+                        paper = ord(msg[i])
+                    ch = ord(msg[i])
+                    # Fall through to write 2nd attribute byte and check for EOL
                 else:
-                    c += 1
+                    continue
 
-            elif msg[i] == '\\' and i+1 < n: # Copyright (\*)
-                if msg[i+1] == '*':
-                    ch = 127
-                    i += 1
-                elif msg[i+1] == '\\': # Escaped backslash (\\)
-                    i += 1
+            else:
+                ch = 0x3F   # '?'
                 c += 1
 
+        elif ch >= 124:
+
+            if ch > 127:
+                ch = 63
+                c += 1
+            elif expandKeywords:
+                # The 2068 prints codes 124 and 126 as keywords, so the column
+                # counter must advance by the printed width. 124 is STICK and
+                # 126 is FREE: the ROM's keyword table runs ... DELETE, ON ERR
+                # (123), STICK (124), SOUND (125), FREE (126), RESET (127)
+                # (docs/rom-analysis/ERROR_TRAPPING.md; xchr() agrees). With
+                # their spaces that is " STICK " = 7 and " FREE " = 6. These two
+                # widths were swapped until the 2026-09-30 audit (Ryan's
+                # comments had 124 as FREE), so each one in a listing put the
+                # line count a column out.
+                if ch == 124:
+                    c += 7                               # " STICK "
+                elif ch == 126:
+                    c += 6                               # " FREE "
+                else:
+                    c += 1
             else:
                 c += 1
 
-            wrt(ch)
+        elif msg[i] == '\\' and i+1 < n: # Copyright (\*)
+            if msg[i+1] == '*':
+                ch = 127
+                i += 1
+            elif msg[i+1] == '\\': # Escaped backslash (\\)
+                i += 1
+            c += 1
 
-            # ─── A line is full at column 32 -- or past it ─────────────────────
-            # This used to be `if c == 32:`. A keyword is 6 or 7 columns wide, so
-            # one that starts at column 26-31 takes c from below 32 to above it
-            # without ever equalling 32: that line was never counted, c was never
-            # reset, and the rest of the message got no Scroll? prompt at all. The
-            # ROM wraps the keyword onto the next line itself, so for c > 32 the
-            # line is counted and the overflow carried over, and no CR is written
-            # (the print position is already on the next line). Found together
-            # with the width fix above (2026-09-30 audit).
-            if c >= 32:
-                if colour and i+2<n and msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15):
-                    continue # go around to check and print the codes, then back to here
-                l += 1
+        else:
+            c += 1
 
-                if c > 32:
-                    c -= 32                              # the part of the keyword that wrapped
+        wrt(ch)
+
+        # ─── A line is full at column 32 -- or past it ─────────────────────
+        # This used to be `if c == 32:`. A keyword is 6 or 7 columns wide, so
+        # one that starts at column 26-31 takes c from below 32 to above it
+        # without ever equalling 32: that line was never counted, c was never
+        # reset, and the rest of the message got no Scroll? prompt at all. The
+        # ROM wraps the keyword onto the next line itself, so for c > 32 the
+        # line is counted and the overflow carried over, and no CR is written
+        # (the print position is already on the next line). Found together
+        # with the width fix above (2026-09-30 audit).
+        if c >= 32:
+            if colour and i+2<n and msg[i+1] >= chr(0x10) and msg[i+1] <= chr(0x15):
+                continue # go around to check and print the codes, then back to here
+            l += 1
+
+            if c > 32:
+                c -= 32                              # the part of the keyword that wrapped
+            else:
+                c = 0
+
+                if nl:
+                    # The CR is already written; colour codes after it may
+                    # have deferred the count, so ch can be their value byte.
+                    if i == 0 or (i == 1 and msg[1] == '\n'): # CR at start of msg
+                        # Don't count an initial blank line
+                        l -= 1
                 else:
-                    c = 0
-
-                    if nl:
-                        # The CR is already written; colour codes after it may
-                        # have deferred the count, so ch can be their value byte.
-                        if i == 0 or (i == 1 and msg[1] == '\n'): # CR at start of msg
-                            # Don't count an initial blank line
-                            l -= 1
-                    else:
-                        # Line ended not from a newline ch
-                        if i + 1 < n:
-                            # Look for newline right after non-newline char at col 32 and skip it.
-                            # Here we have to check all line ending types when looking ahead.
-                            if msg[i+1] == '\r': # CR
-                                if i + 2 < n and msg[i+2] == '\n': # CR+LF
-                                    i += 1
+                    # Line ended not from a newline ch
+                    if i + 1 < n:
+                        # Look for newline right after non-newline char at col 32 and skip it.
+                        # Here we have to check all line ending types when looking ahead.
+                        if msg[i+1] == '\r': # CR
+                            if i + 2 < n and msg[i+2] == '\n': # CR+LF
                                 i += 1
-                            elif msg[i+1] == '\n': # LF
-                                i += 1
-                        wrt(0x0D)
-                    nl = False
+                            i += 1
+                        elif msg[i+1] == '\n': # LF
+                            i += 1
+                    wrt(0x0D)
+                nl = False
 
-                # Line starts in msg at istart. If we get to the end of a line and 
-                # it starts with "See also: ", we take msg[istart+10:i] as the
-                # referece list.
-                if msg[istart:istart+10] != "See also: ":
-                    istart = i + 1
-                else:
-                    #LOG("Got See Also: line %d" % l, 0)
-                    #LOG("Raw msg txt: '%s'" % msg[istart:i], 0)
-                    # Get references and clean up
-                    sa = "".join("" if c == " " else catalog.screen_name(c) for c in msg[istart+10:i])
-                    LOG("Cleaned topics:%s" % sa, 0) # debug
-                    # split it on commas
-                    SA = sa.split(',')
-                    if len(SA) > 0:
-                        # Keep istart as-is
-                        LOG("Topics:%s" % "/".join(SA), 0)
-                        # len(SA) > 0 will be checked at end
-                    else:
-                        # No topics listed, so restart for next line
-                        istart = i + 1
-                        
-                # Prompt at the page's end unless what's left fits on the line or
-                # two the screen can still scroll: under 34 characters AND at most
-                # one line break. Characters alone let a tail of short lines (help
-                # text, a listing ending in one-word rows) scroll the page off
-                # unread: 21 lines + 12 short ones printed 34 with no prompt
-                # (audit §4, "n > i + 34"; host check 2026-10-03).
-                if l == ll and (n > i + 34 or msg.count("\r", i + 1) + msg.count("\n", i + 1)
-                                - msg.count("\r\n", i + 1) > 1):
-                    # Scroll-prompt path (inline-wrt style).
-                    l = 0
-                    if colour:
-                        # Reset color for printing the scroll prompt
-                        for m in [0x11, 0x08, 0x10, 0x08]:
-                            wrt(m)
-                    for m in "(%2d%%) " % ((i * 100) // n):
-                        wrt(ord(m))
-                    for m in scroll:
-                        wrt(ord(m))
-                    wrt(STR_END)    # 0x00: end of this page
-                    CMD_SEND(ob, True)
-                    # ─── Issue #14: 0x86 bit-6 ack (PIO auto-busy variant) ─
-                    # When the Z80 sends the keypress (its OUT $0E for the
-                    # 'Y'/'N'/digit), the PIO automatically drops Y to 0
-                    # via the `mov(y, null)` after `push(noblock)` in
-                    # TS_IO_DUAL's z80_out path. So as soon as MQ.get()
-                    # returns we're already in BUSY state — no MQ_BUSY()
-                    # call needed here, no race to win.
-                    #
-                    # All we have to do is re-assert MQ_READY() before
-                    # pushing the first byte of the next page. That fires
-                    # the Z80's wait_bit6 exit with real data ready.
-                    # ──────────────────────────────────────────────────────
+            # Line starts in msg at istart. If we get to the end of a line and 
+            # it starts with "See also: ", we take msg[istart+10:i] as the
+            # referece list.
+            if msg[istart:istart+10] == "See also: ":
+                #LOG("Got See Also: line %d" % l, 0)
+                #LOG("Raw msg txt: '%s'" % msg[istart:i], 0)
+                # Get references and clean up
+                sa = "".join("" if c == " " else catalog.screen_name(c) for c in msg[istart+10:i])
+                LOG("Cleaned topics:%s" % sa, 0) # debug
+                # split it on commas
+                SeeAlso.append(sa.split(','))
+                LOG("Topics:%s" % "/".join(SeeAlso), 0)
+            # Restart for next line
+            istart = i + 1
+                    
+            # Prompt at the page's end unless what's left fits on the line or
+            # two the screen can still scroll: under 34 characters AND at most
+            # one line break. Characters alone let a tail of short lines (help
+            # text, a listing ending in one-word rows) scroll the page off
+            # unread: 21 lines + 12 short ones printed 34 with no prompt
+            # (audit §4, "n > i + 34"; host check 2026-10-03).
+            if l == ll and (n > i + 34 or msg.count("\r", i + 1) + msg.count("\n", i + 1)
+                            - msg.count("\r\n", i + 1) > 1):
+                # Scroll-prompt path (inline-wrt style).
+                l = 0
+                if colour:
+                    # Reset color for printing the scroll prompt
+                    for m in [0x11, 0x08, 0x10, 0x08]:
+                        wrt(m)
+                for m in "(%2d%%) " % ((i * 100) // n):
+                    wrt(ord(m))
+                for m in scroll:
+                    wrt(ord(m))
+                wrt(STR_END)    # 0x00: end of this page
+                CMD_SEND(ob, True)
+                # ─── Issue #14: 0x86 bit-6 ack (PIO auto-busy variant) ─
+                # When the Z80 sends the keypress (its OUT $0E for the
+                # 'Y'/'N'/digit), the PIO automatically drops Y to 0
+                # via the `mov(y, null)` after `push(noblock)` in
+                # TS_IO_DUAL's z80_out path. So as soon as MQ.get()
+                # returns we're already in BUSY state — no MQ_BUSY()
+                # call needed here, no race to win.
+                #
+                # All we have to do is re-assert MQ_READY() before
+                # pushing the first byte of the next page. That fires
+                # the Z80's wait_bit6 exit with real data ready.
+                # ──────────────────────────────────────────────────────
 
-                    ch = CMD_KEY()      # BREAK at the prompt raises CmdAbort (#51)
-                    if KEY_UP(ch) == 78:    # 'N' or 'n' → done
-                        # The ROM waits for READY and reads on after N like any
-                        # key (#227): echo the key as typed, then the end of the
-                        # loop below. (ROM 2.2 left the loop itself on N.)
-                        ob = bytearray()
-                        wrt = ob.append
-                        wrt(ch)
-                        break
-                    if ch == 48:
-                        ll = 10
-                    elif ch >= 49 and ch <= 57:
-                        ll = ch - 48
-                    else:
-                        ll = 21
-
-                    # READY only once the first erase bytes are in TX --
-                    # data in TX first, then READY: the Z80 reads TX the moment it sees
-                    # READY, and an empty TX reads as 00. The slow MQ.exec() used to hide
-                    # READY-before-data here (READY landed ~9.6 ms late); with MQX the
-                    # 2068 read 00 and Commander crashed on tpi:cd (hardware, 2026-09-27).
-                    # CMD_SEND keeps that order: the next page goes out with the
-                    # first bytes in TX before READY.
+                ch = CMD_KEY()      # BREAK at the prompt raises CmdAbort (#51)
+                if KEY_UP(ch) == 78:    # 'N' or 'n' → done
+                    # The ROM waits for READY and reads on after N like any
+                    # key (#227): echo the key as typed, then the end of the
+                    # loop below. (ROM 2.2 left the loop itself on N.)
                     ob = bytearray()
                     wrt = ob.append
-                    for _eb in range(s):
-                        wrt(0x08)
-                        wrt(0x20)
-                        wrt(0x08)
-                    if colour:
-                        # Put back current ink and paper attributes
-                        for m in [0x11, paper, 0x10, ink]:
-                            wrt(m)
-                # end Scroll prompt
-            # end Handling EOL
-        # end Printing current msg
-        
-        n = 0 # Mark done with text, unless ...
-        if len(SA) > 0:
-            # See alsos found. Present as a ListMenu
-            isel = ListMenu(SA, "See Also:", "Topic", "Go to topic", "Going to: ", False)
-            LOG("Topic selection: %d" % isel, 0)
-            isel = -1 # Just report topic parsing for now
-            if isel >= 0:
-                # Go get new topic file content
-                topic = SA[isel]
-                LOG("Selected:%s" % topic, 0)
-                # Look for help file
-                # ---- This is parts from GETHELP
-                ACTIVATE_SD()
-                hmsg = ""
-                hname = "%s/%s.txt" % ("/sd/help", topic)
-                if file_exists(hname):
-                    try:
-                        with open(hname, 'rt') as help:
-                            # Written on a Mac/PC: what the 2068 can't print
-                            # as itself (| ~ { } ...) shows as '?' -- but keep
-                            # line ends and \* (SEND_MSG2's (c)).
-                            msg = "".join(c if c in "\r\n" else catalog.screen_name(c)
-                                        for c in help.read())
-                            n = len(msg) # n > 0 will start another message print cycle
-                    except:
-                        hmsg = "Failed to read help file: %s" % hname
+                    wrt(ch)
+                    break
+                if ch == 48:
+                    ll = 10
+                elif ch >= 49 and ch <= 57:
+                    ll = ch - 48
                 else:
-                    hmsg = 'Help for "%s" not found' % topic
-                DEACTIVATE_SD()
-                ACTIVATE_MQ()
-                if hmsg:
-                    # Note error displaying selected help topic, but just 
-                    # continue and we'll exit.
-                    LOG(hmsg,1)
-                    for m in hmsg:
-                        wrt(ord(m))
-                    l += 1 # Count error message line
-            # end See also selected
-        # end See alsos found
-    # end All printing
+                    ll = 21
 
+                # READY only once the first erase bytes are in TX --
+                # data in TX first, then READY: the Z80 reads TX the moment it sees
+                # READY, and an empty TX reads as 00. The slow MQ.exec() used to hide
+                # READY-before-data here (READY landed ~9.6 ms late); with MQX the
+                # 2068 read 00 and Commander crashed on tpi:cd (hardware, 2026-09-27).
+                # CMD_SEND keeps that order: the next page goes out with the
+                # first bytes in TX before READY.
+                ob = bytearray()
+                wrt = ob.append
+                for _eb in range(s):
+                    wrt(0x08)
+                    wrt(0x20)
+                    wrt(0x08)
+                if colour:
+                    # Put back current ink and paper attributes
+                    for m in [0x11, paper, 0x10, ink]:
+                        wrt(m)
+            # end Scroll prompt
+        # end Handling EOL
+    # end Printing current msg
+    
     wrt(end_char)
     CMD_SEND(ob, True)
     TLM("SEND_MSG2 end_char written", "0x%02X" % end_char)
@@ -4945,7 +4903,7 @@ def IDIR(pre, cmd):
     return
 
 
-def ListMenu(List, hdr1, hdr2, action, chosen, startFunction86 = True):
+def ListMenu(List, hdr1, hdr2, action, chosen, endFunction86 = True):
 
     # Given a list of strings, present them 16 at a time to pick from by
     # pressing keys 0-9,Q-Y or N to stop, B to go back a page or other key to go
@@ -4962,7 +4920,7 @@ def ListMenu(List, hdr1, hdr2, action, chosen, startFunction86 = True):
     prompt2 = "), (B)ack" + nl + "or (F)orward a page, (N)=quit?"
     letters = "0123456789QWERTY"
 
-    if n == 0 and not startFunction86:
+    if n == 0 and not endFunction86:
         return -1
 
     # ─── DUAL-PORT MIGRATION ──────────────────────────────────────────────
@@ -5036,9 +4994,8 @@ def ListMenu(List, hdr1, hdr2, action, chosen, startFunction86 = True):
         # Write screen
 
         if Init:
-            if startFunction86:
-                wrt(FN_PRINT_LOOP)  # 0x86 PRINT STRING WITH LOOP — this IS the D-block status
-                wrt(1)      # BASIC return code
+            wrt(FN_PRINT_LOOP)  # 0x86 PRINT STRING WITH LOOP — this IS the D-block status
+            wrt(1)      # BASIC return code
             Init = False
         else:
             wrt(ch)     # Show previous choice
@@ -5131,8 +5088,8 @@ def ListMenu(List, hdr1, hdr2, action, chosen, startFunction86 = True):
     if sel >= 0:
         for m in "%s\r%s\r" % (chosen, List[sel]):
             wrt(m)
-    if startFunction86:
-        wrt(LOOP_END)       # 0x03: end string loop
+    if endFunction86:
+        wrt(LOOP_END)   # 0x03: end string loop
     wrt.send()          # the echo, erase, choice and 0x03; then READY
     # ─── DUAL-PORT MIGRATION: inline tail drains ──────────────────────────
     CMD_DRAIN()
@@ -5863,6 +5820,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
     # SAVE "tpi:help"            General help
     # SAVE "tpi:help <command>"  Get help on a specific command
     # SAVE "tpi:help ?"          List commands with specific help
+    # SAVE "tpi:help ."          Choose topics from last See also list
     # SAVE "tpi:help <command>"CODE 0,1  Print error but don't stop if help not found
     # SAVE "tpi:help <command>"CODE 0,2  Don't print error or stop if help not found
     # For help on a specific command, a file with that name in lowercase and a
@@ -5871,6 +5829,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
 
     global TSP
     global EXT_SA_FUNCT
+    global SeeAlso
     
     HELP_DIR = "/sd/help"
     nl = chr(0x0D)
@@ -5879,6 +5838,7 @@ def GETHELP(pre, cmd):                                                 # Shows T
     par1, par2 = PARAMS(pre)
     st = _1_OK
     lv = 2
+    fn86open = False
 
     if par1 != 0 or par2 > 2:
 
@@ -5889,72 +5849,91 @@ def GETHELP(pre, cmd):                                                 # Shows T
 
     elif arg:
 
-        ACTIVATE_SD()
+        if arg == ".":
 
-        if not dir_exists(HELP_DIR):
+            # Let user pick from See also topics found in last help
+            if not SeeAlso:
+                msg = "No previous See Also help topics"
+            else:
+                # See alsos found. Present as a ListMenu
+                # We tellListMenu to start the Fn 0x86 session but not end it
+                isel = ListMenu(SeeAlso, "See Also:", "Topic", "Go to topic", "Going to: ", endFunction86=False)
+                fn86open = True
+                LOG("Topic selection: %d" % isel, 0)
+                #isel = -1 # Just report topic parsing for now
+                if isel >= 0:
+                    # Go get new topic file content
+                    arg = SeeAlso[isel]
+                    LOG("Selected:%s" % arg, 0)
 
-            msg = "SD card help folder not found."
-            st = _4_Q_Parameter
+        if arg != ".":
+            
+            ACTIVATE_SD()
 
-        else:
+            if not dir_exists(HELP_DIR):
 
-            if arg == "?":
-
-                # List specific help file names
-                listing = catalog.sort_items(os.ilistdir(HELP_DIR))
-                M = ['Commands for "tpi:help cmd":', nl, nl]
-                l = 0
-                for name in listing:
-                    i = name[0].find('.')
-                    if i > 0:
-                        e = name[0][i:]
-                        if e.lower() == '.txt':
-                            hlp = name[0][:i]
-                            if l + i + (l>0) > 32:
-                                M.append("\r%s" % hlp)
-                                l = i
-                            elif l == 0:
-                                M.append(hlp)
-                                l = i
-                            else:
-                                M.append(" %s" % hlp)
-                                l += i + 1
-                        else:
-                            pass
-                    else:
-                        pass
-                msg = "".join(M)
+                msg = "SD card help folder not found."
+                st = _4_Q_Parameter
 
             else:
-        
-                # Look for help file
-                hname = "%s/%s.txt" % (HELP_DIR, arg)
-                if file_exists(hname):
-                    try:
-                        with open(hname, 'rt') as help:
-                            # Written on a Mac/PC: what the 2068 can't print
-                            # as itself (| ~ { } ...) shows as '?' -- but keep
-                            # line ends and \* (SEND_MSG2's (c)).
-                            msg = "".join(c if c in "\r\n" else catalog.screen_name(c)
-                                          for c in help.read())
-                    except:
-                        msg = "Failed to read help file: %s" % hname
-                        st = _2_R_Tape_load
+
+                if arg == "?":
+
+                    # List specific help file names
+                    listing = catalog.sort_items(os.ilistdir(HELP_DIR))
+                    M = ['Commands for "tpi:help cmd":', nl, nl]
+                    l = 0
+                    for name in listing:
+                        i = name[0].find('.')
+                        if i > 0:
+                            e = name[0][i:]
+                            if e.lower() == '.txt':
+                                hlp = name[0][:i]
+                                if l + i + (l>0) > 32:
+                                    M.append("\r%s" % hlp)
+                                    l = i
+                                elif l == 0:
+                                    M.append(hlp)
+                                    l = i
+                                else:
+                                    M.append(" %s" % hlp)
+                                    l += i + 1
+                            else:
+                                pass
+                        else:
+                            pass
+                    msg = "".join(M)
+
                 else:
-                    lv = 1 # warning
-                    if par2 < 2: # Show msg
-                        msg = 'Help for "%s" not found' % arg
-                        if par2 == 1: # Log here since it won't at exit
-                            LOG(msg,lv)
-                    else: # No msg
-                        msg = ""
-                    if par2 == 0: # Error unless par2 > 0
-                        st = _3_F_Invalid_file
+            
+                    # Look for help file
+                    hname = "%s/%s.txt" % (HELP_DIR, arg)
+                    if file_exists(hname):
+                        try:
+                            with open(hname, 'rt') as help:
+                                # Written on a Mac/PC: what the 2068 can't print
+                                # as itself (| ~ { } ...) shows as '?' -- but keep
+                                # line ends and \* (SEND_MSG2's (c)).
+                                msg = "".join(c if c in "\r\n" else catalog.screen_name(c)
+                                            for c in help.read())
+                        except:
+                            msg = "Failed to read help file: %s" % hname
+                            st = _2_R_Tape_load
+                    else:
+                        lv = 1 # warning
+                        if par2 < 2: # Show msg
+                            msg = 'Help for "%s" not found' % arg
+                            if par2 == 1: # Log here since it won't at exit
+                                LOG(msg,lv)
+                        else: # No msg
+                            msg = ""
+                        if par2 == 0: # Error unless par2 > 0
+                            st = _3_F_Invalid_file
 
-        # ─── DUAL-PORT MIGRATION: pair with DEACTIVATE_SD ─────────────────
-        DEACTIVATE_SD()
-        ACTIVATE_MQ()
-
+            # ─── DUAL-PORT MIGRATION: pair with DEACTIVATE_SD ─────────────────
+            DEACTIVATE_SD()
+            ACTIVATE_MQ()
+        
     else:
         CYANP_ = PAPER_ + "\x05" + INK_ + "\x09"
         #                 01234567890123456789012345678901
@@ -6048,10 +6027,10 @@ def GETHELP(pre, cmd):                                                 # Shows T
             M.append('')
         msg = chr(13).join(M)
         
-    if msg:
+    if msg or fn86open:
         if st != _1_OK:
             LOG(msg,lv)
-        SEND_MSG2(msg, st, expandKeywords=False, colour=True, seeAlso=True)
+        SEND_MSG2(msg, st, expandKeywords=False, colour=True, seeAlsos=True, startFn86=(not fn86open))
     else:
         SEND_STATUS(st)
     return
