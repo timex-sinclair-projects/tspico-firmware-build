@@ -2801,11 +2801,18 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False, seeAlsos = Fa
                 # Get references and clean up
                 sa = "".join("" if c == " " else catalog.screen_name(c) for c in msg[istart+10:i])
                 LOG("Cleaned topics:%s" % sa, 0) # debug
-                # split it on commas
-                SeeAlso.append(sa.split(','))
-                LOG("Topics:%s" % "/".join(SeeAlso), 0)
-            # Restart for next line
-            istart = i + 1
+                if sa[-1] == ',':
+                    LOG("Topic list continues, line %d" % l, 0)
+                else:
+                    # split it on commas
+                    for c in sa.split(','):
+                        SeeAlso.append(c)
+                    LOG("Topics:%s" % "/".join(SeeAlso), 0)
+                    # Restart for next line
+                    istart = i + 1
+            else:
+                # Restart for next line
+                istart = i + 1
                     
             # Prompt at the page's end unless what's left fits on the line or
             # two the screen can still scroll: under 34 characters AND at most
