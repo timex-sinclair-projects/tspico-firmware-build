@@ -32,7 +32,7 @@ SAVE "tpi:prnsz"[CODE cols,lins]
 SAVE "tpi:prnstyle zmakebas"
 SAVE "tpi:prnstyle plain"
   Text as zmakebas reads it (the
-  default) or plain.
+  default) or plain (Unicode).
 SAVE "tpi:autolf"
 SAVE "tpi:noautolf"
   Set the line ending style to

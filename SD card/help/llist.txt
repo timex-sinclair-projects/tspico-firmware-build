@@ -19,4 +19,4 @@ In picopt mode, prnstyle chooses
 how the text is written.
 
 See also: LIST, picopt, ts2040,
-printing, prnstyle
+printing, prnstyle, OPEN#

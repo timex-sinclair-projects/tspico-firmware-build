@@ -28,11 +28,11 @@ user-defined graphics and color
 codes are written in the popular
 zmakebas tool's backslash
 notation. (For plain text use
-SAVE "tpi:prnstyle plain".) For example, "\::" for
-a solid block graphic, "\A" for
-user-defined graphic A, and
-"\{INK 2}" for an embedded color
-change.
+SAVE "tpi:prnstyle plain".) For
+example, "\::" for a solid block
+graphic, "\A" for user-defined
+graphic A, and "\{INK 2}" for an
+embedded color change.
 
 Print positions are written the
 same way: \{COMMA} for a comma
