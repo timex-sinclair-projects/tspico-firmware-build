@@ -2707,10 +2707,12 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                 ch = 0x3F   # '?'
                 c += 1
 
-        elif ch >= 124:
-
+        elif ch >= 124: # |, }, ~, copyright and high-bit
+            
             if ch > 127:
-                ch = 63
+                ch = 63 # "?" for all high-bit chars
+                c += 1
+            elif ch == 125 or ch == 127: # "}" or copyright
                 c += 1
             elif expandKeywords:
                 # The 2068 prints codes 124 and 126 as keywords, so the column
@@ -2724,11 +2726,10 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                 # line count a column out.
                 if ch == 124:
                     c += 7                               # " STICK "
-                elif ch == 126:
+                else: # ch == 126:
                     c += 6                               # " FREE "
-                else:
-                    c += 1
-            else:
+            else: # no expansion for 124 | or 126 ~
+                ch = 63 # "?"
                 c += 1
 
         elif msg[i] == '\\' and i+1 < n: # Copyright (\*)
@@ -5860,8 +5861,8 @@ def GETHELP(pre, cmd):                                                 # Shows T
                     try:
                         with open(hname, 'rt') as help:
                             # Written on a Mac/PC: what the 2068 can't print
-                            # as itself (| ~ { } ...) shows as '?' -- but keep
-                            # line ends and \* (SEND_MSG2's (c)).
+                            # as itself (control chars, |, ~, >127) shows as '?'
+                            # but keep line ends.
                             msg = "".join(c if c in "\r\n" else catalog.screen_text(c)
                                           for c in help.read())
                     except:
