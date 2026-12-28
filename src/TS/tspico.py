@@ -2737,10 +2737,13 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
             if msg[i+1] == '*':
                 ch = 127
                 i += 1
+                c += 1
             elif msg[i+1] == '\\': # Escaped backslash (\\)
                 i += 1
+                c += 1
             elif msg[i+1] == '`': # \` Starts/stops "emphasis" (blue on white)
                 emphasis = not emphasis
+                i += 1
                 if emphasis:
                     ink   = 0x01
                     paper = 0x07
@@ -2750,8 +2753,7 @@ def SEND_MSG2(msg, st: int, expandKeywords = True, colour = False):             
                 wrt(0x10)
                 wrt(ink)
                 wrt(0x11)
-                wrt(paper)
-            c += 1
+                ch = paper
 
         else:
             c += 1
