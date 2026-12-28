@@ -985,6 +985,8 @@ def main():
                            ("PRINTER_SIZE", [80], [80, 72]), ("PRINTER_SIZE", [80, 300], [80, 72]),
                            ("PRINTER_SIZE", "80,72", [80, 72]), ("PRINTER_SIZE", [80.0, 72], [80, 72]),
                            ("PRINTER_SIZE", [0, 66], [0, 66]),
+                           ("PRINTER_STYLE", "fancy", "zmakebas"), ("PRINTER_STYLE", [1], "zmakebas"),
+                           ("PRINTER_STYLE", "plain", "plain"),
                            ("PRINTER_BMP", [500, 384], [512, 384]), ("PRINTER_BMP", [1024], [512, 384]),
                            ("PRINTER_BMP", [1024, 768], [1024, 768])):
         with open("config.ini", "w") as f:

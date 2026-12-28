@@ -51,17 +51,18 @@ def main():
     t = C.TextOut()
     check(t.feed(b"A" + bytes([6]) + b"B\r") == b"A" + b" " * 15 + b"B\n", "comma control: spaces to column 16")
     t = C.TextOut()
-    check(t.feed(bytes([22, 5, 3]) + b"X" + bytes([16, 2]) + b"Y\r") == b"XY\n",
-          "AT and INK dropped with their parameters")
+    check(t.feed(bytes([22, 5, 3]) + b"X" + bytes([16, 2]) + b"Y\r") == b"   XY\n",
+          "AT: spaces to its column; INK dropped with its parameter")
     t = C.TextOut()
     a = t.feed(b"P" + bytes([22, 5]))
     b = t.feed(bytes([3]) + b"Q\r")
-    check(a + b == b"PQ\n", "a control code's parameters split across chunks")
+    check(a + b == b"P  Q\n", "a control code's parameters split across chunks")
     t = C.TextOut()
-    check(t.feed(bytes([96, 0x80, 0x90]) + b"\r") == "£??\n".encode(), "pound -> UTF-8 pound, graphics -> ?")
+    check(t.feed(bytes([96, 0x80, 0x90]) + b"\r") == "£ ?\n".encode(),
+          "pound -> UTF-8 pound, a block graphic -> its Unicode one (80h: a space), a UDG -> ?")
     t = C.TextOut()
     check(t.feed(b"x" + bytes([123, 0x80 | 0x7F & 0xEC]) + b"\r")[:1] == b"x", "extended tokens don't crash")
-    check(C.TextOut().feed(bytes([123]) + b"\r") == b"ON ERR \n", "ON ERR (123) spelt out")
+    check(C.TextOut().feed(b"{\r  10{\r") == b"{\n  10 ON ERR \n", "123: { in text, ON ERR in a program line")
 
     print("text in (file -> 2068)")
     ti = C.TextIn()
@@ -141,6 +142,7 @@ def main():
     speech(err)
     commands(err)
     cat_text(err)
+    listing_tab()
 
     ok = all(results)
     print("\n%s (%d checks)" % ("ALL PASS" if ok else "FAILURES", len(results)))
@@ -387,6 +389,49 @@ def cat_text(err):
     check(err(lambda: ch.write_text(9, ["x"])) == "Q", "an x: stream: Q")
     check(err(lambda: ch.write_text(10, ["x"])) == "O", "a stream that isn't open: O")
     ch.close_all()
+
+
+def listing_tab():
+    """#529: a TAB code stored in a program line, listed with LIST #4, is
+    part of the listing; PRINT #4;TAB n is still a position."""
+    print("LIST # of a line with a TAB code in it (#529)")
+
+    def out(data, mode="w", reclen=0, chunk=0):
+        fs = MemFS()
+        ch = C.Channels(fs)
+        ch.open(4, "/sd/TAP/l", mode, reclen)
+        for i in range(0, len(data), chunk or len(data)):
+            ch.write(4, data[i:i + (chunk or len(data))])
+        return bytes(fs.files["/sd/TAP/l"])
+
+    def lines(n):
+        return (b"  10\xeafirst line\r  20\xeaabc" + bytes([23, n, 0]) + b"def\r  30\xealast line\r")
+    want = b"  10 REM first line\n  20 REM abc%sdef\n  30 REM last line\n"
+    check(out(lines(16)) == want % (b" " * 4), "text: spaces to the column (%r)" % out(lines(16)))
+    check(out(lines(8)) == want % (b" " * 28), "a column already passed: the ROM's spaces, round the 32-column line")
+    check(out(lines(0)) == want % (b" " * 20), "TAB 0: no Q, spaces to the next line's start")
+    check(out(lines(13)) == want % (b" " * 1), "TAB 13: its column isn't taken as a CR")
+    check(out(lines(23)) == want % (b" " * 11), "TAB 23: nor as another TAB")
+    check(all(out(lines(16), chunk=k) == want % (b" " * 4) for k in (1, 2, 3, 5, 7, 64)), "split across writes")
+    check(out(lines(8), "a") == want % (b" " * 28), "mode a too")
+    check(out(lines(8), "wb") == lines(8) and out(lines(13), "wb", chunk=1) == lines(13), "binary: the bytes as they are")
+    check(out(b"  50>\xf5\"a" + bytes([23, 16, 0]) + b"b\"\r") == b'  50 PRINT "a   b"\n', "the current line's '>' goes")
+    check(out(b"1234 : \x10\x02}1" + bytes([23, 1, 0]) + b"\r", "wb") == b"1234 : \x10\x02}1\x17\x01\x00\r",
+          "spaces, a colon and INK before SOUND (7Dh)")
+    check(out(b"  10\xeaa" + bytes([22, 23, 0]) + b"b\r", "wb") == b"  10\xeaa\x16\x17\x00b\r", "AT 23,0 in a line isn't a TAB")
+    check(out(b"  10\xeaa" + bytes([22, 23, 0]) + b"b\r") == b"  10 REM a" + b" " * 22 + b"b\n",
+          "  and is spaces to its column in text")
+
+    tab6 = bytes([23, 6, 0])
+    check(out(b"2026" + tab6 + b"x\r") == b"2026 x\n", "PRINT #4;2026;TAB 6;\"x\" is still a position")
+    check(out(b"  10" + tab6 + b"x\r") == b"  10 x\n", "  and after a number in four columns")
+    check(out(b"  10 abc" + tab6 + b"X\r") == b"  10 X\nc", "  and after text like a line's number")
+    check(out(b"20261\xea" + tab6 + b"x\r", "wb")[5:7] == b"x\r", "  and after a longer number")
+    check(out(lines(8) + bytes([23, 1, 0]) + b"X")[:4] == b"X 10", "  and at the start of the line after a listing")
+    check(out(bytes([23, 3, 0]) + lines(16)) == b"  " + want % (b" " * 4), "a listing straight after a TAB")
+    check(out(b"  10\xeaab" + bytes([23, 2, 0]) + b"cd\r", "w", 20) == b"  10 REM ab".ljust(20) + b"cd".ljust(20),
+          "record files: always a record")
+    check(out(b"  10\xeaab" + bytes([23, 1, 0]) + b"cd\r", "u")[:2] == b"cd", "mode u: always a position")
 
 
 if __name__ == "__main__":

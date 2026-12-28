@@ -33,7 +33,7 @@ about fifteen minutes, or send the board to me and I'll do it.
 `LOAD "tpi:dir"`. `LOAD "tpi:..."` only mounts a file. `CAT` does most of what `tpi:dir` did.
 
 The whole list is on the website:
-https://timex-sinclair-projects.github.io/tspico-firmware-build/updates/whats-new-since-1-1/
+https://ts-pico.com/updates/whats-new-since-1-1/
 
 ## Option 1: Upgrade it yourself (free, about 15 minutes)
 
@@ -61,7 +61,7 @@ There's a short video of the whole thing, on a Mac and on Windows:
 
 1. Plug the USB cable into the Pico and into your computer.
 2. Open the web updater:
-   https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/
+   https://ts-pico.com/updater/
 3. At **Step 1**, choose your computer: **Windows** or **Mac** (on Linux and ChromeOS,
    choose Mac). The update runs in the page; there's nothing to download or install.
 4. Click **Connect to TS-Pico**. The browser lists what's plugged in: choose the Pico and
@@ -87,12 +87,17 @@ card files**. Put the SD card in your computer, unzip the download, and copy the
 `TAP` folders to the top of the card. Your own files in `TAP` are kept. Put the card back,
 and try `SAVE "tpi:help"`.
 
+**If the updater asks you to take the SD card out,** take it out of the TS-Pico. The update
+carries on by itself; put the card back when it's finished. And if `LOAD ""` ever shows a
+garbled name where it should say `Program: tsupdate`, do the same: take the card out and type
+`LOAD ""` again.
+
 **If the updater can't connect,** put the Pico into update mode by hand. With the 2068 off,
 hold the Pico's little white **BOOTSEL** button, unplug and replug the USB cable, then let go.
 A drive called **RPI-RP2** appears; leave it alone. Then click **Start** without connecting.
 
 Appendix A of the user manual has all of this too:
-https://timex-sinclair-projects.github.io/tspico-firmware-build/docs/
+https://ts-pico.com/docs/
 
 ## Option 2: Send it to me ($15, return postage included)
 
@@ -108,7 +113,7 @@ I'll upgrade it, test it on a 2068, and mail it back as soon as it's done.
 
 ## Something more to load
 
-There's a ready-made SD card of 1,327 TS-2068 programs, every one test-loaded on the
+There's a ready-made SD card of 2,334 TS-2068 programs, every one test-loaded on the
 TS-Pico, free from archive.org:
 https://archive.org/details/timex-sinclair-software-archive
 

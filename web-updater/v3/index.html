@@ -31,6 +31,15 @@
        USB-C cable. For a TS-Pico 2.x board, use the <a href="../">Web Updater</a>.</p>
   </section>
 
+  <div class="callout" role="alert">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2Zm0 4.5L19.5 19h-15L12 6.5ZM11 10v5h2v-5h-2Zm0 6v2h2v-2h-2Z"/></svg>
+    <div>
+      <p class="callout-title">Before anything else: take the SD card out</p>
+      <p>Switch the TS-2068 off and remove the SD card from the v3 card. Leave it out until the
+         update is done, and put it back after you unplug the USB cable at the end.</p>
+    </div>
+  </div>
+
   <!-- Step 1: the computer picks the path. The page marks the one it detects
        (app.js), but nothing below shows until the user picks. -->
   <div class="panel" id="os-panel">
@@ -179,8 +188,8 @@
 
       <div class="panel" id="done" hidden>
         <h2 style="color:var(--ok)">Done</h2>
-        <p>Unplug the USB cable (so the card and its SD card really lose power), then switch the
-           TS-2068 on. It should start with the new ROM and firmware — try
+        <p>Unplug the USB cable, so the card really loses power. Put the SD card back in, then
+           switch the TS-2068 on. It should start with the new ROM and firmware — try
            <code>SAVE "tpi:info"</code>, which shows the firmware and ROM versions.</p>
       </div>
 
@@ -193,7 +202,7 @@
     <div class="panel">
       <details>
         <summary>Do it by hand instead</summary>
-        <p class="note">With the TS-2068 off, put the card in BOOTSEL mode (see “It won’t
+        <p class="note">Take the SD card out. With the TS-2068 off, put the card in BOOTSEL mode (see “It won’t
            connect” above).</p>
         <ol class="steps">
           <li>Drag <a id="dl-uf2-v3" class="disabled" download="firmware-v3.uf2">firmware-v3.uf2</a>

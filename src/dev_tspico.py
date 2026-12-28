@@ -366,7 +366,7 @@ from TS.tspico_io import (
     MQX,                                 # fast MQ.exec (9.6 ms -> 18 us)
     DRAIN_STDIN,                         # keep Ctrl-C reachable over USB
 )
-from TS.printer import TextCapture, next_name, write_bmp, VLPRINT, VSCREEN
+from TS.printer import TextCapture, next_name, write_bmp, VLPRINT, VSCREEN, STYLES
 from TS import catalog
 from TS import native
 from TS import channels
@@ -3115,6 +3115,7 @@ SD_FREE = frozenset((
     "TPI:DOCK", "TPI:MEMDOCK", "TPI:ZX48", "TPI:NOP", "TPI:PATH", "TPI:CLOSE",
     "TPI:TAPDIR", "TPI:FFW", "TPI:REW", "TPI:APPEND", "TPI:BLKRCV", "TPI:CHCLOSE",
     "TPI:AUTOLF", "TPI:NOAUTOLF", "TPI:AUTOPG", "TPI:NOAUTOPG", "TPI:BMP", "TPI:PRNSZ",
+    "TPI:PRNSTYLE",
     "TPI:CONFIG", "TPI:DELETE", "TPI:FRESET", "TPI:GETCONFIG", "TPI:MODEM", "TPI:SAY", "TPI:WIFI",
     "TPI:GREET", "TPI:AUTOMOUNT",
     "TPI:MEMINFO", "TPI:STOP"))
@@ -3934,7 +3935,9 @@ def RD_RCHOPEN(pre, cmd):                                                     # 
         b = RD_PAYLOAD(cmd)
         addr = b[2] | b[3] << 8
         mode, _, name = bytes(b[4:]).decode().partition(" ")
-        mode, binary = channels.parse_mode(mode)
+        mode, binary, z = channels.parse_mode(mode)
+        if z:                                                                 # zmakebas form is f:'s
+            raise channels.ChannelError("z is for f: files", "Q")
     except channels.ChannelError:
         CH_REPLY(_4_Q_Parameter)
         return
@@ -6326,6 +6329,7 @@ def LOAD_CONFIG():
     default_values["PRINTER_AUTOLF"] = False                   # printer capture: CR+LF line ends at power-on (tpi:autolf changes it until the next)
     default_values["PRINTER_AUTOPG"] = False                   # ... a form feed every page length at power-on (tpi:autopg)
     default_values["PRINTER_SIZE"] = [80, 72]                  # ... columns and lines per page at power-on (tpi:prnsz)
+    default_values["PRINTER_STYLE"] = "zmakebas"              # ... LPRINT/LLIST text: zmakebas or plain (tpi:prnstyle)
     default_values["PRINTER_BMP"] = [512, 384]                 # ... COPY picture size at power-on (tpi:bmp)
     default_values["FW_VERSION"] = FW_VERSION
     default_values["ROM_VERSION"] = ROM_VERSION                # the ROM this firmware ships with
@@ -6380,6 +6384,7 @@ def LOAD_CONFIG():
                     ("PRINTER_AUTOPG", lambda v: type(v) is bool),
                     ("PRINTER_SIZE", lambda v: type(v) is list and len(v) == 2
                      and all(type(n) is int and 0 <= n <= 255 for n in v)),
+                    ("PRINTER_STYLE", lambda v: v in STYLES),
                     ("PRINTER_BMP", lambda v: type(v) is list and len(v) == 2
                      and v[0] in BMP_WIDTHS and v[1] in BMP_HEIGHTS
                      and type(v[0]) is int and type(v[1]) is int)):
@@ -7932,7 +7937,8 @@ def PRINT_IO(pre):
             # transfer, which is worth seeing (#180).
             LOG("Printer: the pattern of character %d failed its XOR; printed anyway" % pre[3], 1)
         PRT.feed(pre[3])
-        if len(PRT.buf) >= PRINT_FLUSH_AT:
+        # (not while the last characters may still be replaced: LineText)
+        if len(PRT.buf) >= PRINT_FLUSH_AT and not PRT.text.waiting():
             PRINT_FLUSH()                           # the Z80 waits for READY
     elif not (ok and body is not None
               and COPY_BMP(memoryview(body)[3:n + 3], pre[4], pre[3])):
@@ -7960,7 +7966,7 @@ def PRN_OPEN(pre, cmd):
     finally:
         DEACTIVATE_SD()
         ACTIVATE_MQ()
-    PRT.col = PRT.line = 0
+    PRT.top()
     SEND_MSG(msg, "", st)
 
 
@@ -7971,7 +7977,7 @@ def PRN_CLOSE(pre, cmd):
     PRINT_FLUSH()
     msg = "Printer capture closed: " + prn_path[3:] if prn_path else "No printer capture open"
     prn_path = None
-    PRT.col = PRT.line = 0
+    PRT.top()
     SEND_MSG(msg, "", _1_OK)
 
 
@@ -7986,6 +7992,25 @@ def PRN_FLAG(pre, cmd):
         PRT.autopg = on
         msg = "Printer: paging every %d lines %s" % (PRT.lines, "on" if on else "off")
     SEND_MSG(msg, "", _1_OK)
+
+
+def PRN_STYLE(pre, cmd):
+    """SAVE "tpi:prnstyle zmakebas" / "tpi:prnstyle plain": how captured
+    LPRINT and LLIST text is written (#525), from the next character on.
+    Saved in config.ini (PRINTER_STYLE). No argument: report it, even with
+    VERBOSE off."""
+    arg = getArgs(cmd).strip().lower()
+    if arg and arg not in STYLES:
+        SEND_MSG(BAD_ARG("PRNSTYLE", arg), "zmakebas or plain", _8_A_Invalid_arg)
+        return
+    if arg:
+        PRT.text.z = arg != "plain"
+        with open("config.ini", "r") as f:
+            init_values = json.load(f)
+        init_values["PRINTER_STYLE"] = arg
+        with open("config.ini", "w") as f:
+            json.dump(init_values, f)
+    SEND_MSG("Printer style: " + STYLES[0 if PRT.text.z else 1], "", _1_OK, not arg)
 
 
 def PRN_SIZE(pre, cmd):
@@ -8424,6 +8449,7 @@ def TS2068_IO():                                                         # Main 
     PRT.autolf = init_values.get("PRINTER_AUTOLF", False)              # the printer's settings at power-on (#335)
     PRT.autopg = init_values.get("PRINTER_AUTOPG", False)
     PRT.cols, PRT.lines = init_values.get("PRINTER_SIZE", (80, 72))       # page size and COPY picture size (#457)
+    PRT.text.z = init_values.get("PRINTER_STYLE") != "plain"              # the form of the text (#525)
     bmp_size = tuple(init_values.get("PRINTER_BMP", (512, 384)))
 
     board.dock_cart(TSP.dock_cart)                                     # a cartridge in the 2068's dock: dock reads left to it
@@ -8528,6 +8554,7 @@ def TS2068_IO():                                                         # Main 
         "TPI:NOAUTOLF" : PRN_FLAG,
         "TPI:NOAUTOPG" : PRN_FLAG,
         "TPI:OPPRINT" : PRN_OPEN,
+        "TPI:PRNSTYLE" : PRN_STYLE,
         "TPI:PRNSZ" : PRN_SIZE,
         "TPI:RAM" : RD_RAM,                                                                     # the Megabank (ROM 2.5)
         "TPI:RBLK" : RD_RBLK,

@@ -12,12 +12,12 @@ description: >-
 lang: en
 
 # --- URLs ---------------------------------------------------------------
-# Served today as a GitHub *project* page, so the site lives under a path:
-#   https://timex-sinclair-projects.github.io/tspico-firmware-build/
-# When you point ts-pico.com at it, set baseurl to "" (empty) and url to
-# "https://ts-pico.com" — that's the only change needed for the custom domain.
-baseurl: "/tspico-firmware-build"
-url: ""
+# Served at the custom domain https://ts-pico.com (Settings → Pages → Custom
+# domain), so the site sits at the root: baseurl is empty. The old project-page
+# address, https://timex-sinclair-projects.github.io/tspico-firmware-build/,
+# redirects here.
+baseurl: ""
+url: "https://ts-pico.com"
 
 # Where the Web Updater is mounted (copied into the built site by the Pages
 # workflow). Nav and buttons link here.

@@ -43,14 +43,23 @@ cp /tmp/zmakebas/README.md tools/zmakebas/README.upstream.md
 
 ## Local changes
 
-`zmakebas.c` differs from upstream in one place, the keyword boundary test in
-the tokeniser. Upstream won't take a keyword followed by a letter, so
+`zmakebas.c` differs from upstream in two places. Carry both over when updating.
+
+**The keyword boundary test** in the tokeniser. Upstream won't take a keyword followed by a letter, so
 `CLOSE #s`, `OPEN #s` and `CHR$a` stayed as text. The 2068's editor tokenises
 them; a program built from source didn't, and the line gave C Nonsense in
 BASIC when it ran (found in mbchan.bas's `CLOSE #VAL o$(k)`). Now the letter
 test applies only to a keyword that ends in a letter. Every program under
-`basic/` built byte for byte the same before and after. Carry this over when
-updating.
+`basic/` built byte for byte the same before and after.
+
+**Names for the control codes** (`expand_controls`, #525): `\{INK 4}`,
+`\{PAPER n}`, `\{FLASH n}`, `\{BRIGHT n}`, `\{INVERSE n}`, `\{OVER n}`,
+`\{AT 5,10}`, `\{TAB 8}` (code 23 and one byte) and `\{COMMA}`, the names
+zmakebas-plus takes and the TS-Pico writes. Upstream reads a name as the
+number 0 and says nothing, so a listing captured by the TS-Pico compiled with
+a zero byte for each color code. A name it doesn't know, or a value out of
+range, is now an error. Every program under `basic/` built byte for byte the
+same before and after; `src/test/listing_style_hosttest.py` tests the names.
 
 ## Building by hand
 

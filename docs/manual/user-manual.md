@@ -1048,6 +1048,9 @@ TS-Pico turns the 2068's line ends and keywords into ordinary text that you can 
 computer. Reading a text file back turns its line ends back into the 2068's; a keyword spelled
 out in the file comes back as its letters.
 
+Add `z` to `"w"` or `"a"` (`"wz"`, `"az"`) for a text file in the form the `zmakebas` tool reads,
+for program listings (6.5).
+
 ## 6.2 Writing a text file
 
 Let's try it. Type this program and RUN it:
@@ -1168,7 +1171,21 @@ OPEN #4,"f:listing.txt","w": LIST #4: CLOSE #4
 ```
 
 Now `listing.txt` holds your program as readable text, handy for sharing it or printing it on
-a modern printer.
+a modern printer. Block graphics become the matching Unicode characters, `£` and `©` are
+themselves, a user-defined graphic is a `?`, and color codes are left out.
+
+To edit the program on a computer and turn it back into a tape file, use `"wz"`:
+
+```basic
+OPEN #4,"f:prog.bas","wz": LIST #4: CLOSE #4
+```
+
+This writes what the plain text leaves out as backslash codes: `\::` for a solid block, `\A` for
+user-defined graphic A, `\{INK 2}` for a color code. The `zmakebas` tool on a computer compiles
+the file to the same program. One thing can't be listed: a number whose hidden value differs from
+its digits, an old trick for hiding a line's real number, comes back as its digits.
+
+`"wz"` is for files on the card: an `r:` file gives **Q Parameter error**.
 
 `CAT #` does the same for a folder listing. It takes anything `CAT` takes:
 
@@ -1517,11 +1534,11 @@ it:
 
 The next LPRINT after a `tpi:clprint` starts a new file automatically.
 
-The text file is plain text, with a few conventions for things plain text can't show. The
-2068's block graphics, user-defined graphics and color codes are written with backslashes, the
+The text file is plain text, with a few conventions for things plain text can't show (or
+without them: `tpi:prnstyle`, 7.3). The 2068's block graphics, user-defined graphics and color codes are written with backslashes, the
 same way the popular `zmakebas` tool writes them: for example `\::` for a solid block, `\A`
 for user-defined graphic A, and `\{INK 2}` for a color change. Print positions are written the
-same way: `\{COMMA}` for a comma between items, `\{AT 5,10}` and `\{TAB 8}`. `©` is written
+same way: `\{COMMA}` for a comma between items, `\{AT 5,10}` and `\{TAB 8}\{0x00}`. `©` is written
 `\*`, and a backslash itself as `\\`.
 
 ## 7.3 Shaping the output
@@ -1529,14 +1546,23 @@ same way: `\{COMMA}` for a comma between items, `\{AT 5,10}` and `\{TAB 8}`. `©
 | Command | What it does |
 |---|---|
 | `SAVE "tpi:prnsz" CODE 80,72` | Wrap lines at 80 columns (0 = never) and set pages to 72 lines (0 to 255 each). `SAVE "tpi:prnsz"` alone shows the current size and whether `autolf` and `autopg` are on. |
+| `SAVE "tpi:prnstyle plain"` / `"tpi:prnstyle zmakebas"` | Write text for people to read / in the form the `zmakebas` tool reads (the default). `SAVE "tpi:prnstyle"` alone shows which. |
 | `SAVE "tpi:autolf"` / `"tpi:noautolf"` | End lines with CR+LF (for Windows) / with LF (the default) |
 | `SAVE "tpi:autopg"` / `"tpi:noautopg"` | Start a new page (a form feed) every page length / don't (the default). A page length of 0 never starts one. |
 | `SAVE "tpi:bmp" CODE 512,384` | The size of COPY pictures: widths 256, 512, 1024, 2048 or 4096 by heights 192, 384, 768 or 1536. The default is 512×384. `SAVE "tpi:bmp"` alone shows the current size. |
 
-These settings last until the TS-Pico is switched off. To start with your own, set them in
+**Plain or zmakebas.** In the plain style, block graphics are the matching Unicode characters,
+`£` and `©` are themselves, a user-defined graphic is a `?`, colors are left out, and AT and TAB
+move to their column with spaces. In the zmakebas style, program lines aren't wrapped, so a
+listing can be compiled on a computer; leave `autopg` off for that. A keyword entered as one
+inside quotes or a REM reaches the printer as letters, so for a listing you want to compile,
+`LIST #` to a `"wz"` file (6.5) is the better way.
+
+The style is kept when you switch off. The other settings last until the TS-Pico is switched
+off. To start with your own, set them in
 `config.ini` (Appendix D.1): `PRINTER_AUTOLF` or `PRINTER_AUTOPG` to `true`, `PRINTER_SIZE` to
 the columns and lines, for example `[80, 66]`, and `PRINTER_BMP` to the picture size, for
-example `[1024, 768]`. The commands don't change `config.ini`.
+example `[1024, 768]`. Of these commands, only `tpi:prnstyle` changes `config.ini`.
 
 COPY understands the 2068's other screen modes too: the second screen, hi-color, and the
 512-column hi-res mode.
@@ -1561,7 +1587,7 @@ card in your computer to see both files.
 
 1. `SAVE "tpi:picopt"` sends printing to the card; `SAVE "tpi:ts2040"` sends it back to the printer.
 2. LPRINT and LLIST go to numbered `.TXT` files in `/VLPRINT`; COPY goes to `.BMP` files in `/VSCREEN`.
-3. `tpi:clprint` finishes a file; `tpi:prnsz`, `tpi:autolf`, `tpi:autopg` and `tpi:bmp` shape the output.
+3. `tpi:clprint` finishes a file; `tpi:prnstyle`, `tpi:prnsz`, `tpi:autolf`, `tpi:autopg` and `tpi:bmp` shape the output.
 
 ---
 
@@ -2298,7 +2324,7 @@ The file is found from the current folder (`.tap` is added if you leave it out) 
 its whole path; the current folder at switch-on is still the top one. Nothing is mounted now.
 See 3.8. **F**: `Not found:`. **J**: no SD card. The name can be up to 17 characters (1.2).
 
-### autolf, noautolf, autopg, noautopg, bmp, clprint, opprint, prnsz
+### autolf, noautolf, autopg, noautopg, bmp, clprint, opprint, prnstyle, prnsz
 
 The virtual printer's settings. See Chapter 7.
 
@@ -2856,11 +2882,11 @@ Install the firmware and the ROM from the same release: they are made to work to
 
 ## A.2 The web updater
 
-1. Leave the TS-Pico plugged into the 2068, and **switch the 2068 off**.
+1. Leave the TS-Pico plugged into the 2068, and **switch the 2068 off**. **Take the SD card
+   out**, and leave it out until the update is done.
 2. Connect the Pico's Micro-USB socket to your computer. Close Thonny or anything else that
    might be using the Pico.
-3. Open the TS-Pico web updater,
-   <https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/>, and choose your
+3. Open the TS-Pico web updater, <https://ts-pico.com/updater/>, and choose your
    computer at Step 1: **Windows** or **Mac** (on Linux and ChromeOS, choose Mac). It installs
    the latest release.
 4. Press **Connect to TS-Pico** and choose the Pico in the list. The page reads what's installed.
@@ -2878,12 +2904,13 @@ Install the firmware and the ROM from the same release: they are made to work to
    5. Wait for **DONE** on the TV. The page follows along.
    6. Switch the 2068 **off** again, and press **The 2068 is off — continue** on the page.
 8. The page installs the firmware and copies its files to the Pico.
-9. When it says **Done**, unplug the USB cable, then switch the 2068 on. The start-up line
-   reads `2026 TS-Pico ROM v2.5`. Try `CAT`. `PRINT PEEK 101` gives **37** (ROM 2.5), and
+9. When it says **Done**, unplug the USB cable and put the SD card back in, then switch the
+   2068 on. The start-up line reads `2026 TS-Pico ROM v2.5`. Try `CAT`. `PRINT PEEK 101` gives **37** (ROM 2.5), and
    `SAVE "tpi:info"` shows firmware 2.5.8 and ROM 2.5.
 
-> **Why unplug the USB cable at the end?** It gives the TS-Pico and its SD card a real power-off.
-> A card left powered through a firmware update can be stuck until it loses power (see 2.6).
+> **Why take the SD card out?** The card shares wires with the 2068's data bus, and a card left
+> in through a firmware update can be stuck until it loses power (see 2.6), or can upset the
+> ROM update. **Why unplug the USB cable at the end?** It gives the TS-Pico a real power-off.
 
 **If the page can't connect,** put the Pico into update mode by hand: with the 2068 off, hold
 the Pico's white **BOOTSEL** button, press and release the TS-Pico's **Pico Reset** button (or
@@ -2940,11 +2967,12 @@ can put the standard ROM back from the SD card:
 
 ## A.6 Summary
 
-1. Use the web updater in Chrome or Edge, with the 2068 switched off.
-2. Switch the 2068 on only for the ROM step, when the page asks.
-3. Unplug the USB cable before switching the 2068 on at the end.
-4. Keep the P10 jumper fitted.
-5. Never write the slot the 2068 is running from.
+1. Take the SD card out first, and put it back at the end.
+2. Use the web updater in Chrome or Edge, with the 2068 switched off.
+3. Switch the 2068 on only for the ROM step, when the page asks.
+4. Unplug the USB cable before switching the 2068 on at the end.
+5. Keep the P10 jumper fitted.
+6. Never write the slot the 2068 is running from.
 <!-- /v2 -->
 <!-- v3 -->
 # Appendix A: Upgrading Your TS-Pico
@@ -2971,11 +2999,11 @@ the card's memory, written like any other file.
 
 ## A.2 The web updater
 
-1. Leave the card plugged into the 2068, and **switch the 2068 off**.
+1. Leave the card plugged into the 2068, and **switch the 2068 off**. **Take the SD card out**,
+   and leave it out until the update is done.
 2. Connect the card's USB-C socket to your computer. Close Thonny or anything else that might be
    using it.
-3. Open the v3 card's updater,
-   <https://timex-sinclair-projects.github.io/tspico-firmware-build/updater/v3/>, and choose
+3. Open the v3 card's updater, <https://ts-pico.com/updater/v3/>, and choose
    your computer at Step 1: **Windows** or **Mac** (on Linux and ChromeOS, choose Mac). It
    installs the latest release. (The main
    updater is for the TS-Pico 2.x boards; it sends a v3 card here.)
@@ -2989,9 +3017,9 @@ the card's memory, written like any other file.
 6. The page installs the firmware, then copies its files and the ROM slots. Slots 0 and 1, the
    Spectrum and TS-Pico ROMs, are always replaced; your own ROMs and cartridges in the other
    slots are kept. Nothing is erased.
-7. When it says **Done**, unplug the USB cable, then switch the 2068 on. The start-up line
-   reads `2026 TS-Pico ROM v2.5`. Try `CAT`. `SAVE "tpi:info"` shows the firmware and ROM
-   versions.
+7. When it says **Done**, unplug the USB cable and put the SD card back in, then switch the
+   2068 on. The start-up line reads `2026 TS-Pico ROM v2.5`. Try `CAT`. `SAVE "tpi:info"`
+   shows the firmware and ROM versions.
 
 **If the page can't connect,** put the card into update mode by hand: hold its **BOOTSEL**
 button, press and release **RUN**, then let go. A drive called **RP2350** appears on your
@@ -3042,9 +3070,10 @@ boots, load the ROM file, `TSPICO-25.ROM` (in the release `.zip`, in `src/rom`),
 
 ## A.6 Summary
 
-1. Use the web updater in Chrome or Edge, with the 2068 switched off.
-2. It installs the firmware and the ROM slots together, and keeps your own slots.
-3. Unplug the USB cable before switching the 2068 on at the end.
+1. Take the SD card out first, and put it back at the end.
+2. Use the web updater in Chrome or Edge, with the 2068 switched off.
+3. It installs the firmware and the ROM slots together, and keeps your own slots.
+4. Unplug the USB cable before switching the 2068 on at the end.
 <!-- /v3 -->
 
 ---
@@ -3143,14 +3172,14 @@ the SD card). It's a single line of text:
 
 <!-- v2 -->
 ```text
-{"LOG_LEVEL": 2, "FW_VERSION": "2.5.8", "DCK_SLOT": 0, "DOCK_CART": false, "ZX_TAPE_COMPAT": false, "ROM_SM": 10, "ROM_VERSION": "2.5", "ROM_SLOT": 1, "VERBOSE": false, "TELEMETRY": false, "LED_BRIGHTNESS": 5, "AUTOMOUNT": "", "PRINTER_AUTOLF": false, "PRINTER_AUTOPG": false, "PRINTER_SIZE": [80, 72], "PRINTER_BMP": [512, 384]}
+{"LOG_LEVEL": 2, "FW_VERSION": "2.5.8", "DCK_SLOT": 0, "DOCK_CART": false, "ZX_TAPE_COMPAT": false, "ROM_SM": 10, "ROM_VERSION": "2.5", "ROM_SLOT": 1, "VERBOSE": false, "TELEMETRY": false, "LED_BRIGHTNESS": 5, "AUTOMOUNT": "", "PRINTER_AUTOLF": false, "PRINTER_AUTOPG": false, "PRINTER_SIZE": [80, 72], "PRINTER_STYLE": "zmakebas", "PRINTER_BMP": [512, 384]}
 ```
 
 The file can hold more settings than these; the TS-Pico 2.x doesn't use them.
 <!-- /v2 -->
 <!-- v3 -->
 ```text
-{"LOG_LEVEL": 2, "FW_VERSION": "2.5.8", "DCK_SLOT": 0, "DOCK_CART": false, "ZX_TAPE_COMPAT": false, "ROM_SM": 10, "ROM_VERSION": "2.5", "ROM_SLOT": 1, "VERBOSE": false, "TELEMETRY": false, "LED_BRIGHTNESS": 5, "MODEM_MODE": "2050", "MODEM_BAUD": 300, "MODEM_IDLE_MIN": 10, "SPEECH_VOLUME": 35, "SPEECH_RATE": 100, "SPEECH_PORTS": true, "SPEECH_GREETING": "", "AUTOMOUNT": "", "KEMPSTON": true, "PRINTER_AUTOLF": false, "PRINTER_AUTOPG": false, "PRINTER_SIZE": [80, 72], "PRINTER_BMP": [512, 384]}
+{"LOG_LEVEL": 2, "FW_VERSION": "2.5.8", "DCK_SLOT": 0, "DOCK_CART": false, "ZX_TAPE_COMPAT": false, "ROM_SM": 10, "ROM_VERSION": "2.5", "ROM_SLOT": 1, "VERBOSE": false, "TELEMETRY": false, "LED_BRIGHTNESS": 5, "MODEM_MODE": "2050", "MODEM_BAUD": 300, "MODEM_IDLE_MIN": 10, "SPEECH_VOLUME": 35, "SPEECH_RATE": 100, "SPEECH_PORTS": true, "SPEECH_GREETING": "", "AUTOMOUNT": "", "KEMPSTON": true, "PRINTER_AUTOLF": false, "PRINTER_AUTOPG": false, "PRINTER_SIZE": [80, 72], "PRINTER_STYLE": "zmakebas", "PRINTER_BMP": [512, 384]}
 ```
 <!-- /v3 -->
 
@@ -3174,6 +3203,7 @@ The file can hold more settings than these; the TS-Pico 2.x doesn't use them.
 | `PRINTER_AUTOLF` | The virtual printer ends lines with CR+LF from switch-on, as `tpi:autolf` (7.3) | `false` |
 | `PRINTER_AUTOPG` | The virtual printer starts a new page every page length from switch-on, as `tpi:autopg` (7.3) | `false` |
 | `PRINTER_SIZE` | The virtual printer's columns and lines per page at switch-on, as `tpi:prnsz` (7.3) | `[80, 72]` |
+| `PRINTER_STYLE` | How the virtual printer writes text: `"zmakebas"` or `"plain"`; `tpi:prnstyle` sets it (7.3) | `"zmakebas"` |
 | `PRINTER_BMP` | The size of COPY pictures at switch-on, as `tpi:bmp` (7.3) | `[512, 384]` |
 | `LED_BRIGHTNESS` | How bright the LED is, 1-100 (%) | `5` |
 <!-- v3 -->
@@ -3188,7 +3218,7 @@ The file can hold more settings than these; the TS-Pico 2.x doesn't use them.
 <!-- /v3 -->
 
 **Which commands change this file.** A command that chooses what happens at switch-on saves
-its choice here: `tpi:boot` (for one start), `tpi:dock CODE 0,3` and `tpi:automount`.
+its choice here: `tpi:boot` (for one start), `tpi:dock CODE 0,3`, `tpi:automount` and `tpi:prnstyle`.
 <!-- v3 -->
 So do `tpi:modem` (the mode) and `tpi:greet`.
 <!-- /v3 -->

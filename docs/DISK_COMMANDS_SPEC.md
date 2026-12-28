@@ -370,7 +370,7 @@ surface this spec recommends is:
 | Form | Meaning |
 |---|---|
 | `OPEN #4,"f:data.txt"` | Open to read (the default mode) |
-| `OPEN #4,"f:data.txt","w"` | Mode `r` = read, `w` = write (truncate), `a` = append, `u` = update (read/write). Adding `b` (`"rb"`, `"wb"` …) makes it binary. Without `b`, the file is text (§4a) |
+| `OPEN #4,"f:data.txt","w"` | Mode `r` = read, `w` = write (truncate), `a` = append, `u` = update (read/write). Adding `b` (`"rb"`, `"wb"` …) makes it binary. Without `b`, the file is text (§4a). `"wz"` and `"az"` write text `zmakebas` can compile (#525) |
 | `OPEN #4,"f:rec.dat","u",32` | Update, with fixed 32-byte records, for random access |
 | `PRINT #4;…`, `INPUT #4;…`, `LIST #4`, `INKEY$ #4` | Stock statements through the channel. No new syntax |
 | `OPEN #4,"d:*.tap"` | Read a directory listing as a stream, one name per `INPUT #4`, ending with Report 8. TOS couldn't do this. It lets menu and loader programs build their lists without screen-scraping `CAT` |
@@ -470,8 +470,10 @@ The design choices:
   - A `TAB` discards whatever was read ahead.
   - On a record file each CR is sent at once, so Report Q comes from the `PRINT` that
     made the record too long.
-- **Byte 23 is always `TAB`**, in binary files too, as it is on the screen. A binary
-  file can't hold a raw 23 written with `PRINT #`.
+- **Byte 23 is `TAB`**, in binary files too, as it is on the screen. A binary
+  file can't hold a raw 23 written with `PRINT #`. The exception is a `TAB` code stored
+  inside a program line that `LIST #` sends to a `w` or `a` stream file (#529; `r:` files, #531): it belongs
+  to the listing. A text file gets spaces to its column, a binary file the bytes.
 - **The prompt on a `u` channel.** Text in `INPUT #`'s prompt is written to the file on
   a `u` channel; only `TAB` belongs there. On an `r` channel it is dropped.
 
@@ -675,8 +677,11 @@ container is the same. The header's issue/version bytes can mark a file as
     `.txt` edited on a PC reads back cleanly.
   - Tokens are expanded, so `LIST #4` and `PRINT #4;"x";` write readable words, not
     token bytes. This is the same thing the Interface 1 `t` channel does.
-  - Print control codes (`AT`, `TAB`, `INK` …) and their parameter bytes are
-    dropped. The comma control becomes spaces up to the next 16-column tab stop.
+  - Color codes (`INK` … `OVER`) and their parameter bytes are dropped; an `AT` or
+    `TAB` code in a listed line becomes spaces to its column. The comma control becomes spaces up to the next 16-column tab stop.
+  - Block graphics are written as the matching Unicode characters, UDGs as `?`.
+- **zmakebas form** (`"wz"`, `"az"`, #525): text whose backslash escapes `zmakebas` and
+  zmakebas-plus compile back to the same program. `f:` streams only, no records.
 - **Binary mode** passes every byte through unchanged.
 - **Long deferred: loading a text listing as a program**, i.e. `MERGE` from `.txt`.
   That needs a tokenizer, which is zmakebas-sized work in MicroPython. The file
