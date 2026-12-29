@@ -112,14 +112,14 @@
 # Main menu
 #
  1000 CLS 
- 1010 SAVE "tpi:help"
+ 1010 SAVE "tpi:help"CODE 0,1
  1020 INPUT "Press Enter:";k$
  1030 GO TO 30
  1100 CLS 
- 1110 SAVE "tpi:help ?"
+ 1110 SAVE "tpi:help ?"CODE 0,1
  1120 INPUT "Command or topic:";k$
  1130 IF k$="" THEN GO TO 30
- 1140 SAVE "tpi:help "+k$
+ 1140 SAVE "tpi:help "+k$CODE 0,1
  1150 GO TO 1120
  1200 CLS 
  1210 SAVE "tpi:info"
@@ -476,11 +476,11 @@
  9071 INPUT "": PRINT #0;"\{0x14}\{0x01}HELP: \{0x14}\{0x00}p\{0x14}\{0x01}ico \{0x14}\{0x00}t\{0x14}\{0x01}opic \{0x14}\{0x00}l\{0x14}\{0x01}ist           \{0x14}\{0x00}"
  9072 LET z$=INKEY$: IF z$="" THEN GO TO 9072
  9073 INPUT "": IF z$=CHR$ 13 THEN GO TO 9000
- 9074 IF z$="p" THEN SAVE "tpi:help"
+ 9074 IF z$="p" THEN SAVE "tpi:help"CODE 0,1
  9075 IF z$="t" THEN GO TO 9078
- 9076 IF z$="l" THEN SAVE "tpi:help ?"
+ 9076 IF z$="l" THEN SAVE "tpi:help ?"CODE 0,1
  9077 GO TO 9070
- 9078 INPUT "Help topic:";z$: IF z$<>"" THEN SAVE "tpi:help "+z$
+ 9078 INPUT "Help topic:";z$: IF z$<>"" THEN SAVE "tpi:help "+z$CODE 0,1
  9079 GO TO 9070
 #
 # SYS
@@ -613,7 +613,7 @@
    99 IF k=172 THEN LET t$="info": GO TO 4200: REM sym+I
   100 IF k$="=" THEN LET t$="log": GO TO 1300: REM sym+L
   101 IF k$="%" THEN LET t$="close": GO TO 650: REM sym+5
-  102 IF k$="^" THEN LET t$="help": GO TO 4600: REM sym+H
+  102 IF k$="^" THEN LET t$="help": LET a=0: LET b=1: GO SUB 720: GO TO 2008: REM sym+H
   103 IF k$="?" THEN GO TO 3000: REM TC help
   104 IF k$="-" THEN GO TO 200: REM sym+J mount+LOAD ""
   105 IF k=205 THEN GO TO 1100: REM sym+D RM/RMDIR
