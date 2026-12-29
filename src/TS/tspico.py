@@ -5875,12 +5875,8 @@ def GETHELP(pre, cmd):                                                 # Shows T
                 if file_exists(hname):
                     try:
                         with open(hname, 'rt') as help:
-                            # Written on a Mac/PC: what the 2068 can't print
-                            # as itself (control chars, |, ~, >127) shows as '?'
-                            # but keep line ends.
-                            #msg = "".join(c if c in "\r\n" else catalog.screen_text(c)
-                            #              for c in help.read())
-                            msg = "".join(c for c in help.read()) # Let SEND_MSG2 do the filtering
+                            # Let SEND_MSG2 do the character filtering
+                            msg = "".join(c for c in help.read())
                     except:
                         msg = "Failed to read help file: %s" % hname
                         st = _2_R_Tape_load

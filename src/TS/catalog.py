@@ -37,19 +37,6 @@ def screen_name(s):
     return "".join("?" if (c < " " or c > "z") else c for c in s)
 
 
-def screen_text(s):
-    """? for characters in s less than a space and > 127, otherwise the
-    character as-is. If using SEND_MSG2, you can select if ~ and | are expanded
-    to keywords or print as ? via its ExpandKeywords option"""
-    # Allow {}|~ and copyright (127)
-    for c in s:
-        if c < " " or c > "\x7f":
-            break
-    else:
-        return s
-    return "".join("?" if (c < " " or c > "\x7f") else c for c in s)
-
-
 def sort_items(items):
     """os.ilistdir() items (tuples whose [0] is the name) as a new list in
     name order, case folded: what sorting with a key of the lowered name
