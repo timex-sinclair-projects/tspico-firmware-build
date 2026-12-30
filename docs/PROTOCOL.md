@@ -593,7 +593,8 @@ ROM, `SAVE "tpi:dir"`, flagged by bit 7 of the op byte, with the reply in
 pieces (status, then length 1–255 + bytes, repeated, then 0). The reply's
 text starts with the Spectrum's TAB 0 (`17h, 00h, 00h`), so the ROM prints
 it from the start of a line; a listing has a space and a CR after that, for
-a blank line (#486). The V6
+a blank line (#486). `SAVE "tpi:close"` is a `'T'` too, from any ZX ROM
+that has it. The V6
 pre-load chain does not apply (§13). The 2068 leaves ZX48 mode with
 `OUT 244,0` then `OUT 14,14`.
 

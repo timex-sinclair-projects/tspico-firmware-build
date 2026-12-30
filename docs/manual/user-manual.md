@@ -2032,6 +2032,8 @@ You'll need a TAP of Spectrum programs on the card. These steps use `spectrum.ta
   long one. `SAVE "tpi:dir games"` and `SAVE "tpi:dir *.tap"` work too.
 
   ![SAVE "tpi:dir" on the Spectrum: the same listing as CAT on the 2068](images/zx48-dir.png)
+- `SAVE "tpi:close"` unmounts the TAP. `LOAD ""` then loads the TS-Pico's menu (section 3.8),
+  whose **Z** takes you back to the 2068.
 - Other `tpi:` commands aren't available: `SAVE "tpi:..."` gives **Q Parameter error**.
   `LOAD "tpi:..."` mounts only `.tap` files: another kind gives **Q**, and a name that isn't
   there gives **F**.
@@ -2086,7 +2088,7 @@ with `KEMPSTON` in `config.ini` (Appendix D).
 <!-- /v3 -->
 
 1. Mount a TAP, `SAVE "tpi:zx48"`, then `OUT 244,3`.
-2. LOAD, SAVE, `LOAD "tpi:..."` and `SAVE "tpi:dir"` work in Spectrum mode.
+2. LOAD, SAVE, `LOAD "tpi:..."`, `SAVE "tpi:dir"` and `SAVE "tpi:close"` work in Spectrum mode.
 3. `SAVE "tpi:zx48" CODE 0,2` picks the compatible loader for stubborn games.
 4. `OUT 244,0` then `OUT 14,14` brings you home.
 <!-- v3 -->
@@ -2373,7 +2375,8 @@ whose folder isn't there, such as `/tap/x`.
 
 ### close: unmount
 
-`SAVE "tpi:close"`. Always **0 OK**. *(verbose)* `Unmounting file.`
+`SAVE "tpi:close"`. Always **0 OK**. *(verbose)* `Unmounting file.` It works in Spectrum mode
+too, where the message always shows.
 
 ### copy, erase, format, list
 
@@ -2689,8 +2692,8 @@ can be 22 characters at most; for a longer one, use `ATW` in Hayes mode (F.2). *
 
 ### zx48
 
-Switches to ZX Spectrum mode. See Chapter 9. In Spectrum mode, `LOAD "tpi:..."` mounts a TAP and
-`SAVE "tpi:dir"` lists the folder.
+Switches to ZX Spectrum mode. See Chapter 9. In Spectrum mode, `LOAD "tpi:..."` mounts a TAP,
+`SAVE "tpi:dir"` lists the folder and `SAVE "tpi:close"` unmounts.
 
 ## 10.4 Commands you may see mentioned elsewhere
 

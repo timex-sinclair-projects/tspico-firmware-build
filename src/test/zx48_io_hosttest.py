@@ -20,7 +20,8 @@ What it pins:
   * a Z80 that stops reading mid-block (BREAK between blocks, a reset):
     the LOAD gives up after ZX_STALL_MS, TX is flushed, the next LOAD works;
   * compatible mode (LOAD_ZX_C): READY for every 'L', a bounded tail; only
-    whole blocks served (ZX_C_BLOCKS); nofile.tap with nothing mounted;
+    whole blocks served (ZX_C_BLOCKS); nofile.tap with nothing mounted
+    (either loader), rewound at its own end;
   * SAVE writes the right .tap; a SAVE that stops, fails its parity or has
     an unusable name writes nothing, and a refused header's data block
     never gets READY (the ROM gives Report R);
@@ -284,6 +285,24 @@ def main():
                   % (cut, len(blocks), used))
         blocks, used = io.ZX_C_BLOCKS(b1 + b2[:1])
         check(len(blocks) == 1 and used == len(b1), "one stray byte after a block: no IndexError")
+
+        print("nothing mounted: the menu tape rewinds at its own end")
+        # It has two programs (the menu, then the Commander). The end used to
+        # be TSP.totlen: 0 at boot, the forgotten file's after tpi:close.
+        menu = bytes((i * 7 + 3) & 0xFF for i in range(400))
+        cmdr = bytes((i * 3 + 1) & 0xFF for i in range(600))
+        nt = (tap_block(0x00, header("menu", len(menu))) + tap_block(0xFF, menu)
+              + tap_block(0x00, header("tc", len(cmdr))) + tap_block(0xFF, cmdr))
+        with real_open(nofile_path, "wb") as f:
+            f.write(nt)
+        saved = tsp.f_name, tsp.totlen
+        for totlen in (0, 100, 430, 1000, len(nt), 5000):
+            tsp.f_name, tsp.totlen, tsp.offset, tsp.tap_idx = "", totlen, 0, 0
+            got = [session(z80_load())[0] for _ in range(3)]
+            check(got == [("ok", menu), ("ok", cmdr), ("ok", menu)],
+                  "a forgotten file of %d bytes: menu, Commander, menu again" % totlen)
+        tsp.f_name, tsp.totlen = saved
+        tsp.offset = tsp.tap_idx = 0
 
         print("compatible mode with nothing mounted: nofile.tap (#172)")
         data_n = bytes((i * 7 + 3) & 0xFF for i in range(120))

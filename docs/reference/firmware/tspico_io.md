@@ -92,10 +92,10 @@ In source order, with line numbers of the file as it is today:
   `ZX_BLOCK_GAP_MS`, `ZX_FLUSH_TX`, `ZX_ROOM`.
 - 1982–2062: UPDATE mode: `TAPE_STREAM`, `TAPE_STREAM_OF`, `ZX_ARM`,
   `ZX_STREAM`.
-- 2065–2348: `LOAD_ZX`, `ZX_C_BLOCKS`, `LOAD_ZX_C`.
-- 2351–2457: SAVE helpers: `SAVE_NAME`, `REFUSE_SAVE`, `DRAIN_REFUSED_SAVE`.
-- 2460–2933: `SAVE_TS`.
-- 2936–3082: `_xor`, `SAVE_ZX`.
+- 2065–2355: `LOAD_ZX`, `ZX_C_BLOCKS`, `LOAD_ZX_C`.
+- 2358–2464: SAVE helpers: `SAVE_NAME`, `REFUSE_SAVE`, `DRAIN_REFUSED_SAVE`.
+- 2467–2940: `SAVE_TS`.
+- 2943–3089: `_xor`, `SAVE_ZX`.
 
 The last section of this chapter lists the places where a comment, a design
 document and the code disagree.
@@ -1230,7 +1230,7 @@ a `dry`. The file is closed. An early end (`nxt != -1`) logs the bytes the ROM
 read (`sent` minus what TX still holds) and whether it stopped or sent a byte,
 flushes TX, and turns -2 into -1. Any `dry` logs an ERROR. The LED goes off.
 Then the tape moves on, `offset += totbytes + 2`, `tap_idx += 1`, and rewinds
-to 0 when `offset >= TSP.totlen`. Y stays READY afterwards: the Z80's reads do
+to 0 when `offset >= totlen`, the end of the file being served. Y stays READY afterwards: the Z80's reads do
 not touch it, and its next OUT drops it.
 
 Why the stream never blocks and the tape always moves on: the ROM stops
@@ -1238,11 +1238,15 @@ reading early on every block before the one `LOAD "name"` wants (see
 `ZX_ROOM`), and before #51 each skipped block waited 3 s for the watchdog and
 was then sent again, because the position only moved on a complete read.
 
-Beware: with no mount, `TSP.totlen` is 0, so `offset >= totlen` holds after
-every block and the tape rewinds to 0 each time — ZX mode serves only the
-first block of `nofile.tap` *(a consequence of the code as written, not
-confirmed on hardware)*. [`zx48_io_hosttest.py`](../../../src/test/zx48_io_hosttest.py)
-pins `LOAD ""` loading header + data with the position moving on; `LOAD
+`totlen` is `TSP.totlen` for a mounted tape and `nofile.tap`'s own size
+(seek to the end, `tell`) with nothing mounted, as in `LOAD_ZX_C`. Why:
+`TSP.totlen` is 0 at boot and the forgotten file's length after `tpi:close`.
+Tested against that, the menu tape rewound after every block (0), or partway
+through (a short file), or was read past its end, where the block length is 0
+and `BLOCK(-1)` raises (a long one). [`zx48_io_hosttest.py`](../../../src/test/zx48_io_hosttest.py)
+pins `LOAD ""` loading header + data with the position moving on; with
+nothing mounted, `nofile.tap`'s two programs in turn and then the first
+again, whatever `TSP.totlen` holds; `LOAD
 "name"` skipping a program in front of it, each skipped block ending as soon
 as the Z80 sends its next `'L'`, the tape moving on, the unread tail flushed;
 a Z80 that stops mid-block giving up after `ZX_STALL_MS` with TX flushed and

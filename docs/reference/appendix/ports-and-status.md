@@ -254,6 +254,7 @@ content and XOR. `'S'` (53h) precedes a saved block. `'T'` (54h) is the ZX
 ROM's `LOAD "tpi:name"`: op, length, name; then READY; then a status (FFh =
 OK, else an ERR_NR) and a message. ZX v4 sets bit 7 of the op for
 `SAVE "tpi:dir"` and reads the reply in pieces (length 1–255, bytes, … 0).
+`SAVE "tpi:close"` goes the same way, from either ROM.
 [zx48.md](../rom/zx48.md), [tspico-dispatch.md](../firmware/tspico-dispatch.md)
 `ZX48_IO`, `ZX_TPI`; [upgrade.md](../firmware/upgrade.md) uses the same `'L'`
 stream to serve the updater tape. The 2068 leaves ZX48 mode with

@@ -2,6 +2,9 @@ TS-Pico Command            CLOSE
 --------------------------------
 SAVE "tpi:close"
 
-Un-mount the mounted file.
+Un-mount the mounted file. It
+works in Spectrum mode too.
+LOAD "" then loads the No File
+menu.
 
-See also: load
+See also: load, zx48

@@ -358,7 +358,7 @@ regenerate it when a line number moves (the test checks that it is current).
 | `ZX_LINE_GAP` | variable | [9332](../../../src/TS/tspico.py#L9332) | [firmware/tspico-state.md](../firmware/tspico-state.md) |
 | `ZX_PIECES` | function | [9335](../../../src/TS/tspico.py#L9335) | [firmware/tspico-dispatch.md](../firmware/tspico-dispatch.md) |
 | `ZX_TPI` | function | [9385](../../../src/TS/tspico.py#L9385) | [firmware/tspico-dispatch.md](../firmware/tspico-dispatch.md) |
-| `ZX48_IO` | function | [9529](../../../src/TS/tspico.py#L9529) | [firmware/tspico-dispatch.md](../firmware/tspico-dispatch.md) |
+| `ZX48_IO` | function | [9536](../../../src/TS/tspico.py#L9536) | [firmware/tspico-dispatch.md](../firmware/tspico-dispatch.md) |
 | `MQ` | variable | [788](../../../src/TS/tspico.py#L788) | [firmware/tspico-state.md](../firmware/tspico-state.md) |
 | `led` | variable | [1463](../../../src/TS/tspico.py#L1463) | [firmware/tspico-state.md](../firmware/tspico-state.md) |
 | `dead` | variable | [1479](../../../src/TS/tspico.py#L1479) | [firmware/tspico-state.md](../firmware/tspico-state.md) |
@@ -448,14 +448,14 @@ regenerate it when a line number moves (the test checks that it is current).
 | `ZX_ARM` | function | [2017](../../../src/TS/tspico_io.py#L2017) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
 | `ZX_STREAM` | function | [2029](../../../src/TS/tspico_io.py#L2029) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
 | `LOAD_ZX` | function | [2065](../../../src/TS/tspico_io.py#L2065) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
-| `ZX_C_BLOCKS` | function | [2212](../../../src/TS/tspico_io.py#L2212) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
-| `LOAD_ZX_C` | function | [2229](../../../src/TS/tspico_io.py#L2229) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
-| `SAVE_NAME` | function | [2351](../../../src/TS/tspico_io.py#L2351) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
-| `REFUSE_SAVE` | function | [2400](../../../src/TS/tspico_io.py#L2400) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
-| `DRAIN_REFUSED_SAVE` | function | [2430](../../../src/TS/tspico_io.py#L2430) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
-| `SAVE_TS` | function | [2460](../../../src/TS/tspico_io.py#L2460) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
-| `_xor` | function | [2936](../../../src/TS/tspico_io.py#L2936) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
-| `SAVE_ZX` | function | [2943](../../../src/TS/tspico_io.py#L2943) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
+| `ZX_C_BLOCKS` | function | [2219](../../../src/TS/tspico_io.py#L2219) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
+| `LOAD_ZX_C` | function | [2236](../../../src/TS/tspico_io.py#L2236) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
+| `SAVE_NAME` | function | [2358](../../../src/TS/tspico_io.py#L2358) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
+| `REFUSE_SAVE` | function | [2407](../../../src/TS/tspico_io.py#L2407) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
+| `DRAIN_REFUSED_SAVE` | function | [2437](../../../src/TS/tspico_io.py#L2437) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
+| `SAVE_TS` | function | [2467](../../../src/TS/tspico_io.py#L2467) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
+| `_xor` | function | [2943](../../../src/TS/tspico_io.py#L2943) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
+| `SAVE_ZX` | function | [2950](../../../src/TS/tspico_io.py#L2950) | [firmware/tspico_io.md](../firmware/tspico_io.md) |
 
 ## `src/TS/sdcard.py`
 

@@ -527,10 +527,10 @@ The SD card, kept by `ACTIVATE_SD` and `SD_NOTE_CARD` ([tspico-bus.md](tspico-bu
 | `sd_present` | `False` | a card was there at the last mount | `SD_NOTE_CARD` (`True`), `ACTIVATE_SD` on failure, `SD_REVALIDATE` when no `TAP` folder can be made, `TS2068_IO` when the boot mount fails (`False`) | `ACTIVATE_SD` (how many tries), `SD_CALL`, `PROCESS_CMD`'s card gate, `GETINFO`, the idle heartbeats of `TS2068_IO` and `ZX48_IO` (two blinks without a card), `TS2068_IO`'s boot log |
 | `sd_cid` | `None` | the CID register of the last card mounted: `None` until one has been seen, 0 when the driver could not read it, otherwise the card's identity | `SD_NOTE_CARD` | `SD_NOTE_CARD`, `ACTIVATE_SD` ("none since power-on") |
 | `sd_label` | `""` | the card's FAT volume label, `""` for none or when it can't be read | `SD_REVALIDATE` (from `CARD_LABEL`, each time a card is seen), `DISK_LABEL_WORK` | `LIST_DIR_FILES` (CAT's card line), `DISK_LABEL` (`tpi:label` with no name) |
-| `save_no_card` | `False` | the dispatcher's card check for this SAVE failed | the SAVE branch (from `SD_PROBE`; back to `False` after `SAVE_TS`) | `SAVE_TS` (tspico_io 2475, by `getattr`) refuses at the header with Report J |
+| `save_no_card` | `False` | the dispatcher's card check for this SAVE failed | the SAVE branch (from `SD_PROBE`; back to `False` after `SAVE_TS`) | `SAVE_TS` (tspico_io 2482, by `getattr`) refuses at the header with Report J |
 | `sd_listing_ok` | `False` | `DIR_FILES` read the current folder without errors | `SD_REVALIDATE`, `LISTING_FRESHEN`, `REFRESH_LISTING`, `DISK_LABEL_WORK` (each from `DIR_FILES`'s result) | `TS2068_IO`'s boot log (`sd_ok`) |
-| `listing_stale` | `False` | a ZX48 SAVE wrote into the current folder, and the caches have not been re-read | `SAVE_ZX` (tspico_io 3056, `True`), `REFRESH_LISTING` (`False`) | `PROCESS_CMD` (8245), `ZX_TPI` (9440, 9459), both by `getattr` |
-| `mount_stale` | `""` | the TAP a ZX48 SAVE wrote that should be mounted: the mounted one, replaced (its mount is the old copy), or the new file when nothing was mounted (#488) | `SAVE_ZX` (tspico_io 3065, 3067); `""` from `REMOUNT_STALE` and from any mount (`MOUNT_FILE` 2331) | `ZX48_IO` at an `'L'` (9583), the LOAD branches of `TS2068_IO` (9108, 9122), `PROCESS_CMD` (8247, by `getattr`) |
+| `listing_stale` | `False` | a ZX48 SAVE wrote into the current folder, and the caches have not been re-read | `SAVE_ZX` (tspico_io 3063, `True`), `REFRESH_LISTING` (`False`) | `PROCESS_CMD` (8245), `ZX_TPI` (9440, 9466), both by `getattr` |
+| `mount_stale` | `""` | the TAP a ZX48 SAVE wrote that should be mounted: the mounted one, replaced (its mount is the old copy), or the new file when nothing was mounted (#488) | `SAVE_ZX` (tspico_io 3072, 3074); `""` from `REMOUNT_STALE`, from any mount (`MOUNT_FILE` 2331) and from `tpi:close` in ZX48 mode (`ZX_TPI`) | `ZX48_IO` at an `'L'` (9590), the LOAD branches of `TS2068_IO` (9108, 9122), `PROCESS_CMD` (8247, by `getattr`) |
 
 `tpi:dock`'s memory of its previous setting (2026-09-30 audit §2 #19;
 [`audit_fixes_hosttest.py`](../../../src/test/audit_fixes_hosttest.py),
@@ -549,9 +549,9 @@ with `getattr` where they may be missing:
 |---|---|---|
 | `listing_sig` | `LIST_DIR_FILES` (1846) | `LISTING_SIG` of the folder as last listed; `LISTING_FRESHEN` compares against it |
 | `native` | `NATIVE_OPEN` (4340–4368); cleared by `LOAD_TS`/`SAVE_TS` in tspico_io | the pending `f:` operation: `op`, `session`, the path or the one-shot tape ([tspico-disk.md](tspico-disk.md)) |
-| `native_saved` | `SAVE_TS` (tspico_io 2719, 2771), the SAVE branch | the save went to an `f:` file: refresh the listing, change no mount |
+| `native_saved` | `SAVE_TS` (tspico_io 2726, 2778), the SAVE branch | the save went to an `f:` file: refresh the listing, change no mount |
 | `load_file` | `LOAD_TS` (tspico_io 1780, 1790) | the tape `LOAD_TS` is serving when it is not `/TMP/temp.tap` |
-| `save_final`, `save_recovered` | `SAVE_TS` (tspico_io 2406–2407, 2424, 2630, 2788); the SAVE branch clears `save_final` | the final status to send after the SD work, and whether `SAVE_TS` gave up on a silent Z80 (RECOVERED) |
+| `save_final`, `save_recovered` | `SAVE_TS` (tspico_io 2413–2414, 2431, 2637, 2795); the SAVE branch clears `save_final` | the final status to send after the SD work, and whether `SAVE_TS` gave up on a silent Z80 (RECOVERED) |
 
 ## The rest of the file's variables, in source order
 
@@ -564,10 +564,10 @@ not exist until `TS2068_IO` first calls `ACTIVATE_SD` (8611): before that
 build it, each a new object on the same hardware state machine:
 `ACTIVATE_MQ` (`TS_IO_DUAL` at 30 MHz, running, Y BUSY), `ACTIVATE_SD`
 (`NULL_SM` at 15 MHz, started and stopped at once: parked) and `ZX48_IO`
-(9547, `TS_IO_DUAL`, started a moment later), each through the board layer
+(9554, `TS_IO_DUAL`, started a moment later), each through the board layer
 (`board.make_mq`, `board.sd_take_bus`; [board.md](board.md)). The dispatcher and `ZX48_IO`
 also take it back from the tuples `SAVE_TS`, `LOAD_SERVE`, `LOAD_ZX`,
-`LOAD_ZX_C` and `SAVE_ZX` return (8945, 9110, 9124, 9605, 9609, 9619), which
+`LOAD_ZX_C` and `SAVE_ZX` return (8945, 9110, 9124, 9612, 9616, 9626), which
 hand back the object they were given. Lifetime: the session. The invariant
 is `sd_active`: when it is `True`, `MQ` is the parked `NULL_SM`, its FIFOs
 reach no Z80, and the real program's FIFOs and Y are gone; every SD access
@@ -672,12 +672,12 @@ reads.
 `list` of `str`, `[]` from `TS2068_IO` (8420). `LOG` appends
 `"[<ticks_us>]<LABEL>:<msg>\n"` (2156); the dispatcher and `ZX48_IO` append
 the one string `SAVE_TS`, `LOAD_SERVE` and the ZX transfers return as
-their log (8949, 9112, 9126, 9611, 9621; the comments say an array was
+their log (8949, 9112, 9126, 9618, 9628; the comments say an array was
 planned). `SAVE_LOG` writes every entry to `/activity.log` and replaces the
 list with an empty one in its `finally`, write or no write, so a full flash
 cannot make it grow without bound (2427–2436); `CLEAR_LOG` empties it with
 the file (2480). The idle heartbeats test it (`if log_entries`) to decide
-whether to save (9225, 9687). `SAVE_LOG` runs on core1 in `TS2068_IO`'s
+whether to save (9225, 9694). `SAVE_LOG` runs on core1 in `TS2068_IO`'s
 idle loop and synchronously everywhere else; an entry `LOG` appends on
 core0 between core1's write loop and its `log_entries = []` is lost with
 the replaced list *(inferred: nothing in the code guards that window)*.
@@ -785,7 +785,7 @@ commands (5969–5973). Lifetime: the session; nothing rewrites it.
 _4_Q_Parameter: 0x19}`: the status codes above translated into the byte
 the ZX ROM puts in `ERR_NR` for `LOAD "tpi:…"` in ZX48 mode, where
 `0xFF` is `0 OK`. `ZX_TPI` sends `ZX_REPORT.get(st, 0x19)` as the first
-byte of its reply (9489), so any other status is Report Q. See
+byte of its reply (9496), so any other status is Report Q. See
 [tspico-dispatch.md](tspico-dispatch.md), `ZX_TPI`, and
 [zx48.md](../rom/zx48.md).
 

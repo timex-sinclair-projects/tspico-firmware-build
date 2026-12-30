@@ -840,7 +840,7 @@ Clears the flag first, then `ACTIVATE_SD()`, `os.chdir(TSP.cur_path)`,
 `TSP.sd_listing_ok = DIR_FILES()`; an `OSError` (no card) is ignored —
 the command's own card check answers. The `finally` gives the bus back,
 Y BUSY. Callers, both where the Z80 is waiting for READY: the start of
-`PROCESS_CMD` (8246) and `ZX_TPI` before it matches a name (9441, 9460).
+`PROCESS_CMD` (8246) and `ZX_TPI` before it matches a name (9441, 9467).
 
 ### `REMOUNT_STALE()`
 
@@ -863,7 +863,7 @@ file has gone — is logged at level 2, then `FORGET_MOUNT()`,
 Sends nothing. The bus is left with the MQ, Y BUSY, TX empty.
 
 Callers, each where the Z80 is waiting for READY: `ZX48_IO` at an `'L'`
-(9593; the ZX ROM waits ~3.8 s there), the start of `PROCESS_CMD` (8248,
+(9600; the ZX ROM waits ~3.8 s there), the start of `PROCESS_CMD` (8248,
 after `REFRESH_LISTING`), and `REMOUNT_FOR_LOAD`. Any other mount clears
 the name too (`MOUNT_FILE`, step 9), so a `LOAD "tpi:..."` in between
 needs no re-mount. State: `TSP.mount_stale`, and all `MOUNT_FILE` writes.

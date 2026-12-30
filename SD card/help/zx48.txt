@@ -18,6 +18,10 @@ commands from Spectrum mode:
   current directory.
     LOAD "tpi:name.tap"
   Index numbers work as well.
+- Un-mount the mounted file.
+    SAVE "tpi:close"
+  LOAD "" then loads the No File
+  menu.
 - LOAD programs and data from 
   the mounted .tap file.
     LOAD ""  or  LOAD "name"

@@ -15,6 +15,8 @@ What it pins:
     instant it sees it), and the rest follows without an empty read;
   * a missing file -> F (0Eh), a .ROM -> Q (19h), SAVE "tpi:..." -> Q, a
     failed mount -> Q, each with its message;
+  * SAVE "tpi:close" (v3 and v4 ROMs): 0 OK, nothing mounted, and a file a
+    ZX SAVE left to be mounted (#488) is not mounted after it;
   * a name that stops half-way: no reply, nothing mounted, no hang;
   * every reply starts on a new line (#486): TAB 0 in front of a message,
     TAB 0, a space and a CR in front of the listing, as a piece of its own;
@@ -449,6 +451,46 @@ def main():
                 setattr(t, n, v)
             t.board.make_mq, t.board.restart_mq = real_board
             t.gc = real_gc
+
+        print('SAVE "tpi:close"')
+        real_forget = t.FORGET_MOUNT
+        real_remove = t.os.remove
+        removed = []
+
+        def forget():
+            t.TSP.f_name = "/sd/TAP/Manic.tap"       # run() starts from a fresh TSP: mount one here
+            t.TSP.offset, t.TSP.tap_idx, t.TSP.append = 321, 4, True
+            t.os.remove = removed.append
+            try:
+                real_forget()
+            finally:
+                t.os.remove = real_remove
+        t.FORGET_MOUNT = forget
+        real_fresh = P.fresh
+
+        def fresh_stale(*a, **kw):
+            r = real_fresh(*a, **kw)
+            t.TSP.mount_stale = "/sd/TAP/q.tap"
+            return r
+        P.fresh = fresh_stale
+        try:
+            for rom, op, name in (("v4", 0x80, "close"), ("v3", 0, "close"), ("v4", 0x80, "CLOSE ")):
+                del removed[:]
+                r, nxt = run(name, op=op)
+                check(r == (0xFF, b"Unmounting file.") and nxt == -1 and lead_seen[0] == LINE,
+                      "%s ROM, %r: 0 OK and the message on its own line (%r)" % (rom, name, r))
+                check(t.TSP.f_name == "" and (t.TSP.offset, t.TSP.tap_idx, t.TSP.append) == (0, 0, False)
+                      and "/TMP/temp.tap" in removed and not mounted,
+                      "nothing mounted, the pointer at the start, the flash copy gone")
+                check(t.TSP.mount_stale == "", "a file a ZX SAVE left to be mounted is dropped")
+            del removed[:]
+            for name, op in (("close", 0x81), ("closed", 0x80), ("close", 0x82)):
+                r, _ = run(name, op=op)
+                check(r[0] != 0xFF and not removed and t.TSP.mount_stale,
+                      "op %d %r is not a close (%r)" % (op & 0x7F, name, r))
+        finally:
+            P.fresh = real_fresh
+            t.FORGET_MOUNT = real_forget
 
         print("the name stops half-way")
         r, nxt = run("manic.tap", stop_at=5)

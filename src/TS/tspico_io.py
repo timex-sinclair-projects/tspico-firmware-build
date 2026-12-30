@@ -2110,6 +2110,13 @@ def LOAD_ZX(MQ, TSP):
 
     blk_info = bytearray(3)
     arch = open(local_fname, "rb")
+    # Where the tape ends. Not TSP.totlen with nothing mounted: at boot that
+    # is 0, and after tpi:close the forgotten file's, so nofile.tap rewound
+    # in the wrong place or was read past its end (LOAD_ZX_C: #172).
+    totlen = TSP.totlen
+    if local_fname != "/TMP/temp.tap":
+        arch.seek(0, 2)
+        totlen = arch.tell()
     arch.seek(TSP.offset)
     arch.readinto(blk_info)
     totbytes = blk_info[0] + 256 * blk_info[1]
@@ -2201,7 +2208,7 @@ def LOAD_ZX(MQ, TSP):
 
     TSP.offset += totbytes + 2
     TSP.tap_idx += 1
-    if TSP.offset >= TSP.totlen:
+    if TSP.offset >= totlen:
         TSP.offset = 0
         TSP.tap_idx = 0
         LOG_ADD("WARNING: reached end of offset table in LOAD_ZX, rewinding...", 1, TSP.LOG_LEVEL)

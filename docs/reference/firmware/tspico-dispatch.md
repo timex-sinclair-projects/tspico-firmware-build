@@ -2,7 +2,7 @@
 
 Source: [`src/TS/tspico.py`](../../../src/TS/tspico.py), lines 6291–6423
 (`LOAD_CONFIG`), 7847–7950 (the printer path), 8054–8391 (`FAIL_CMD`,
-`PROCESS_CMD`) and 8399–9717 (`TS2068_IO`, `ZX_TPI`, `ZX48_IO`).
+`PROCESS_CMD`) and 8399–9724 (`TS2068_IO`, `ZX_TPI`, `ZX48_IO`).
 
 This part is the firmware's main program. `TS2068_IO` is what `main.py`
 calls and never returns from: it sets the board up, then loops, taking one
@@ -45,7 +45,7 @@ pre-header ([PROTOCOL.md §4.2](../../PROTOCOL.md#42-the-pre-load-byte)).
 | `TS2068_IO()` | 8399 | the board setup and the service loop |
 | `ZX_PIECES(text, lead=b"")` | 9335 | the v4 reply: the text in pieces of up to 255, each after its length, then 0 |
 | `ZX_TPI()` | 9385 | the ZX ROM's `'T'` command: `LOAD "tpi:name"`, `SAVE "tpi:dir"` |
-| `ZX48_IO(pre)` | 9529 | the Spectrum-mode loop |
+| `ZX48_IO(pre)` | 9536 | the Spectrum-mode loop |
 
 `ZX_REPORT` (line 9314), the status-to-ERR_NR table `ZX_TPI` uses, is a
 module variable: [tspico-state.md](tspico-state.md). So are `ZX_LINE` and
@@ -1066,8 +1066,8 @@ checks the reply is the old code's, byte for byte.
 
 ## `ZX_TPI()`
 
-The ZX ROM's `'T'` command: `LOAD "tpi:name"` and
-`SAVE "tpi:dir [arg]"`, the only `tpi:` commands that exist in
+The ZX ROM's `'T'` command: `LOAD "tpi:name"`, `SAVE "tpi:dir [arg]"`
+and `SAVE "tpi:close"`, the only `tpi:` commands that exist in
 Spectrum mode. Returns `nxt` as `LOAD_ZX` does: `-1`, or a word the Z80
 wrote while the reply was going out — its next command, for `ZX48_IO` to
 dispatch.
@@ -1109,8 +1109,14 @@ What it does:
    codes — and `stall = CMD_STALL_MS` (600 s), because the ROM's `PR_STRING`
    stops at its own "scroll?" for as long as the user likes and only a new
    command ends it.
-4. Any other `op` but 1: `'Only LOAD "tpi:..." and SAVE "tpi:dir" in ZX48
-   mode'`, Q.
+4. `op == 0` and the word is `close`, from any ZX ROM: `TSP.mount_stale =
+   ""`, [`FORGET_MOUNT()`](tspico-files.md#forget_mount), "Unmounting
+   file.", 0 OK, with or without a file mounted; no card needed. Not
+   `UNMOUNT`: its `SEND_MSG` speaks the 2068's protocol. The stale name goes
+   too, because a file a ZX SAVE left to be mounted at the next `'L'` (#488)
+   would otherwise come back at the `LOAD ""` meant to load the menu.
+   Any other `op` but 1: `'Only LOAD "tpi:...", SAVE "tpi:dir" and SAVE
+   "tpi:close" in ZX48 mode'`, Q.
 5. `op == 1`: `REFRESH_LISTING()` if stale, then `msg, rest, st =
    LOAD_TPI(rest, only_tap=True)` — a name, any case, a listing number or a
    wildcard; anything but a `.tap` is refused with Q, since `.ROM`/`.DCK`/
@@ -1165,9 +1171,10 @@ ZX48 mode has none (PROTOCOL.md §13, "ZX48 mode is a different protocol").
 
 Callers: `ZX48_IO`. Callees: `RX_RING`/`RX_BLOCK`, `STREAM_DMA`,
 `ZX_FLUSH_TX`, `ZX_ROOM`, `MQX`, `REFRESH_LISTING`, `CATALOG_TEXT`,
-`CAT_COLOUR`, `LOAD_TPI`, `ZX_PIECES`, `ACTIVATE_SD`/`DEACTIVATE_SD`/`ACTIVATE_MQ`.
+`CAT_COLOUR`, `LOAD_TPI`, `FORGET_MOUNT`, `ZX_PIECES`, `ACTIVATE_SD`/`DEACTIVATE_SD`/`ACTIVATE_MQ`.
 State: `TSP.listing_stale`, the mount through `LOAD_TPI` (which also
-clears `TSP.mount_stale`), `tspico_io._ring`.
+clears `TSP.mount_stale`) or `FORGET_MOUNT`, `TSP.mount_stale` (cleared by
+`close`), `tspico_io._ring`.
 [zx48_tpi_hosttest.py](../../../src/test/zx48_tpi_hosttest.py) pins: a name
 in any case or a listing number mounts with FFh and the message; the reply's
 first bytes are in TX before READY and the rest follows without an empty
@@ -1178,7 +1185,8 @@ and comes back in pieces with `nxt == -1`, each piece after the first
 starting with PAPER, and with each piece starting from the user's colors
 (as `TEMPS` leaves them) every index number and the titles still come out
 on cyan, for listings of 30 to 45 rows; a name that stops half-way gives
-no reply, no mount, no hang; a stale listing is re-read first; a message
+no reply, no mount, no hang; `close` from a v3 or v4 ROM leaves nothing
+mounted and no stale name; a stale listing is re-read first; a message
 starts with `ZX_LINE` (in TX before READY with the status and length; on
 v4 a piece of its own), the listing with `ZX_LINE_GAP`, and an empty text
 gets no lead. The user's

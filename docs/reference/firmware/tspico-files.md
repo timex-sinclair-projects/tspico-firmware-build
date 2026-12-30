@@ -1164,13 +1164,15 @@ Nothing is mounted any more: `TSP.f_name = ""`, `TSP.offset_tbl = []`,
 is missing must not keep the other. Sends nothing and touches only the
 Pico's flash.
 
-Callers: `UNMOUNT` (`tpi:close`), [`SD_REVALIDATE`](tspico-bus.md) when
+Callers: `UNMOUNT` (`tpi:close`), [`ZX_TPI`](tspico-dispatch.md#zx_tpi)
+(`tpi:close` in ZX48 mode), [`SD_REVALIDATE`](tspico-bus.md) when
 the mounted file is not on the card that has just appeared,
 `AUTO_MOUNT` when its file can't be mounted, `MOUNT_FILE` when a mount
 fails with nothing to fall back on, and [`REMOUNT_STALE`](tspico-bus.md)
 when its mount raises.
 
-Beware: `TSP.totlen` keeps its old value *(inferred)*. After it `TSP.f_name`
+Beware: `TSP.totlen` keeps its old value, so nothing may size
+`nofile.tap` by it (`LOAD_ZX` and `LOAD_ZX_C` ask the file). After it `TSP.f_name`
 is `""`, not the boot-time `[]`; both are falsy, and `BOOT_SLOT_CLASH`'s
 `isinstance(f_name, str)` then falls through on the extension test instead.
 

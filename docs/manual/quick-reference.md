@@ -277,7 +277,8 @@ skip it.
 
 1. Mount a TAP of Spectrum programs: `LOAD "tpi:spectrum.tap"`.
 2. `SAVE "tpi:zx48"`, then `OUT 244,3`.
-3. `LOAD ""` loads; `SAVE "name"` saves a TAP; `SAVE "tpi:dir"` lists.
+3. `LOAD ""` loads; `SAVE "name"` saves a TAP; `SAVE "tpi:dir"` lists;
+   `SAVE "tpi:close"` unmounts.
 4. Back to the 2068: `OUT 244,0`, then `OUT 14,14`.
 
 A game that won't load: `SAVE "tpi:zx48" CODE 0,2` for the compatible loader.

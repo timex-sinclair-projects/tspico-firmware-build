@@ -1408,7 +1408,8 @@ offset 0, append off, `/TMP/temp.bin` and `/TMP/temp.tap` removed from the
 flash ([tspico-files.md](tspico-files.md#forget_mount)). The answer goes
 first, so the flash work happens while the 2068 carries on. With nothing
 mounted it does the same, harmlessly. No card needed. After it,
-`LOAD ""` serves the built-in "no file" tape (user manual §3.7).
+`LOAD ""` serves the built-in "no file" tape (user manual §3.8). In ZX48
+mode `SAVE "tpi:close"` is [`ZX_TPI`](tspico-dispatch.md#zx_tpi)'s, not this.
 
 ### `VERB_TOGGLE(pre, cmd)`
 

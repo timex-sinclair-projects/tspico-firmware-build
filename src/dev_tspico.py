@@ -9392,9 +9392,9 @@ def ZX_TPI():
     (BREAK gives Report D), then reads a status -- FFh OK, else a report
     code -- the message length and the message, which it prints.
 
-    LOAD (.tap files only), and from the ZX v4 ROM SAVE "tpi:dir [arg]";
-    the rest of the tpi: commands need the TS-2068 ROM. Every wait is
-    bounded; nothing here blocks on the bus.
+    LOAD (.tap files only), SAVE "tpi:close", and from the ZX v4 ROM
+    SAVE "tpi:dir [arg]"; the rest of the tpi: commands need the TS-2068
+    ROM. Every wait is bounded; nothing here blocks on the bus.
 
     v4 ROM (op with bit 7 set): the reply after the status is pieces -- a
     length 1-255, that many bytes, ... -- ended by a 0, so a folder listing
@@ -9453,8 +9453,15 @@ def ZX_TPI():
                 listing = CAT_COLOUR(text)  # CAT's look: the Spectrum has the same colour codes
                 stall = CMD_STALL_MS        # its "scroll?" waits for the user; a new command ends it
             msg, rest = text, ""
+    elif op == 0 and word.strip() == "close":
+        # As UNMOUNT, whose SEND_MSG speaks the 2068's protocol. A file a ZX
+        # SAVE left to be mounted at the next 'L' (#488) is dropped too, or
+        # that LOAD "" would mount it again instead of loading the menu.
+        TSP.mount_stale = ""
+        FORGET_MOUNT()
+        msg, rest, st = "Unmounting file.", "", _1_OK
     elif op != 1:
-        msg, rest, st = 'Only LOAD "tpi:..." and SAVE "tpi:dir" in ZX48 mode', "", _4_Q_Parameter
+        msg, rest, st = 'Only LOAD "tpi:...", SAVE "tpi:dir" and SAVE "tpi:close" in ZX48 mode', "", _4_Q_Parameter
     else:
         if getattr(TSP, "listing_stale", False):        # a ZX SAVE added a file: LOAD_TPI matches names in it
             REFRESH_LISTING()
