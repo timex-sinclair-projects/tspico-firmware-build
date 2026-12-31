@@ -30,6 +30,7 @@ W, H = 5.5 * 72, 8.5 * 72
 what, work = sys.argv[1], sys.argv[2]
 os.chdir(work)
 FW, ROM, DATE = os.environ["FW"], os.environ["ROM"], os.environ["DATE"]
+CARD = os.environ.get("CARD", "TS-Pico")   # make.sh: "TS-Pico v3" for the v3 card
 SUFFIX = os.environ.get("SUFFIX", "")      # make.sh: "-v3" for the v3 card
 
 
@@ -71,7 +72,7 @@ def booklet(seq, out, title):
 
 
 def start():
-    TITLE = "TS-Pico Quick Start Guide"
+    TITLE = CARD + " Quick Start Guide"
     PAGES = 6
     FOOT = ('vertical-align: top; padding-top: .2in; font: 8pt "Charter", "Charis SIL", Georgia, serif;'
             ' color: #1a1a1a;')
@@ -132,7 +133,7 @@ SIDES = [("outside", ["back", "cover"]),
 
 
 def card():
-    TITLE = "TS-Pico Quick Reference Guide"
+    TITLE = CARD + " Quick Reference Guide"
     head, body = parts("quick-reference.html")
     bits = re.split(r"<!--\s*panel:\s*([a-z-]+)\s*-->", body)
     panels = dict(zip(bits[1::2], bits[2::2]))        # bits[0]: the title, dropped
@@ -141,13 +142,13 @@ def card():
     panels["cover"] = """
 <div class="cover-title">
   <div class="c1">Timex<br>Sinclair<br>2068</div>
-  <div class="c2">TS-Pico<br>Mass Storage<br>Interface</div>
+  <div class="c2">%s<br>Mass Storage<br>Interface</div>
   <div class="rule"></div>
   <div class="c3">Quick Reference Guide</div>
 </div>
 <div class="cover-foot"><div class="slash"></div>
   <div class="by">by the TS-Pico team<br><span>Version %s · %s</span></div></div>
-""" % (ROM, DATE)
+""" % (CARD, ROM, DATE)
     sides = []
     for name, ps in SIDES:
         cells = "".join('<div class="panel %s" data-panel="%s">%s</div>' % (p, p, panels[p]) for p in ps)

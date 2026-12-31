@@ -10,7 +10,9 @@ docs/manual/user-manual.md holds both boards' passages; <!-- v2 --> and
   - the v2 manual (the published one: the website and the release PDFs)
     says nothing of the v3 card while the card is unreleased;
   - the Quick Start Guide and the Quick Reference Guide pair their markers
-    up, and their v2 variants say nothing of the v3 card either;
+    up, and each board's edition says nothing of the other's board: the v2
+    ones nothing of the v3 card, its WiFi, speech or joystick, the v3 ones
+    nothing of the P10 jumper, the BUSISO bypass or Pico Reset;
   - build-site-docs.py publishes the v2 variant of all three.
 
 Run:  python3 src/test/manual_variants_hosttest.py
@@ -82,8 +84,14 @@ def main():
             check(False, "%s: markers pair up (%s)" % (doc, e))
             continue
         check(all(not re.search(r"<!-- /?v[23] -->", out) for out in (q2, q3)), "%s: no marker left" % doc)
-        hits = [l for l in q2.split("\n") if re.search(r"\bv3\b|RP2350|ESP32|Zimodem", l, re.I)]
+        hits = [l for l in q2.split("\n") if re.search(r"\bv3\b|RP2350|ESP32|Zimodem", re.sub("<!--.*?-->", "", l), re.I)
+                or re.search(r'WiFi|joystick|Kempston|modem|tpi:(net|say|greet)\b|"v:"', l, re.I)]
         check(not hits, "%s, v2: nothing about the v3 card (%r)" % (doc, hits[:3]))
+        hits = [l for l in q3.split("\n") if re.search(r"P10|BUSISO|Pico Reset|TS-Pico board\b", l)]
+        check(not hits, "%s, v3: nothing about the 2.x board (%r)" % (doc, hits[:3]))
+        want = ("tpi:wifi", "tpi:net find", "tpi:say", '"v:"', "Kempston", "MTERM")
+        missing = [w for w in want if w not in q3]
+        check(not missing, "%s, v3: WiFi, speech, joystick and modem are there (missing %r)" % (doc, missing))
 
     print("the website")
     site = importlib.import_module("build-site-docs")
