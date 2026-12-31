@@ -92,6 +92,7 @@
 #include "hardware/structs/io_bank0.h"
 #include "hardware/structs/m33.h"
 #include "hardware/structs/nvic.h"
+#include "hardware/structs/powman.h"
 #include "hardware/structs/scb.h"
 #include "hardware/structs/sio.h"
 #include "hardware/vreg.h"
@@ -982,6 +983,30 @@ static void hold_2068(bool hold) {
 
 // ---- the clock ----------------------------------------------------------------------------
 
+// Proto4 feeds the core from its own 1.2 V regulator, U33, and leaves the
+// chip's unused: VREG_LX open, VREG_FB to ground. The chip's still starts at
+// power-up and draws about 400 uA until it is put in high impedance (RP2350
+// datasheet 6.3.7). Proto1 to proto3.1 have no U33: there the chip's regulator
+// is the core's only supply, and HIZ would cut it. The two are told apart by
+// VOUT_OK: with its feedback at ground the regulator can't be in regulation,
+// and one that is feeding this code must be. A single "in regulation" in 10 ms
+// leaves it alone. src/test/v3_core_regulator.py reads the same bit on the bench.
+static bool core_ldo;       // the core has its own regulator (proto4)
+
+static void core_regulator_off(void) {
+    if (!(powman_hw->vreg & POWMAN_VREG_HIZ_BITS)) {
+        for (uint i = 0; i < 10; i++) {
+            if (powman_hw->vreg_sts & POWMAN_VREG_STS_VOUT_OK_BITS) {
+                return;
+            }
+            mp_hal_delay_ms(1);
+        }
+        // Unlocked by vreg_set_voltage(), which also waited for its change.
+        hw_set_bits(&powman_hw->vreg, POWMAN_PASSWORD_BITS | POWMAN_VREG_HIZ_BITS);
+    }
+    core_ldo = true;
+}
+
 // 250 MHz with the core at 1.20 V, as phase 1 ran: the byte has to be on MD
 // well inside an opcode fetch. In the order machine.freq() uses: the regulator
 // first, then the flash divider (MicroPython's, in RAM; at most 84 MHz, so 3),
@@ -990,8 +1015,9 @@ static void bus_clock(void) {
     if (clock_get_hz(clk_sys) == BUS_CLOCK_HZ) {
         return;
     }
-    vreg_set_voltage(VREG_VOLTAGE_1_20);
+    vreg_set_voltage(VREG_VOLTAGE_1_20);    // no effect on proto4: U33 is fixed at 1.2 V
     mp_hal_delay_ms(2);
+    core_regulator_off();
     rp2_flash_set_timing_for_freq(BUS_CLOCK_HZ);
     if (!set_sys_clock_khz(BUS_CLOCK_HZ / 1000, false)) {
         mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("tsbus: cannot set 250 MHz"));
@@ -1674,7 +1700,7 @@ static mp_obj_t tsbus_esp_relay(mp_obj_t first_in, mp_obj_t idle_in) {
 static MP_DEFINE_CONST_FUN_OBJ_2(tsbus_esp_relay_obj, tsbus_esp_relay);
 
 static mp_obj_t tsbus_stats(void) {
-    mp_obj_t d = mp_obj_new_dict(44);
+    mp_obj_t d = mp_obj_new_dict(45);
     store(d, MP_QSTR_home, served[SLOT_HOME]);
     store(d, MP_QSTR_exrom, served[SLOT_EXROM]);
     store(d, MP_QSTR_dock, served[SLOT_DOCK]);
@@ -1700,6 +1726,7 @@ static mp_obj_t tsbus_stats(void) {
     store(d, MP_QSTR_status, io_status);
     store(d, MP_QSTR_tx, txq_head - txq_tail);
     store(d, MP_QSTR_rx, rxq_head - rxq_tail);
+    store(d, MP_QSTR_core_ldo, core_ldo);
     // The modem (73h/77h).
     store(d, MP_QSTR_m_on, modem_on);
     store(d, MP_QSTR_m_ins, modem_ins);

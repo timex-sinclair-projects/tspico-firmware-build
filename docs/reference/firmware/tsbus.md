@@ -34,7 +34,7 @@ than repeating it.
 | `tsbus.c`, serve's table and patches | `chunk_target`, `write_table`, `set_serving`, `set_delays` |
 | `tsbus.c`, start | `claim_sm`, `add_program`, `claim_dma`, `bus_start` |
 | `tsbus.c`, core 1 | `handle_in`, `iord_isr`, core 1's vector table and stack, `core1_main`; the `TSBUS_DIAG` measurements |
-| `tsbus.c`, the 2068 and the clock | `hold_2068`, `bus_clock` |
+| `tsbus.c`, the 2068 and the clock | `hold_2068`, `core_regulator_off`, `bus_clock` |
 | `tsbus.c`, Python | `tsbus.start`, `load`, `serve`, `exrom`, `dock`, `hold`, `reset`, `switch`, `stats`, `diag`, `diag_phase`, `diag_reset`; `HOME`, `EXROM`, `DOCK` |
 | `tsbus.c`, the MQ object | `tsbus.MQ`: `put`, `get`, `tx_fifo`, `rx_fifo`, `put_block`, `status`, `exec`, `active` |
 | `tsbus.c`, the modem | the 8251's ports in `handle_in` and `core1_main`, the UART's two DMA channels; `tsbus.modem`, `tsbus.modem_mode`, `tsbus.modem_line`, `tsbus.modem_poll`, `tsbus.modem_pace`, `tsbus.modem_flow`; `tsbus.esp_relay`, to install Zimodem |
@@ -194,6 +194,7 @@ in the file.
 | `power_held` | volatile bool | `core1_main`; `hold_2068`, `iord_isr` | core 1 is holding /RESET for a powered-off or just-powered 2068 |
 | `bus_idle` | volatile bool | `core1_main` | no memory read for `IDLE_CYC`; while set, io_snoop's F4h/FFh writes are ignored |
 | `idle_resets`, `glitch_writes`, `power_resets` | volatile uint32 | `core1_main` | times the bus went idle (and was released); F4h/FFh writes ignored while idle; power-ups held through |
+| `core_ldo` | bool, false | `core_regulator_off` | the RP2350's core has its own regulator (proto4), and the chip's is off |
 | `core1_ready` | volatile bool | `core1_main`; `tsbus_start` | core 1's set-up is done |
 | `d_hi`, `d_lo`, `hold_hi`, `hold_lo` | 3, 3, 5, 9 | constants | serve's two waits and addr_read's two hold loops, in 4 ns PIO cycles: phase 1's settings |
 | `addr_log` | uint32[4096], 16 KB aligned | written by `ch_log` (a DMA ring) | every pointer served, newest at the channel's write address |
@@ -490,10 +491,31 @@ boot then goes wrong too. A power cycle clears them; phase 1 and this module
 both met it. A boot from the 2068's own ROM first (shadow mode) is the safe
 order after any trouble.
 
+### `core_regulator_off()`
+
+Puts the RP2350's own core regulator in high impedance on a card that
+doesn't use it, and sets `core_ldo`. Proto4 feeds the core from U33
+(ME6211C12, fixed at 1.2 V), with VREG_LX open and VREG_FB at ground; the
+chip's regulator still starts at power-up and draws about 400 µA until its
+HIZ bit is set (the hardware README's figure; RP2350 datasheet 6.3.7).
+
+On proto1 to proto3.1 the chip's regulator is the core's only supply, and
+HIZ would cut it. So the function reads VREG_STS's `VOUT_OK` ten times, 1 ms
+apart, and returns, changing nothing, the first time it is set. A regulator
+with its feedback at ground can't be in regulation, and one that is running
+this code must be *(inferred from the schematic and the register's
+description; not yet read on a card. `src/test/v3_core_regulator.py` reads
+the bit without writing anything: run it on both kinds of card before
+flashing)*. If HIZ is already set, it only sets `core_ldo`. The write needs
+the POWMAN password and the unlock, which `vreg_set_voltage()` has done.
+It never touches the low-power settings: the datasheet says the regulator
+can't be disconnected from the core in that mode.
+
 ### `bus_clock()`
 
 Raises the system clock to 250 MHz if it is not there: the regulator to
-1.20 V, 2 ms, the flash divider for 250 MHz (`rp2_flash_set_timing_for_freq`,
+1.20 V (no effect on proto4, whose U33 is fixed at 1.2 V), 2 ms,
+`core_regulator_off`, the flash divider for 250 MHz (`rp2_flash_set_timing_for_freq`,
 MicroPython's, in RAM; with the board's 84 MHz limit, 3), then
 `set_sys_clock_khz`. The order `machine.freq()` uses. `clk_peri` and USB run
 from the USB PLL and do not change. The board boots at 150 MHz because the
@@ -847,8 +869,8 @@ A dict: `home`, `exrom`, `dock` (reads served, by slot), `io_writes`,
 `outs_ours`, `late`, `respond_ns`, `rx_lost`, `hsr`, `ff`, `mb_owned`
 (`mb.owned`: the chunks a Megabank bank owns, bit 0 chunk 0), `held`,
 `status` (what IN 0Fh returns), `tx` and `rx` (the queue levels),
-`idle` (`bus_idle`), `idle_resets`, `glitch_writes`, `power_held` and
-`power_resets`. The modem: `m_on`, `m_ins` (INs from 73h/77h), `m_status`
+`idle` (`bus_idle`), `idle_resets`, `glitch_writes`, `power_held`,
+`power_resets` and `core_ldo` (true on proto4). The modem: `m_on`, `m_ins` (INs from 73h/77h), `m_status`
 (the status bits but RxRDY), `m_mode`, `m_cmd`, `m_rx` (characters the
 2068 read), `m_tx` (written to the line), `m_tx_dropped`, `m_rx_lost`, `m_flow` (Hayes flow control on, `modem.flow`),
 `m_xoff` (XOFF sent, not yet XON: `modem.xoff_sent`),
