@@ -297,6 +297,12 @@ Markdown files. You may share and adapt them, with credit to the TS-Pico team.
   (ViperIDE, MIT, © Volodymyr Shymanskyy; Pico⚡Flash, MIT, © Piers
   Finlayson), `tools/zmakebas/` (public domain, Russell Marks) and
   `web-updater/flash_nuke.uf2` (Raspberry Pi, BSD-3-Clause).
+- **[PicoTerm](https://github.com/timex-sinclair-projects/PicoTerm)**
+  (`SD card/TAP/picoterm.tap`, for the v3 card only): MIT, except its CP437
+  font, which is VileR's and CC BY-SA 4.0. `SD card/TAP/picoterm.txt` has the
+  details and says which commit it was built from. To update it, run `make`
+  in PicoTerm, copy `build/picoterm.tap` here, and change the version and
+  commit in `picoterm.txt` and the commit in `NOTICE`.
 
 **The TS-Pico team:** Ricardo Calcagno, Gustavo Pane, Jeff Burrell, Ryan Gray,
 Tim H, Joe Vandezande and David Anderson. The board design is in
