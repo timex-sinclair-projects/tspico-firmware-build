@@ -720,7 +720,7 @@ If nothing is mounted and you type `LOAD ""`, the TS-Pico loads a little menu pr
 - **T** opens a one-line menu at the bottom of the screen for everyday `tpi:` commands such as
   `cd`, `dir`, `help` and `info`;
 - **V** has settings for the Pico Video board, including ULA Plus;
-- **Z** Switches to ZX Spectrum mode
+- **Z** switches to ZX Spectrum mode, or back to 2068 mode;
 - **Q** quits.
 
 To get the menu back at any time: `SAVE "tpi:close"` then `LOAD ""`.
