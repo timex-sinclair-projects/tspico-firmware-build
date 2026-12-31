@@ -1,0 +1,23 @@
+PicoTerm                PICOTERM
+--------------------------------
+LOAD "tpi:picoterm.tap"
+LOAD ""
+
+v3 card only. A terminal program
+for the card's WiFi modem. The
+2.x boards have no modem, so it
+can't connect on them.
+
+BREAK opens its menu, and Q in
+the menu goes back to BASIC.
+
+It puts the modem in Hayes mode,
+which stays set afterwards. For
+MTERM, set it back:
+SAVE "tpi:modem 2050"
+
+License: MIT; its CP437 font, by
+VileR, is CC BY-SA 4.0. See
+picoterm.txt in the TAP folder.
+
+See also: modem, wifi

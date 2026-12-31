@@ -3478,13 +3478,33 @@ If a file of that name is already there, the card asks before replacing it. Each
 5 to 15 seconds. A few programs, those over 48K, are too big to download this way: the card
 says so before it starts.
 
-## F.8 Summary
+## F.8 PicoTerm
+
+PicoTerm is a terminal program written for this card's modem. It is on the SD card, in `TAP`:
+
+```basic
+LOAD "tpi:picoterm.tap"
+LOAD ""
+```
+
+It starts by itself and switches the modem to Hayes mode. When it shows `Modem ready.`, what you
+type goes to the modem. **BREAK** (**CAPS SHIFT** and **SPACE**) opens its menu, with the
+phonebook, WiFi, settings and downloads; **Q** in the menu goes back to BASIC.
+
+The modem stays in Hayes mode afterwards. Before you use MTERM again, type
+`SAVE "tpi:modem 2050"`.
+
+PicoTerm keeps its own phonebook, separate from the modem's (F.2). Its manual is at
+<https://github.com/timex-sinclair-projects/PicoTerm>.
+
+## F.9 Summary
 
 1. The modem looks like a TS2050 to the 2068: MTERM and other 2050 programs work as they are.
 2. Set up WiFi and the phonebook once, in Hayes mode, with `ATW`, `AT&W` and `ATP`.
 3. Dial a phonebook number from the program; press **ENTER** if the host is quiet.
 4. `SAVE "tpi:modem"` shows the state and sets the mode.
 5. `SAVE "tpi:net"` lists the archive's programs; a number downloads one to `/TAP/NET`.
+6. PicoTerm, on the SD card, is a terminal program for Hayes mode; **BREAK** opens its menu.
 
 ---
 

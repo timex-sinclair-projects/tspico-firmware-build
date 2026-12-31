@@ -6,6 +6,18 @@ documentation under CC BY 4.0 (LICENSE-docs.txt). These parts are others',
 used under their own terms.
 
 
+PicoTerm  (SD card/TAP/picoterm.tap)
+------------------------------------
+
+The terminal program for the v3 card, built from
+https://github.com/timex-sinclair-projects/PicoTerm (commit 79139fd).
+Copyright (c) 2026 Timex Sinclair Projects, under the MIT License, except for
+the CP437 font in it: Bm437_ACM_VGA_8x8 from VileR's Ultimate Oldschool PC
+Font Pack (https://int10h.org/oldschool-pc-fonts/), licensed CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/). SD card/TAP/picoterm.txt
+goes with it onto the card, with the license's text.
+
+
 The SP0256-AL2 speech ROM  (src/tsbus/sp0256_al2.inc)
 -----------------------------------------------------
 

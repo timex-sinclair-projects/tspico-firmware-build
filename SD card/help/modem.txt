@@ -35,4 +35,4 @@ The WiFi part is switched on
 when a program uses the modem,
 and off when unused.
 
-See also: config
+See also: config, picoterm
