@@ -710,7 +710,7 @@ it: `CLOSE #` closes streams (Chapter 6), not the tape.
 
 ## 3.8 LOAD "" with nothing mounted
 
-If nothing is mounted and you type `LOAD ""`, the TS-Pico loads a little menu program instead:
+If nothing is mounted and you type `LOAD ""`, the TS-Pico loads a little menu program (titled "No file!") instead:
 
 - **H** shows the TS-Pico's built-in help;
 - **C** gives help on a single command;
@@ -720,6 +720,7 @@ If nothing is mounted and you type `LOAD ""`, the TS-Pico loads a little menu pr
 - **T** opens a one-line menu at the bottom of the screen for everyday `tpi:` commands such as
   `cd`, `dir`, `help` and `info`;
 - **V** has settings for the Pico Video board, including ULA Plus;
+- **Z** Switches to ZX Spectrum mode
 - **Q** quits.
 
 To get the menu back at any time: `SAVE "tpi:close"` then `LOAD ""`.
